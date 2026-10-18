@@ -163,9 +163,12 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      el término por el que lo cita. Si no lo cubre, la fase escribe lo que falta (y lo lista en sus «Archivos») o
      el §2 deja de citarlo.
    - **Cada archivo de «Crear», con `ls`**: el que ya existe va a «Modificar», con lo que la fase le cambia.
-   - **Cada término del negocio que nombran el objetivo y los entregables**, buscado en `.ai/project/GLOSSARY.md`
-     (`grep -i`). El que no está es una fila nueva con su nombre en el código, y §4 lista el archivo (§Coherencia
-     interna, «Nombres»): el revisor marca como bloqueante un término nuevo sin su fila.
+   - **Cada término del negocio que nombran el objetivo y los entregables, y cada concepto nuevo del dominio que
+     aparece sólo al nombrar un archivo o una clase del §4** (una Action, un Value Object), buscado en
+     `.ai/project/GLOSSARY.md` (`grep -i`). El que no está es una fila nueva con su nombre en el código, y §4 lista
+     el archivo (§Coherencia interna, «Nombres»): el revisor marca como bloqueante un término nuevo sin su fila. Una
+     fase que introdujo `CurrentTenant` sólo en sus «Archivos» (el objetivo y los entregables no lo nombraban) no
+     listó `GLOSSARY.md`, y la revisión lo señaló después.
    - **Una comprobación del §2 que escribe archivos** (un spec mínimo para probar un `webServer`, un prototipo) no es
      del Paso A, que es sin escribir código (`.claude/skills/phase/SKILL.md §Paso A — Orientación`). La haces tú
      ahora, fuera del repo, y el §2 anota lo que mediste; o es la primera fila del Plan de commits, con su criterio

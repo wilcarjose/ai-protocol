@@ -14,6 +14,10 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   sin usuario en el código de producción comprueba si el análisis estático del stack lo acepta, y si no, lista su
   archivo de configuración en «Modificar». Un trait cuyo único usuario era una fixture de test falló el gate de
   PHPStan y el arreglo no estaba en los «Archivos» (#124).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: el chequeo de `GLOSSARY.md` (#68) cubre también un
+  concepto nuevo del dominio que sólo aparece al nombrar un archivo o una clase del §4, no sólo los términos del
+  objetivo y los entregables. `CurrentTenant`, nombrado así, no listó `GLOSSARY.md` y la revisión lo señaló
+  después (#123).
 
 ## [2.14.1] — 2026-10-17
 
