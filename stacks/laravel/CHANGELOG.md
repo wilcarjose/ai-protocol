@@ -13,6 +13,9 @@ El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semve
 - `.ai/rules/arquitectura.md §Tipado estricto y Value Objects`: una migración o una factoría nuevas llevan
   `declare(strict_types=1)`; no están en la excepción del esqueleto de Laravel. El revisor marcó bloqueante (B2)
   unas migraciones y factorías sin él, por la ambigüedad de la regla (#119).
+- `.ai/rules/tests.md §Tests`: el cliente de test también conserva el usuario autenticado entre peticiones; con
+  dos usuarios en peticiones sucesivas, se llama a `auth()->forgetGuards()` entre ellas. Sin esto, la segunda
+  petición se contó con el primer usuario y un test de límite de tasa vio un 429 donde esperaba un 201 (#126).
 
 ## [2.6.0] — 2026-10-13
 
