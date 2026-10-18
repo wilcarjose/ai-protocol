@@ -10,6 +10,10 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 - `reviewer.md §Qué lees` y `§Qué compruebas` («Alcance»): el revisor lee también «Preguntas abiertas» (§8) de la
   fase, y no marca bloqueante un archivo fuera de los «Archivos» que una respuesta de la persona ahí autoriza. Un
   archivo autorizado en un STOP & ASK de esa sección se marcó bloqueante (B1) porque el revisor no lee §8 (#125).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que es un trait, una interfaz o una clase
+  sin usuario en el código de producción comprueba si el análisis estático del stack lo acepta, y si no, lista su
+  archivo de configuración en «Modificar». Un trait cuyo único usuario era una fixture de test falló el gate de
+  PHPStan y el arreglo no estaba en los «Archivos» (#124).
 
 ## [2.14.1] — 2026-10-17
 
