@@ -37,7 +37,8 @@ No hay módulos ni `app/Modules/`. Las capas, no las carpetas, son las que compr
 - Una funcionalidad nueva, o una carpeta nueva de una que existe, es una fila de `.ai/project/FEATURES.md`: lo lee
   quien planifica para saber qué toca cada fase.
 - Las clases se crean con artisan y su ruta, no a mano: `php artisan make:class Actions/Listings/PublishListing`,
-  `make:interface Contracts/Payments/PaymentGateway`, `make:enum Enums/Listings/ListingStatus --string`, y los
+  `make:interface Contracts/Payments/PaymentGateway`, `make:enum Listings/ListingStatus --string` (`make:enum` ya
+  antepone `Enums/`: repetirlo crea `app/Enums/Enums/`), y los
   `make:` del framework (`make:controller`, `make:request`, `make:resource`, `make:policy`…). Luego se ajustan a
   estas reglas (`final readonly`, `declare(strict_types=1)`).
 - Las Actions que publica Laravel Fortify (`app/Actions/Fortify/`) siguen su propio contrato; las pruebas de
@@ -152,7 +153,8 @@ y su `handle()`. Un archivo, una clase, mismo nombre. Las reglas que se pueden c
 
 - `declare(strict_types=1)` en todo archivo nuevo o tocado, salvo los del esqueleto de Laravel (modelos, providers,
   controlador base), que lo llevan cuando una fase los toca enteros: es la excepción de
-  `tests/Architecture/ArchitectureTest.php`, y el revisor no la señala.
+  `tests/Architecture/ArchitectureTest.php`, y el revisor no la señala. Una migración o una factoría nuevas **sí**
+  lo llevan: no están en la excepción del esqueleto.
 - Todo parámetro, propiedad y retorno tipado. Un `array` lleva su forma en PHPDoc (`@param array<string, int>`).
 - `?Type` explícito; nada de `mixed` salvo en un límite del framework que lo imponga.
 - Constantes de clase de estado (`const STATUS_ACCEPTED = 'accepted'`) → enum backed string, con el mismo valor.

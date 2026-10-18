@@ -146,7 +146,10 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      modifica para que pase un cambio (`CLAUDE.md §Cosas que no se hacen`). El §2 nombra los que no pueden cambiar y
      el entregable se escribe para cumplirlos. Si no se puede (el campo nuevo es el entregable), un test que tendría
      que cambiar lo decide el Tech Lead (`.ai/WORKFLOW.md §Un test existente tendría que cambiar`): se le pregunta
-     ahora, no en el Paso A; si acepta, el §7 cita qué test cambia y cómo, y el §4 lo lista en «Modificar».
+     ahora, no en el Paso A; si acepta, el §7 cita qué test cambia y cómo, y el §4 lo lista en «Modificar». A estos
+     efectos, una factoría de test **es** una función: lo que crea por defecto es lo que devuelve. Una fase que
+     cambió lo que crea por defecto una factoría (`UserFactory` pasa a crear también el tenant personal del
+     usuario) rompió los tests de fases anteriores que la usaban, sin que el `grep` de este punto se hiciera.
    - **Un entregable que es un test que recorre estados** (un menú o un diálogo abierto, un error, una pantalla que
      pide sesión) mide también esos estados, no sólo las pantallas cerradas, y el §2 pone el resultado. Una pantalla
      que pide sesión se mide con un usuario registrado contra el otro repositorio, levantado como diga
@@ -163,9 +166,12 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      el término por el que lo cita. Si no lo cubre, la fase escribe lo que falta (y lo lista en sus «Archivos») o
      el §2 deja de citarlo.
    - **Cada archivo de «Crear», con `ls`**: el que ya existe va a «Modificar», con lo que la fase le cambia.
-   - **Cada término del negocio que nombran el objetivo y los entregables**, buscado en `.ai/project/GLOSSARY.md`
-     (`grep -i`). El que no está es una fila nueva con su nombre en el código, y §4 lista el archivo (§Coherencia
-     interna, «Nombres»): el revisor marca como bloqueante un término nuevo sin su fila.
+   - **Cada término del negocio que nombran el objetivo y los entregables, y cada concepto nuevo del dominio que
+     aparece sólo al nombrar un archivo o una clase del §4** (una Action, un Value Object), buscado en
+     `.ai/project/GLOSSARY.md` (`grep -i`). El que no está es una fila nueva con su nombre en el código, y §4 lista
+     el archivo (§Coherencia interna, «Nombres»): el revisor marca como bloqueante un término nuevo sin su fila. Una
+     fase que introdujo `CurrentTenant` sólo en sus «Archivos» (el objetivo y los entregables no lo nombraban) no
+     listó `GLOSSARY.md`, y la revisión lo señaló después.
    - **Una comprobación del §2 que escribe archivos** (un spec mínimo para probar un `webServer`, un prototipo) no es
      del Paso A, que es sin escribir código (`.claude/skills/phase/SKILL.md §Paso A — Orientación`). La haces tú
      ahora, fuera del repo, y el §2 anota lo que mediste; o es la primera fila del Plan de commits, con su criterio
@@ -186,6 +192,10 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      lo roza, el §2 anota la medida y el margen, y la duda es del plan, no de la ejecución.
    - **Un criterio que busca dentro de `.ai/` excluye `.ai/PROTOCOL.md`, `.ai/archive/` y `.ai/epics/`**: narran lo
      que se quitó y por qué, así que contienen las cadenas que el criterio persigue.
+   - **Un entregable que hace fallar una configuración inválida** dice si falla al arrancar la aplicación o al
+     primer uso: con un binding perezoso (el contenedor de dependencias sólo lo construye cuando algo lo pide), no
+     son lo mismo, y «al arrancar» sin más se lee como lo primero. Un entregable así, interpretado como «al primer
+     uso», se declaró en «Decisiones tomadas durante la ejecución» porque el plan no decía cuál era.
    - **Un criterio sobre lo que hace un proceso** (arrancar, instalar, desplegar, fallar) se ejecuta, no se deduce
      leyendo el código del framework. Si no se puede ejecutar sin el cambio, el §2 lo dice para que el Paso A lo
      mida lo primero.
@@ -193,6 +203,11 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      ejecutándola con `CI=true`: muchas herramientas cambian de reporter o dejan de escribir archivos en la CI, y
      sin eso el paso de subida no encuentra nada. El §3 o el §6 dicen qué archivos produce allí y con qué opción,
      sobre todo si el archivo de configuración es de «No tocar».
+   - **Un entregable que castea una columna de una tabla intermedia (pivote)** comprueba en la documentación del
+     ORM si la relación admite castear esa columna directamente o necesita una clase auxiliar, y si la necesita,
+     la lista en «Archivos». En Eloquent, `BelongsToMany` no tiene `withCasts`: un cast ahí exige una clase `Pivot`
+     propia, y una fase que casteaba el `role` de un pivote sin preverla tuvo que parar y preguntar
+     (`CLAUDE.md §Alcance`).
    - **Un criterio sobre el texto de una respuesta** (un error, un mensaje traducido) se mide con una petición real
      contra la aplicación, igual: muchos textos los pone el framework, a veces con datos de la petición (un 404 del
      router lleva la ruta), y no salen del código propio.
@@ -201,6 +216,12 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
    - **Si la fase cambia cómo se llega a un sistema** (despliegue, CI), mira desde dónde conecta cada paso en la
      versión fijada de cada acción. Una acción de terceros que recibe un secreto se fija por commit, y el
      entregable lo dice.
+   - **Un entregable que es un trait, una interfaz o una clase sin ningún usuario en el código de producción** (su
+     único usuario, por ahora, es un test o una fixture) comprueba si el análisis estático del stack lo acepta así:
+     algunos lo marcan como código muerto. Si no, el §4 lista en «Modificar» el archivo de configuración que lo
+     excluye. Un trait cuyo único usuario era un modelo de `tests/Fixtures` falló el gate de análisis estático
+     (PHPStan: «Trait is used zero times and is not analysed»), y el arreglo (su archivo de configuración) no
+     estaba en los «Archivos»: costó parar y preguntar (`CLAUDE.md §Alcance`).
    - **Un criterio que necesita algo que la fase no levanta** (un servicio, otro repo, un motor de base de datos
      concreto, unos datos) lo nombra, con el motor si importa, y el §2 dice quién lo provee: quien ejecuta no puede
      sustituirlo por otra prueba (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`). Quién lo provee es

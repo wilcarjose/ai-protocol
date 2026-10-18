@@ -3,6 +3,22 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.7.0] — 2026-10-18
+
+Compatible con el núcleo `>=2.0.0 <3.0.0`.
+
+### Cambiado
+
+- `.ai/rules/arquitectura.md §Por funcionalidad`: el ejemplo de `make:enum` pasa a `make:enum
+  Listings/ListingStatus --string`. `make:enum` ya antepone `Enums/`, y el ejemplo anterior
+  (`make:enum Enums/Listings/ListingStatus --string`) creaba `app/Enums/Enums/` (#118).
+- `.ai/rules/arquitectura.md §Tipado estricto y Value Objects`: una migración o una factoría nuevas llevan
+  `declare(strict_types=1)`; no están en la excepción del esqueleto de Laravel. El revisor marcó bloqueante (B2)
+  unas migraciones y factorías sin él, por la ambigüedad de la regla (#119).
+- `.ai/rules/tests.md §Tests`: el cliente de test también conserva el usuario autenticado entre peticiones; con
+  dos usuarios en peticiones sucesivas, se llama a `auth()->forgetGuards()` entre ellas. Sin esto, la segunda
+  petición se contó con el primer usuario y un test de límite de tasa vio un 429 donde esperaba un 201 (#126).
+
 ## [2.6.0] — 2026-10-13
 
 Compatible con el núcleo `>=2.0.0 <3.0.0`.

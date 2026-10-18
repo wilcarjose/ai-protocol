@@ -37,6 +37,10 @@
   `Request::create()`, que fija `Accept-Language: en-us,en;q=0.5`, `Accept`, `User-Agent` y `REMOTE_ADDR=127.0.0.1`
   en toda petición que no los da. Un test cuyo comportamiento depende de una cabecera o de la IP la fija él mismo, o
   `tests/TestCase.php` la vacía para todos; quien planifica una fase así cuenta ese archivo en sus «Archivos».
+- **El cliente de test también conserva el usuario autenticado** entre peticiones: el guard que resolvió
+  `withToken(...)` en la primera sigue puesto en la segunda. Un test con dos usuarios en peticiones sucesivas llama
+  a `auth()->forgetGuards()` entre ellas; si no, la segunda petición se cuenta con el primer usuario (por ejemplo,
+  un 429 de límite de tasa donde se esperaba un 201).
 - **La evidencia de Pest**, legible: `PAO_DISABLE=1 ./vendor/bin/pest <filtro> --colors=never`. laravel/pao, que
   trae el esqueleto, cambia la salida por JSON cuando la ejecuta un agente, y un criterio que pide la salida entera
   no se cumple con ese JSON. `bin/verify.sh` ya lo desactiva.

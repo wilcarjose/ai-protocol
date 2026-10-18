@@ -3,6 +3,34 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.15.0] — 2026-10-18
+
+### Cambiado
+
+- `reviewer.md §Qué lees` y `§Qué compruebas` («Alcance»): el revisor lee también «Preguntas abiertas» (§8) de la
+  fase, y no marca bloqueante un archivo fuera de los «Archivos» que una respuesta de la persona ahí autoriza. Un
+  archivo autorizado en un STOP & ASK de esa sección se marcó bloqueante (B1) porque el revisor no lee §8 (#125).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que es un trait, una interfaz o una clase
+  sin usuario en el código de producción comprueba si el análisis estático del stack lo acepta, y si no, lista su
+  archivo de configuración en «Modificar». Un trait cuyo único usuario era una fixture de test falló el gate de
+  PHPStan y el arreglo no estaba en los «Archivos» (#124).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: el chequeo de `GLOSSARY.md` (#68) cubre también un
+  concepto nuevo del dominio que sólo aparece al nombrar un archivo o una clase del §4, no sólo los términos del
+  objetivo y los entregables. `CurrentTenant`, nombrado así, no listó `GLOSSARY.md` y la revisión lo señaló
+  después (#123).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que hace fallar una configuración inválida
+  dice si es al arrancar la aplicación o al primer uso, porque con un binding perezoso no son lo mismo. Un
+  entregable que sólo decía «al arrancar» se interpretó distinto al ejecutar y se declaró en «Decisiones tomadas
+  durante la ejecución» (#122).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: el chequeo de #101 (una función que cambia lo que
+  devuelve) nombra explícitamente que una factoría de test es una función a estos efectos. Una fase que cambió lo
+  que crea por defecto `UserFactory` rompió los tests de fases anteriores que la usaban, y no estaban en los
+  «Archivos» (#121).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que castea una columna de un pivote
+  comprueba si la relación lo admite directamente o necesita una clase auxiliar (en Eloquent, una clase `Pivot`
+  propia), y la lista en «Archivos». Una fase que casteaba el `role` de un pivote sin preverla tuvo que parar y
+  preguntar (#120).
+
 ## [2.14.1] — 2026-10-17
 
 ### Cambiado
