@@ -18,6 +18,10 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   concepto nuevo del dominio que sólo aparece al nombrar un archivo o una clase del §4, no sólo los términos del
   objetivo y los entregables. `CurrentTenant`, nombrado así, no listó `GLOSSARY.md` y la revisión lo señaló
   después (#123).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que hace fallar una configuración inválida
+  dice si es al arrancar la aplicación o al primer uso, porque con un binding perezoso no son lo mismo. Un
+  entregable que sólo decía «al arrancar» se interpretó distinto al ejecutar y se declaró en «Decisiones tomadas
+  durante la ejecución» (#122).
 
 ## [2.14.1] — 2026-10-17
 

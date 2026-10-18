@@ -189,6 +189,10 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      lo roza, el §2 anota la medida y el margen, y la duda es del plan, no de la ejecución.
    - **Un criterio que busca dentro de `.ai/` excluye `.ai/PROTOCOL.md`, `.ai/archive/` y `.ai/epics/`**: narran lo
      que se quitó y por qué, así que contienen las cadenas que el criterio persigue.
+   - **Un entregable que hace fallar una configuración inválida** dice si falla al arrancar la aplicación o al
+     primer uso: con un binding perezoso (el contenedor de dependencias sólo lo construye cuando algo lo pide), no
+     son lo mismo, y «al arrancar» sin más se lee como lo primero. Un entregable así, interpretado como «al primer
+     uso», se declaró en «Decisiones tomadas durante la ejecución» porque el plan no decía cuál era.
    - **Un criterio sobre lo que hace un proceso** (arrancar, instalar, desplegar, fallar) se ejecuta, no se deduce
      leyendo el código del framework. Si no se puede ejecutar sin el cambio, el §2 lo dice para que el Paso A lo
      mida lo primero.
