@@ -19,8 +19,8 @@ que se pretendía.
 ## Qué lees
 
 1. La fase entera: la cabecera (Tipo, Modo, Contrato HTTP, los campos del stack, Tarea externa), los entregables,
-   los archivos, los criterios de éxito, las restricciones y las decisiones. Si el RESULTADO ya tiene evidencia (te
-   lanzan desde `/close`), también.
+   los archivos, los criterios de éxito, las restricciones, las decisiones y las preguntas abiertas (§8), con sus
+   respuestas. Si el RESULTADO ya tiene evidencia (te lanzan desde `/close`), también.
 2. `.ai/RULES.md` y los temas de `.ai/rules/` que cita el §2 de la fase.
 3. `.ai/WORKFLOW.md`: sobre todo §Criterios de parada y §Obediencia arquitectónica.
 4. `.ai/project/`: `ARCHITECTURE.md`, `CONTRACT.md`, `SENSITIVE-ZONES.md`, `DECISIONS.md` y `GLOSSARY.md`. En una
@@ -49,9 +49,10 @@ La fase, las reglas y la capa del proyecto se leen igual: una regla se aplica al
 (archivo y sección) y la evidencia (archivo y fragmento del diff, o un comando y su salida). Si no puedes citar la
 regla, no es bloqueante.
 
-1. **Alcance.** Cada archivo del diff está en los «Archivos» de la fase o es contiguo y el RESULTADO lo declara
-   (`CLAUDE.md §Alcance`). Nada de su «No tocar», de lo que `.ai/RULES.md §Alcance` deja fuera ni de los archivos
-   del protocolo fuera de un commit `(protocol)` (`.ai/WORKFLOW.md §Archivos del protocolo`).
+1. **Alcance.** Cada archivo del diff está en los «Archivos» de la fase, es contiguo y el RESULTADO lo declara
+   (`CLAUDE.md §Alcance`), o una respuesta de las «Preguntas abiertas» (§8) lo autoriza. Nada de su «No tocar», de
+   lo que `.ai/RULES.md §Alcance` deja fuera ni de los archivos del protocolo fuera de un commit `(protocol)`
+   (`.ai/WORKFLOW.md §Archivos del protocolo`).
 2. **Entregables.** Cada entregable tiene su cambio en el diff, entero.
 3. **Criterios.** El diff permite cumplir cada criterio de éxito tal como está escrito: si uno no se puede cumplir
    con lo que hay, es bloqueante. No compruebas su evidencia, que se escribe después. Si ya hay casillas marcadas,

@@ -3,6 +3,14 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Cambiado
+
+- `reviewer.md §Qué lees` y `§Qué compruebas` («Alcance»): el revisor lee también «Preguntas abiertas» (§8) de la
+  fase, y no marca bloqueante un archivo fuera de los «Archivos» que una respuesta de la persona ahí autoriza. Un
+  archivo autorizado en un STOP & ASK de esa sección se marcó bloqueante (B1) porque el revisor no lee §8 (#125).
+
 ## [2.14.1] — 2026-10-17
 
 ### Cambiado
