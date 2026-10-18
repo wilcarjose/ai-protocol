@@ -219,9 +219,9 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
    - **Un entregable que es un trait, una interfaz o una clase sin ningún usuario en el código de producción** (su
      único usuario, por ahora, es un test o una fixture) comprueba si el análisis estático del stack lo acepta así:
      algunos lo marcan como código muerto. Si no, el §4 lista en «Modificar» el archivo de configuración que lo
-     excluye. Un trait cuyo único usuario era un modelo de `tests/Fixtures` falló el gate de PHPStan («Trait is used
-     zero times and is not analysed»), y el arreglo (`phpstan.neon`) no estaba en los «Archivos»: costó parar y
-     preguntar (`CLAUDE.md §Alcance`).
+     excluye. Un trait cuyo único usuario era un modelo de `tests/Fixtures` falló el gate de análisis estático
+     (PHPStan: «Trait is used zero times and is not analysed»), y el arreglo (su archivo de configuración) no
+     estaba en los «Archivos»: costó parar y preguntar (`CLAUDE.md §Alcance`).
    - **Un criterio que necesita algo que la fase no levanta** (un servicio, otro repo, un motor de base de datos
      concreto, unos datos) lo nombra, con el motor si importa, y el §2 dice quién lo provee: quien ejecuta no puede
      sustituirlo por otra prueba (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`). Quién lo provee es
