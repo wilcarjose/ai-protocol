@@ -37,7 +37,8 @@ No hay módulos ni `app/Modules/`. Las capas, no las carpetas, son las que compr
 - Una funcionalidad nueva, o una carpeta nueva de una que existe, es una fila de `.ai/project/FEATURES.md`: lo lee
   quien planifica para saber qué toca cada fase.
 - Las clases se crean con artisan y su ruta, no a mano: `php artisan make:class Actions/Listings/PublishListing`,
-  `make:interface Contracts/Payments/PaymentGateway`, `make:enum Enums/Listings/ListingStatus --string`, y los
+  `make:interface Contracts/Payments/PaymentGateway`, `make:enum Listings/ListingStatus --string` (`make:enum` ya
+  antepone `Enums/`: repetirlo crea `app/Enums/Enums/`), y los
   `make:` del framework (`make:controller`, `make:request`, `make:resource`, `make:policy`…). Luego se ajustan a
   estas reglas (`final readonly`, `declare(strict_types=1)`).
 - Las Actions que publica Laravel Fortify (`app/Actions/Fortify/`) siguen su propio contrato; las pruebas de

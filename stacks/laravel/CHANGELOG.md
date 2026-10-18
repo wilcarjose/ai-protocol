@@ -3,6 +3,14 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Cambiado
+
+- `.ai/rules/arquitectura.md §Por funcionalidad`: el ejemplo de `make:enum` pasa a `make:enum
+  Listings/ListingStatus --string`. `make:enum` ya antepone `Enums/`, y el ejemplo anterior
+  (`make:enum Enums/Listings/ListingStatus --string`) creaba `app/Enums/Enums/` (#118).
+
 ## [2.6.0] — 2026-10-13
 
 Compatible con el núcleo `>=2.0.0 <3.0.0`.
