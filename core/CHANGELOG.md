@@ -26,6 +26,10 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   devuelve) nombra explícitamente que una factoría de test es una función a estos efectos. Una fase que cambió lo
   que crea por defecto `UserFactory` rompió los tests de fases anteriores que la usaban, y no estaban en los
   «Archivos» (#121).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que castea una columna de un pivote
+  comprueba si la relación lo admite directamente o necesita una clase auxiliar (en Eloquent, una clase `Pivot`
+  propia), y la lista en «Archivos». Una fase que casteaba el `role` de un pivote sin preverla tuvo que parar y
+  preguntar (#120).
 
 ## [2.14.1] — 2026-10-17
 
