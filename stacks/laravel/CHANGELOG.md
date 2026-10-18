@@ -10,6 +10,9 @@ El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semve
 - `.ai/rules/arquitectura.md §Por funcionalidad`: el ejemplo de `make:enum` pasa a `make:enum
   Listings/ListingStatus --string`. `make:enum` ya antepone `Enums/`, y el ejemplo anterior
   (`make:enum Enums/Listings/ListingStatus --string`) creaba `app/Enums/Enums/` (#118).
+- `.ai/rules/arquitectura.md §Tipado estricto y Value Objects`: una migración o una factoría nuevas llevan
+  `declare(strict_types=1)`; no están en la excepción del esqueleto de Laravel. El revisor marcó bloqueante (B2)
+  unas migraciones y factorías sin él, por la ambigüedad de la regla (#119).
 
 ## [2.6.0] — 2026-10-13
 
