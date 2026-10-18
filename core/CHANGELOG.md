@@ -22,6 +22,10 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   dice si es al arrancar la aplicación o al primer uso, porque con un binding perezoso no son lo mismo. Un
   entregable que sólo decía «al arrancar» se interpretó distinto al ejecutar y se declaró en «Decisiones tomadas
   durante la ejecución» (#122).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: el chequeo de #101 (una función que cambia lo que
+  devuelve) nombra explícitamente que una factoría de test es una función a estos efectos. Una fase que cambió lo
+  que crea por defecto `UserFactory` rompió los tests de fases anteriores que la usaban, y no estaban en los
+  «Archivos» (#121).
 
 ## [2.14.1] — 2026-10-17
 
