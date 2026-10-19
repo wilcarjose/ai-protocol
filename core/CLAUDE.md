@@ -29,6 +29,7 @@
 | Planificar una épica o un paquete de tareas | `/plan-epic` | `.claude/skills/plan-epic/SKILL.md` |
 | Planificar una fase | `/plan-phase` | `.claude/skills/plan-phase/SKILL.md` |
 | Revisar la rama de una fase | `/review` | `.claude/skills/review/SKILL.md` |
+| Revisar una épica cerrada | `/review-epic` | `.claude/skills/review-epic/SKILL.md` |
 | Subir el protocolo, entre fases | `/protocol-upgrade` | `.claude/skills/protocol-upgrade/SKILL.md` |
 | Volver a main tras un merge | `/sync-main` | `.claude/skills/sync-main/SKILL.md` |
 

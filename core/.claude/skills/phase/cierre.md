@@ -100,7 +100,8 @@ la persona la saque de la épica (es planificar).
    «Verificación» del RESULTADO de esta última fase.
 2. **Marca las que se cumplen.** No reescribas un criterio para que se cumpla: cambiarlo es planificar.
 3. **Si se cumplen todas**, el epic-plan pasa a `Estado: CERRADA` y `§Últimos movimientos` lo dice en una línea. Si
-   la épica declaró rama base, di en el reporte que `epic/<NN-slug>` está lista para `main`.
+   la épica declaró rama base, di en el reporte que `epic/<NN-slug>` está lista para `main`, y que la persona puede
+   lanzar `/review-epic` en una sesión nueva.
 4. **Si alguna no se cumple**, la épica sigue `EN_CURSO` con esa casilla sin marcar: STOP & ASK con cada criterio
    que falla y su salida (una fase nueva, corregir el criterio o aceptar el cierre). La fase se cierra `HECHA`
    igualmente: sus entregables están hechos.

@@ -61,6 +61,8 @@ y el slug, kebab-case.
   pasen de **25**, la siguiente épica que se planifique es de corrección. Las filas `diferido — <condición>` no
   cuentan para ese umbral, pero sí se contrastan: si el alcance de la épica cumple la condición de una (de cualquier
   área), pasa a `Destino` de la épica o se nombra en su «Fuera de alcance».
+  Las filas que abrió una `/review-epic` (su Hallazgo empieza por «Revisión de la épica») y que la persona decidió
+  llevar a una épica de corrección son su base: se les pone `Destino` aquí, en cuanto la épica existe.
 - Añade una fila por fase a `.ai/STATE.md §Mapa de fases`, en estado `SIN_PLANIFICAR` mientras no exista el archivo
   de la fase.
 
