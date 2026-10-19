@@ -21,6 +21,7 @@ terminado. El cierre vive en `.claude/skills/phase/cierre.md` y se lee al llegar
    antes de leer nada más: di «fusiona el PR, `/sync-main` y abre una sesión nueva» y para. **Excepción:** si la
    persona no puede abrir una (trabaja desde el teléfono) y pide expresamente seguir en esta, pídele que lance
    `/compact` (tú no puedes) y, con el PR fusionado y `/sync-main` hecho, abre la fase siguiente. No la ofrezcas tú.
+   Si lanzó `/compact` y `/sync-main` por su cuenta antes de `/phase`, ya es esa petición: sigue, sin pedirle nada.
    Y dentro de una fase no programes que la sesión se reinicie (en Claude Code, `ScheduleWakeup` ni `CronCreate`):
    reinyectan un prompt, p. ej. `/phase`, en una sesión que ya terminó. El subagente del revisor avisa solo al
    terminar.
