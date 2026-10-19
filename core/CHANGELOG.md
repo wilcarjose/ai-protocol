@@ -3,6 +3,14 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Cambiado
+
+- `phase/SKILL.md §Paso 0` (punto 0): si la persona lanzó `/compact` y `/sync-main` por su cuenta antes de `/phase`,
+  eso cuenta como la petición expresa de seguir en la sesión y no se le pide nada más. El texto no decía si lanzarlos
+  sin que se le pidieran era esa petición, y el ejecutor lo tuvo que interpretar (#128).
+
 ## [2.15.0] — 2026-10-18
 
 ### Cambiado
