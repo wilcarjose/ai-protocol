@@ -3,6 +3,15 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.7.1] — 2026-10-19
+
+Compatible con el núcleo `>=2.0.0 <3.0.0`.
+
+### Cambiado
+
+- `.ai/templates/phase.template.md` (§7): el comentario de excepciones dice «~10 archivos de código», igual que
+  `plan-phase/SKILL.md §Reglas de corte` del núcleo 2.16.0.
+
 ## [2.7.0] — 2026-10-18
 
 Compatible con el núcleo `>=2.0.0 <3.0.0`.

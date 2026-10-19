@@ -25,9 +25,12 @@ además `.claude/skills/plan-epic/SKILL.md §Desde un paquete de tareas`.
 - Se revisa en diez minutos. Si no, pártela.
 - **Un solo objetivo**, en una frase. Si necesitas dos, son dos fases.
 - **Entre 3 y 7 entregables** (1 o 2 en una fase ligera, §Fases ligeras), concretos y observables, y **unos 10
-  archivos como mucho**. Si el Tech Lead acepta una excepción (p. ej. un cambio mecánico en muchos archivos), se
-  anota en el §7 de la fase para que nadie la parta ni lo pregunte otra vez. Calibra estos números con la sección
-  «Calibración» de las fases ya cerradas.
+  archivos de código como mucho**. Cuentan el código, los tests, las migraciones, la configuración y los `.md` que
+  cambian el comportamiento del protocolo (`.ai/rules/`, `.claude/skills/`, las plantillas). No cuentan la
+  documentación (`docs/`, `.ai/project/`, la propia fase, `STATE.md`, `BACKLOG.md`), los archivos generados
+  (baselines, lockfiles, snapshots) ni las traducciones. Si el Tech Lead acepta una excepción (p. ej. un cambio
+  mecánico en muchos archivos de código), se anota en el §7 de la fase para que nadie la parta ni lo pregunte otra
+  vez. Calibra estos números con la sección «Calibración» de las fases ya cerradas.
 - No depende de ninguna fase futura: su «Depende de» sólo cita fases anteriores (`bin/check-docs.sh` lo comprueba).
 - **Un entregable, una viñeta.** Nunca dos en el mismo número, y menos si uno tiene gate y el otro no: el gate se
   lleva la viñeta entera. Un traspaso al otro repo escrito como «tests de contrato **y** el traspaso» se da por

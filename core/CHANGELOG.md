@@ -3,6 +3,17 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.16.0] — 2026-10-19
+
+### Cambiado
+
+- `plan-phase/SKILL.md §Reglas de corte`: el tope de «unos 10 archivos» cuenta sólo archivos de código: el código,
+  los tests, las migraciones, la configuración y los `.md` que cambian el comportamiento del protocolo
+  (`.ai/rules/`, `.claude/skills/`, las plantillas). No cuentan la documentación (`docs/`, `.ai/project/`, la propia
+  fase, `STATE.md`, `BACKLOG.md`), los archivos generados (baselines, lockfiles, snapshots) ni las traducciones. La
+  regla original decía «con lógica nueva» y se perdió al pasar a la skill; en la práctica, las excepciones que se
+  aprobaron eran siempre por archivos de ese tipo, y los `.md` se revisan en mucho menos tiempo que el código.
+
 ## [2.15.1] — 2026-10-19
 
 ### Cambiado

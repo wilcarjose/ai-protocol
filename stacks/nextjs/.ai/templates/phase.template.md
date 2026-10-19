@@ -76,7 +76,7 @@ Sólo las generales.
 ## 7. Decisiones ya tomadas
 
 <!-- Cada una con su id de .ai/DOMAIN.md o su fecha y una línea de resumen, incluidas las excepciones que autorizó
-     el Tech Lead (p. ej. pasar de ~10 archivos). -->
+     el Tech Lead (p. ej. pasar de ~10 archivos de código). -->
 
 -
 
