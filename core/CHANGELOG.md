@@ -3,6 +3,25 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.17.0] — 2026-10-19
+
+### Añadido
+
+- `.claude/skills/review-epic/SKILL.md` (`/review-epic`): revisa una épica `CERRADA` en una sesión nueva. Contrasta
+  cada afirmación del «Objetivo» con el repo (el «Criterio de cierre» sólo prueba lo que se escribió como comando),
+  la coherencia entre fases y cómo se ejecutó, y escribe «## Revisión de la épica» en el epic-plan con un veredicto
+  (`CUMPLIDA`, `CON AJUSTES`, `NO CUMPLIDA`). Cada hallazgo acaba con destino: una fila de `.ai/BACKLOG.md` (ajustes y
+  mejoras) o de `.ai/PROTOCOL.md` (proceso), y la skill **pregunta** si se planifica una épica de corrección en
+  lugar de esperar al umbral de 25 filas. Hasta ahora esa revisión se hacía a mano y sus hallazgos no tenían un
+  camino al plan.
+
+### Cambiado
+
+- `phase/cierre.md §Cierre de épica`: al cerrar la épica, el reporte menciona `/review-epic`.
+- `plan-epic/SKILL.md §Épica` (triaje del backlog): las filas que dejó una `/review-epic` y que la persona llevó a
+  una épica de corrección son su base y reciben su `Destino` al planificarla.
+- `CLAUDE.md §Qué hace cada sesión`: la fila de `/review-epic`.
+
 ## [2.16.0] — 2026-10-19
 
 ### Cambiado
