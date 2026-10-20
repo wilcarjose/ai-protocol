@@ -39,6 +39,10 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   un gate compara con el commiteado (el contrato, unos tipos) incluye su regeneración en la misma fila, y lo que el
   §2 afirma de ese archivo se mide ejecutando el generador con el cambio. Una fila que cambió un `authorize()`
   añadió un 403 al OpenAPI generado y `bash bin/verify.sh --fast` salió rojo hasta la fila siguiente (#142).
+- `plan-epic/SKILL.md §Épica` («Criterio de cierre»): cada afirmación del Objetivo tiene al menos una casilla que la
+  observa tal como está escrita (la línea de log entera, no un campo; todos los ayudantes del tipo que nombra); si no
+  se puede observar, la afirmación se acota en el Objetivo. En una épica de corrección, contar filas archivadas no
+  sustituye a esa casilla. Una épica cumplió su criterio y dos afirmaciones del Objetivo quedaron `parcial` (#138).
 
 ## [2.18.0] — 2026-10-20
 
