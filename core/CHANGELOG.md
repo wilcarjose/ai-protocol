@@ -50,6 +50,11 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   `init`, `create-…`). Una orden que el `allow` ya autoriza tal cual (`npm i --save-exact …`) se lanza sin redirección
   ni tubería. `npm i --save-exact -D eslint-plugin-jsx-a11y@6.10.2 < /dev/null | tail -8` se denegó, y la misma orden
   suelta pasó a la primera: el punto 3 y `cierre.md §Entrega` chocaban en una orden que no pregunta (#135).
+- `.ai/WORKFLOW.md §2.10`: un criterio de éxito mal escrito de forma mecánica (un ancla, una errata, un número que dejó
+  la fase anterior), que se corrige sin cambiar lo que observa ni su umbral, se arregla y va a «Divergencias
+  documentación ↔ código» con la orden original y su salida; todo lo demás sigue parando. `phase/SKILL.md §Paso A`
+  remite a esa definición. Hasta ahora §2.10 mandaba parar siempre y el Paso A dejaba corregir lo mecánico: una fase
+  quitó un `^` en el cierre y lo declaró sin STOP & ASK (#139).
 
 ## [2.18.0] — 2026-10-20
 

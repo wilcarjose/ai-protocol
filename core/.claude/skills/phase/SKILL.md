@@ -37,8 +37,9 @@ Lectura en frío (`CLAUDE.md §Orden de lectura`), más `.ai/BACKLOG.md` y `.ai/
 
 **Revalida la fase**: pudo redactarse antes de que cerrara su predecesora. Contrasta cada supuesto (rutas, nombres,
 comportamiento) con lo que dejó la anterior (`sh bin/handoff.sh <epica> <FF anterior>`) y con el código actual. Lo
-mecánico lo corriges en el archivo de la fase (entra en el commit de arranque); lo que requiera decisión va a sus
-«Preguntas abiertas».
+mecánico lo corriges en el archivo de la fase (entra en el commit de arranque; en un criterio de éxito, qué cuenta
+como mecánico lo dice `.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`); lo que requiera decisión va a
+sus «Preguntas abiertas».
 
 **Si un criterio necesita servicios que la fase no levanta**, comprueba ya su salud y su configuración efectiva,
 sólo leyendo, con la orden que den `.ai/rules/tests.md` o el §2 de la fase. Si no están como la fase pide, dilo en

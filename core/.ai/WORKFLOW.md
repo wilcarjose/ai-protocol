@@ -114,6 +114,14 @@ del RESULTADO, o a un archivo de evidencia que el RESULTADO enlaza si pasa de 40
 dato, el comando está mal escrito, depende de algo que la fase no controla) o no se cumple, **te detienes**:
 corregir el criterio o moverlo a otra fase lo decide el Tech Lead.
 
+**Excepción: un criterio mal escrito de forma mecánica.** Un ancla que no encuentra la forma real del código
+(`^function` ante un `export function`), una errata, un número que dejó la fase anterior, y que se corrige **sin
+cambiar lo que el criterio observa** ni su umbral: lo arreglas en el archivo de la fase y no paras. La orden original
+con su salida, y la corregida, van a «Divergencias documentación ↔ código» del RESULTADO. Es la misma corrección que
+el Paso A hace antes del visto bueno (`.claude/skills/phase/SKILL.md §Paso A — Orientación`); sólo cambia el momento
+en que se descubre. Si dudas de que sea mecánico, no lo es. Todo lo demás sigue parando: dos criterios que se
+contradicen, uno que mide otra cosa que lo que dice el objetivo, un umbral que habría que mover.
+
 **Nunca** marques una casilla con otra prueba que te parezca equivalente, ni resumas su salida «por brevedad». Una
 fase `HECHA` tiene todas las casillas de su §5 marcadas: `bin/check-docs.sh` rechaza la que no. El criterio de
 cierre de una épica se comprueba igual.
