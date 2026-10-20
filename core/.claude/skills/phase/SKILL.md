@@ -75,7 +75,10 @@ ligera sin preguntas ni supuestos rotos no espera: da las viñetas y sigue.
    con la salida en una tubería se cuelga sin enseñar la pregunta. Se lanza primero con `--dry-run` si lo tiene, y
    siempre con la entrada cerrada (`< /dev/null`), para que la pregunta falle en vez de esperar, y con el tope de
    tiempo de la herramienta (en Claude Code, el `timeout` de la orden), no con `timeout` delante, que la saca de
-   los permisos. Una pregunta que la fase no responde es STOP & ASK.
+   los permisos. Una pregunta que la fase no responde es STOP & ASK. **Eso es para los CLI que pueden preguntar.**
+   Una orden que el `allow` de `.claude/settings.json` ya autoriza tal cual (en Next.js, `npm i --save-exact <paquete>@<versión>`)
+   se lanza tal cual, sin redirección ni tubería: con ellas ya no encaja (`.claude/skills/phase/cierre.md §Entrega`)
+   y se denegó, mientras que la misma orden suelta pasó a la primera.
 4. Si te bloqueas: STOP & ASK (§Estado de una fase dice cuándo pasa a `BLOQUEADA`).
 5. Al terminar las filas, `bash bin/verify.sh` completo (§Verificación).
 

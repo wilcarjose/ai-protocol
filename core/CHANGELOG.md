@@ -43,9 +43,13 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   observa tal como está escrita (la línea de log entera, no un campo; todos los ayudantes del tipo que nombra); si no
   se puede observar, la afirmación se acota en el Objetivo. En una épica de corrección, contar filas archivadas no
   sustituye a esa casilla. Una épica cumplió su criterio y dos afirmaciones del Objetivo quedaron `parcial` (#138).
-- `plan-epic/SKILL.md §Épica` («Criterio de cierre»): cada comando del criterio de cierre se mide también contra el estado final previsto de las fases, y un `grep -c` de un símbolo cuenta todas sus
-  apariciones (el `use` y el `implements`). Dos de trece criterios de una épica no salieron como estaban escritos al
-  cerrarla (#143).
+- `plan-epic/SKILL.md §Épica` («Criterio de cierre»): cada comando del criterio de cierre se mide también contra el
+  estado final previsto de las fases, y un `grep -c` de un símbolo cuenta todas sus apariciones (el `use` y el
+  `implements`). Dos de trece criterios de una épica no salieron como estaban escritos al cerrarla (#143).
+- `phase/SKILL.md §Paso B` (punto 3): la entrada cerrada (`< /dev/null`) es para los CLI que pueden preguntar (shadcn,
+  `init`, `create-…`). Una orden que el `allow` ya autoriza tal cual (`npm i --save-exact …`) se lanza sin redirección
+  ni tubería. `npm i --save-exact -D eslint-plugin-jsx-a11y@6.10.2 < /dev/null | tail -8` se denegó, y la misma orden
+  suelta pasó a la primera: el punto 3 y `cierre.md §Entrega` chocaban en una orden que no pregunta (#135).
 
 ## [2.18.0] — 2026-10-20
 
