@@ -28,6 +28,9 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   previsto (lo que la propia fase crea o cambia), y se comprueba que ningún criterio contradice a otro. Dos criterios
   de una fase, un `grep` sin salida sobre `tests/` y las mismas funciones en `tests/Support/`, no se cumplían a la
   vez (#141).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un `grep` que cuenta definiciones no ancla el patrón con `^` si
+  el código nuevo puede ir precedido de `export`, `async` o `default`. Un criterio con `^function first` esperaba las
+  2 líneas del ayudante compartido y, al exportarse, imprimía 0 (#134).
 
 ## [2.18.0] — 2026-10-20
 
