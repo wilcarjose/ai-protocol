@@ -224,6 +224,12 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      prescribirlo. Una fase prescribió registrar un middleware `onError` en el cliente; cualquier middleware hacía que
      la librería llamara a `Math.random()` en cada petición y Next lo registraba al prerenderizar (0 mensajes sin él,
      10 con él): hubo que cambiar de mecanismo y declarar la divergencia.
+   - **Una fila que cambia algo de lo que se genera un archivo que un gate compara con el commiteado** (el contrato,
+     unos tipos: un request, un resource, una ruta, una regla de autorización) incluye su regeneración en la misma
+     fila: si no, `bash bin/verify.sh --fast` sale rojo tras ella. Y lo que el §2 afirma de ese archivo generado se
+     mide ejecutando el generador con el cambio, no leyendo el código. Una fila que cambió un `authorize()` añadió un
+     403 al OpenAPI generado, el plan sólo lo regeneraba en la fila siguiente, y el §2 afirmaba que no lo
+     documentaría.
    - **Lo que la fase sube como artefacto de una herramienta en la CI** (un informe, capturas, trazas) se mide
      ejecutándola con `CI=true`: muchas herramientas cambian de reporter o dejan de escribir archivos en la CI, y
      sin eso el paso de subida no encuentra nada. El §3 o el §6 dicen qué archivos produce allí y con qué opción,

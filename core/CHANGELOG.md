@@ -35,6 +35,10 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   entorno concreto fija el criterio observable y deja el mecanismo al ejecutor, o pide medirlo con un cambio mínimo
   antes de prescribirlo. Una fase prescribió un middleware de `openapi-fetch` que Next 16 registraba al prerenderizar
   (0 mensajes sin él, 10 con él) y hubo que cambiar de mecanismo (#136).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: una fila que cambia algo de lo que se genera un archivo que
+  un gate compara con el commiteado (el contrato, unos tipos) incluye su regeneración en la misma fila, y lo que el
+  §2 afirma de ese archivo se mide ejecutando el generador con el cambio. Una fila que cambió un `authorize()`
+  añadió un 403 al OpenAPI generado y `bash bin/verify.sh --fast` salió rojo hasta la fila siguiente (#142).
 
 ## [2.18.0] — 2026-10-20
 
