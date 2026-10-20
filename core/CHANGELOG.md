@@ -20,6 +20,10 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   una ventana, «otra vez enseguida») se contrasta con la duración medida de la orden que lo ejercita, no sólo con su
   sintaxis. Una fase fijó el id de la pasada de los E2E en el minuto de arranque y pidió relanzarlos «nada más
   acabar»: la pasada dura unos 24 s, y la segunda repetía la IP (#132).
+- `plan-phase/SKILL.md §Coherencia interna` («Plan de commits (§9)»): cada archivo de «Crear» y «Modificar», también
+  un documento del proyecto, cae en una fila: la del entregable que lo causa (`con la fila N`) o una propia; «al
+  cierre» sólo vale para lo que el cierre ya escribe. Una fase listó `FEATURES.md` y tuvo que improvisar un commit
+  fuera del plan (#133).
 
 ## [2.18.0] — 2026-10-20
 

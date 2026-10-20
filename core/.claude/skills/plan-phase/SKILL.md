@@ -100,7 +100,12 @@ plantilla lo pide, «Migraciones: ninguna».
   cierra. Es un entregable: su fila en `docs/runbooks/release.md §Pasos por fase`, con el otro repo en «Cuándo», y
   el `**Despliegue:**` del traspaso (`.claude/skills/phase/cierre.md §Traspaso al otro repo`).
 - **Plan de commits (§9).** Cada entregable que cambia archivos se mapea a una fila; una fila puede cubrir varios
-  entregables relacionados; los que no cambian archivos no llevan fila. **Excepción:** un entregable que ningún
+  entregables relacionados; los que no cambian archivos no llevan fila. **Cada archivo de «Crear» y «Modificar»**,
+  también un documento del proyecto (`.ai/project/FEATURES.md`, `GLOSSARY.md`), cae en la fila que lo toca. Si
+  ninguna es la suya, o va con la fila del entregable que lo causa (la fase dice «con la fila N») o es una fila
+  propia: «al cierre» sólo vale para lo que el cierre ya escribe (`.claude/skills/phase/cierre.md §Cierre de
+  fase`: el RESULTADO y la memoria). Una fase listó `FEATURES.md` en «Modificar» y ninguna de sus tres filas era su
+  sitio: se improvisó un commit fuera del plan. **Excepción:** un entregable que ningún
   gate ve va en su fila propia; agrupado, no tiene dónde aterrizar y se pierde sin que falle nada. **Orden:** cada
   fila pasa `bash bin/verify.sh --fast` sola. Si la fase activa una regla de linter (o un gate) y arregla lo que ésta
   marca, la fila del arreglo va antes que la de la regla; al revés, la regla deja el árbol en rojo y la fila no puede
