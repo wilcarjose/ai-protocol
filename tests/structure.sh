@@ -83,6 +83,13 @@ check_pkg() {
     comm -13 "$TMPD/$name.listed" "$TMPD/$name.real" | while read -r f; do bad "$dir/$f no está en $manifest"; done
     comm -23 "$TMPD/$name.listed" "$TMPD/$name.real" | while read -r f; do bad "$m lista «$f», que no existe"; done
     [ -s "$TMPD/$name.listed" ] || bad "$m: no lista ningún archivo"
+    # «moved»: «<ruta anterior> <ruta nueva>» de una semilla que el kit renombró (install.sh --upgrade la renombra en el
+    # proyecto). La nueva es una semilla del paquete y la anterior ya no la trae.
+    json_list "$m" moved | while read -r was now extra; do
+        [ -n "$now" ] && [ -z "$extra" ] || { bad "$m: «moved» no es «<ruta anterior> <ruta nueva>»: $was"; continue; }
+        json_list "$m" seed | grep -qxF -- "$now" || bad "$m: «moved» renombra a «$now», que no es una semilla del paquete"
+        grep -qxF -- "$was" "$TMPD/$name.listed" && bad "$m: «moved» viene de «$was», que el paquete todavía lista"
+    done
 }
 
 [ -f core/core.json ] || { echo '✗ falta core/core.json'; exit 1; }

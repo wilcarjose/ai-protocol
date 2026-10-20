@@ -57,10 +57,19 @@ y el slug, kebab-case.
   §Numeración.
 - **Riesgos conocidos**: dónde esperas que la ejecución se bloquee o se equivoque.
 - **Criterio de cierre**: comandos que se pueden cumplir, medidos contra el repo al escribirlos
-  (`.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por listo`). Un `grep` que exige que desaparezca un
-  texto que otro entregable obliga a conservar no se cumplirá nunca. Un criterio que repite el de una fase (un E2E)
-  usa su misma orden y lo que necesita (los servicios, el entorno), no una versión corta. Lo comprueba, casilla a
-  casilla, quien cierra la última fase: escríbelo para que se pueda comprobar sin interpretar.
+  (`.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por listo`) y contra el **estado final previsto** de las
+  fases, que es contra el que los ejecuta quien cierra la épica. Un `grep` que exige que desaparezca un texto que
+  otro entregable obliga a conservar no se cumplirá nunca, y un `grep -c` de un símbolo cuenta todas sus apariciones
+  (el `use` y el `implements`, no sólo la que tenías en mente). Dos de trece criterios no salieron como estaban
+  escritos al cerrar una épica: uno esperaba `1` y daba `2`, y otro esperaba nada y listaba las funciones que una
+  fase crea en `tests/Support/`. Un criterio que repite el de una fase (un E2E)
+  usa su misma orden y lo que necesita (los servicios, el entorno), no una versión corta. **Cada afirmación del
+  Objetivo tiene al menos una casilla que la observa tal como está escrita**: la línea de log entera, no uno de sus
+  campos; todos los ayudantes del tipo que nombra, no sólo los de las filas del backlog. Si no se puede observar, la
+  afirmación se acota en el Objetivo. En una épica de corrección, que sus filas estén archivadas no sustituye a esa
+  casilla: mide que se cerraron, no que el Objetivo se cumple. Una épica cumplió su criterio entero y dos
+  afirmaciones del Objetivo quedaron `parcial` porque ninguna casilla las miraba. Lo comprueba, casilla a casilla,
+  quien cierra la última fase: escríbelo para que se pueda comprobar sin interpretar.
 - **Estado**: nace `SIN_EMPEZAR`; después lo mueve el ejecutor (`.claude/skills/phase/SKILL.md §Estado de una fase`).
 - **Triaje del backlog.** Al planificar una épica, revisa las filas abiertas de `.ai/BACKLOG.md` de su área y ponles
   `Destino` (la épica que las cerrará) o déjalas en `—` a sabiendas. Cuando las filas abiertas **sin** `Destino`

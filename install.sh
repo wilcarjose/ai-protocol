@@ -42,6 +42,11 @@
 #   fases y la configuración que el proyecto ajusta, como phpstan.neon) sólo se
 #   copian si faltan: el upgrade nunca las toca. Si nada cambia,
 #   dice «sin cambios» y no escribe nada, tampoco el lock.
+#   Una semilla que el kit renombra («moved» del manifiesto, «<ruta anterior>
+#   <ruta nueva>») se renombra también en el proyecto, con su contenido, antes
+#   de copiar: si no, la semilla nueva se copiaría al lado de la vieja y una de
+#   las dos quedaría ignorada. Si existen las dos, no toca ninguna y lo avisa
+#   como conflicto.
 #   Al instalar y al actualizar, añade al .gitignore del proyecto las líneas
 #   del «gitignore» del stack que le falten (lo que generan sus herramientas
 #   y no se versiona); nunca quita ni reordena nada.
@@ -280,13 +285,31 @@ fi
     printf 'package %s %s\n' "$STACK" "$STACK_V"
 } > "$TMPD/lock"
 
+# Semillas que el kit renombró («moved»): el proyecto conserva la suya, con el nombre nuevo. Va antes de copiar, para
+# que la semilla nueva no se copie al lado de la vieja. Con las dos presentes no se toca nada.
+: > "$TMPD/moved"
+if [ "$MODE" = upgrade ]; then
+    { json_list "$CORE_JSON" moved; json_list "$STACK_JSON" moved; } | while read -r was now; do
+        [ -e "$TARGET/$was" ] || continue
+        if [ -e "$TARGET/$now" ]; then
+            note '!' "$was" "conflicto: existe también $now; quita la que sobre (el kit trae la segunda)" conflict
+            continue
+        fi
+        printf '%s\n' "$now" >> "$TMPD/moved"
+        note '→' "$was" "renombrado a $now" change
+        [ "$DRY" -eq 1 ] || { mkdir -p "$(dirname "$TARGET/$now")" && mv "$TARGET/$was" "$TARGET/$now"; }
+    done
+fi
+
 while IFS="$TAB" read -r kind from path; do
     src="$KIT/$from/$path"
     dst="$TARGET/$path"
     new=$(sha "$src")
     base=$new    # la suma que queda en el lock
 
-    if [ ! -e "$dst" ]; then
+    if grep -qxF -- "$path" "$TMPD/moved"; then
+        : # la semilla del proyecto, que acaba de renombrarse
+    elif [ ! -e "$dst" ]; then
         put "$src" "$path"; note + "$path" 'copiado' change
     elif [ "$MODE" = install ]; then
         if [ "$(sha "$dst")" = "$new" ]; then note '=' "$path" 'ya estaba, igual' same

@@ -3,6 +3,59 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.19.0] — 2026-10-20
+
+### Añadido
+
+- `install.sh`: la clave `"moved"` de un manifiesto (`"<ruta anterior> <ruta nueva>"`) renombra una semilla que el
+  kit cambió de nombre. `--upgrade` la renombra en el proyecto, con su contenido, antes de copiar semillas; sin
+  ella la nueva se habría copiado al lado de la vieja, y las herramientas que buscan por nombre se quedan con una
+  de las dos. Si el proyecto tiene las dos, avisa como conflicto y no toca ninguna. `--dry-run` lo cuenta sin
+  escribir. `tests/structure.sh` comprueba que la nueva es una semilla del paquete y que el paquete ya no lista la
+  anterior (#131).
+
+### Cambiado
+
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un criterio o una regla que depende del tiempo (un cupo,
+  una ventana, «otra vez enseguida») se contrasta con la duración medida de la orden que lo ejercita, no sólo con su
+  sintaxis. Una fase fijó el id de la pasada de los E2E en el minuto de arranque y pidió relanzarlos «nada más
+  acabar»: la pasada dura unos 24 s, y la segunda repetía la IP (#132).
+- `plan-phase/SKILL.md §Coherencia interna` («Plan de commits (§9)»): cada archivo de «Crear» y «Modificar», también
+  un documento del proyecto, cae en una fila: la del entregable que lo causa (`con la fila N`) o una propia; «al
+  cierre» sólo vale para lo que el cierre ya escribe. Una fase listó `FEATURES.md` y tuvo que improvisar un commit
+  fuera del plan (#133).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: cada criterio de §5 se mide también contra el estado final
+  previsto (lo que la propia fase crea o cambia), y se comprueba que ningún criterio contradice a otro. Dos criterios
+  de una fase, un `grep` sin salida sobre `tests/` y las mismas funciones en `tests/Support/`, no se cumplían a la
+  vez (#141).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un `grep` que cuenta definiciones no ancla el patrón con `^` si
+  el código nuevo puede ir precedido de `export`, `async` o `default`. Un criterio con `^function first` esperaba las
+  2 líneas del ayudante compartido y, al exportarse, imprimía 0 (#134).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que depende del efecto de una librería en un
+  entorno concreto fija el criterio observable y deja el mecanismo al ejecutor, o pide medirlo con un cambio mínimo
+  antes de prescribirlo. Una fase prescribió un middleware de `openapi-fetch` que Next 16 registraba al prerenderizar
+  (0 mensajes sin él, 10 con él) y hubo que cambiar de mecanismo (#136).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: una fila que cambia algo de lo que se genera un archivo que
+  un gate compara con el commiteado (el contrato, unos tipos) incluye su regeneración en la misma fila, y lo que el
+  §2 afirma de ese archivo se mide ejecutando el generador con el cambio. Una fila que cambió un `authorize()`
+  añadió un 403 al OpenAPI generado y `bash bin/verify.sh --fast` salió rojo hasta la fila siguiente (#142).
+- `plan-epic/SKILL.md §Épica` («Criterio de cierre»): cada afirmación del Objetivo tiene al menos una casilla que la
+  observa tal como está escrita (la línea de log entera, no un campo; todos los ayudantes del tipo que nombra); si no
+  se puede observar, la afirmación se acota en el Objetivo. En una épica de corrección, contar filas archivadas no
+  sustituye a esa casilla. Una épica cumplió su criterio y dos afirmaciones del Objetivo quedaron `parcial` (#138).
+- `plan-epic/SKILL.md §Épica` («Criterio de cierre»): cada comando del criterio de cierre se mide también contra el
+  estado final previsto de las fases, y un `grep -c` de un símbolo cuenta todas sus apariciones (el `use` y el
+  `implements`). Dos de trece criterios de una épica no salieron como estaban escritos al cerrarla (#143).
+- `phase/SKILL.md §Paso B` (punto 3): la entrada cerrada (`< /dev/null`) es para los CLI que pueden preguntar (shadcn,
+  `init`, `create-…`). Una orden que el `allow` ya autoriza tal cual (`npm i --save-exact …`) se lanza sin redirección
+  ni tubería. `npm i --save-exact -D eslint-plugin-jsx-a11y@6.10.2 < /dev/null | tail -8` se denegó, y la misma orden
+  suelta pasó a la primera: el punto 3 y `cierre.md §Entrega` chocaban en una orden que no pregunta (#135).
+- `.ai/WORKFLOW.md §2.10`: un criterio de éxito mal escrito de forma mecánica (un ancla, una errata, un número que dejó
+  la fase anterior), que se corrige sin cambiar lo que observa ni su umbral, se arregla y va a «Divergencias
+  documentación ↔ código» con la orden original y su salida; todo lo demás sigue parando. `phase/SKILL.md §Paso A`
+  remite a esa definición. Hasta ahora §2.10 mandaba parar siempre y el Paso A dejaba corregir lo mecánico: una fase
+  quitó un `^` en el cierre y lo declaró sin STOP & ASK (#139).
+
 ## [2.18.0] — 2026-10-20
 
 ### Cambiado

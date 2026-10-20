@@ -100,7 +100,12 @@ plantilla lo pide, «Migraciones: ninguna».
   cierra. Es un entregable: su fila en `docs/runbooks/release.md §Pasos por fase`, con el otro repo en «Cuándo», y
   el `**Despliegue:**` del traspaso (`.claude/skills/phase/cierre.md §Traspaso al otro repo`).
 - **Plan de commits (§9).** Cada entregable que cambia archivos se mapea a una fila; una fila puede cubrir varios
-  entregables relacionados; los que no cambian archivos no llevan fila. **Excepción:** un entregable que ningún
+  entregables relacionados; los que no cambian archivos no llevan fila. **Cada archivo de «Crear» y «Modificar»**,
+  también un documento del proyecto (`.ai/project/FEATURES.md`, `GLOSSARY.md`), cae en la fila que lo toca. Si
+  ninguna es la suya, o va con la fila del entregable que lo causa (la fase dice «con la fila N») o es una fila
+  propia: «al cierre» sólo vale para lo que el cierre ya escribe (`.claude/skills/phase/cierre.md §Cierre de
+  fase`: el RESULTADO y la memoria). Una fase listó `FEATURES.md` en «Modificar» y ninguna de sus tres filas era su
+  sitio: se improvisó un commit fuera del plan. **Excepción:** un entregable que ningún
   gate ve va en su fila propia; agrupado, no tiene dónde aterrizar y se pierde sin que falle nada. **Orden:** cada
   fila pasa `bash bin/verify.sh --fast` sola. Si la fase activa una regla de linter (o un gate) y arregla lo que ésta
   marca, la fila del arreglo va antes que la de la regla; al revés, la regla deja el árbol en rojo y la fila no puede
@@ -143,7 +148,12 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      `status=$?` revienta con «read-only variable», la orden copiada literal no se puede ejecutar y deja lo que
      creó a medias. Usa `rc`, o escríbela para `bash -c`. Lo que imprime ahora es lo que la fase tiene que
      mover: si ya da el resultado pedido, o imprime líneas que la fase no va a tocar, está mal escrito. Un `grep` se
-     escribe contra la línea que se espera en **cada** archivo que busca.
+     escribe contra la línea que se espera en **cada** archivo que busca. Y contra el **estado final previsto**: lo
+     que la propia fase crea o cambia tiene que dar lo que el criterio espera, y ningún criterio contradice a otro.
+     Uno que exigía que un `grep` sobre `tests/` no imprimiera nada y otro que pedía que esas funciones estuvieran
+     en `tests/Support/` no se cumplían a la vez; se vio al ejecutar el primero en el cierre y hubo que parar. Un
+     `grep` que cuenta definiciones no ancla el patrón al principio de la línea (`^function`) si el código nuevo puede
+     ir precedido de `export`, `async` o `default`: un ayudante compartido se exporta, y el patrón anclado imprimía 0.
    - **Un criterio que afirma algo del contenido de la salida de una orden** (que incluye ciertos casos, que imprime
      cierta línea) lleva la opción que la imprime, y se ejecuta una vez para ver que la salida lo muestra. El
      reporter por defecto de Vitest sólo imprime el total («Tests  29 passed (29)») y no nombra ningún caso:
@@ -208,6 +218,18 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
    - **Un criterio sobre lo que hace un proceso** (arrancar, instalar, desplegar, fallar) se ejecuta, no se deduce
      leyendo el código del framework. Si no se puede ejecutar sin el cambio, el §2 lo dice para que el Paso A lo
      mida lo primero.
+   - **Un entregable que depende del efecto de una librería en un entorno concreto** (un middleware del cliente HTTP
+     durante el prerender, un plugin en el build) fija en el plan el **criterio observable** (la línea de log con la
+     ruta, un contador a cero) y deja el mecanismo al ejecutor, o pide medirlo con un cambio mínimo antes de
+     prescribirlo. Una fase prescribió registrar un middleware `onError` en el cliente; cualquier middleware hacía que
+     la librería llamara a `Math.random()` en cada petición y Next lo registraba al prerenderizar (0 mensajes sin él,
+     10 con él): hubo que cambiar de mecanismo y declarar la divergencia.
+   - **Una fila que cambia algo de lo que se genera un archivo que un gate compara con el commiteado** (el contrato,
+     unos tipos: un request, un resource, una ruta, una regla de autorización) incluye su regeneración en la misma
+     fila: si no, `bash bin/verify.sh --fast` sale rojo tras ella. Y lo que el §2 afirma de ese archivo generado se
+     mide ejecutando el generador con el cambio, no leyendo el código. Una fila que cambió un `authorize()` añadió un
+     403 al OpenAPI generado, el plan sólo lo regeneraba en la fila siguiente, y el §2 afirmaba que no lo
+     documentaría.
    - **Lo que la fase sube como artefacto de una herramienta en la CI** (un informe, capturas, trazas) se mide
      ejecutándola con `CI=true`: muchas herramientas cambian de reporter o dejan de escribir archivos en la CI, y
      sin eso el paso de subida no encuentra nada. El §3 o el §6 dicen qué archivos produce allí y con qué opción,
@@ -217,6 +239,11 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      la lista en «Archivos». En Eloquent, `BelongsToMany` no tiene `withCasts`: un cast ahí exige una clase `Pivot`
      propia, y una fase que casteaba el `role` de un pivote sin preverla tuvo que parar y preguntar
      (`CLAUDE.md §Alcance`).
+   - **Un criterio o una regla que depende del tiempo** (un cupo por minuto, una ventana, «otra vez enseguida», un id
+     sacado de la hora) se contrasta con la **duración medida** de la orden que lo ejercita, no sólo con su sintaxis:
+     si la orden dura menos que la ventana, la segunda pasada cae en la misma. Una fase fijó el id de la pasada de los
+     E2E en el minuto de arranque y pidió relanzarlos «nada más acabar»: cada pasada dura unos 24 s, la segunda caía
+     a menudo en el mismo minuto y repetía la IP, y costó una pregunta en el Paso A.
    - **Un criterio sobre el texto de una respuesta** (un error, un mensaje traducido) se mide con una petición real
      contra la aplicación, igual: muchos textos los pone el framework, a veces con datos de la petición (un 404 del
      router lleva la ruta), y no salen del código propio.
