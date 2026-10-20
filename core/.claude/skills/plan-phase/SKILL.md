@@ -13,6 +13,12 @@ argument-hint: "<epica> [numero-de-fase]"
 
 Argumentos: `$ARGUMENTS`: la épica (`<NN-slug>`) y, si la fase ya existe, su número.
 
+## Modelo
+
+Planificar exige **Opus 5.5 o un modelo superior**. Un plan flojo no falla al escribirlo, falla en cada fase que se
+ejecuta sobre él. Antes de leer nada, comprueba qué modelo eres (lo dice tu prompt de sistema). Si eres Haiku, Sonnet
+u otro modelo inferior a Opus 5.5, **no planifiques**: dile a la persona que cambie de modelo (`/model`) y para.
+
 ## Fase
 
 Archivo `.ai/epics/<NN-slug>/phase-<FF>.md`, a partir de `.ai/templates/phase.template.md`. Su número sale de la
