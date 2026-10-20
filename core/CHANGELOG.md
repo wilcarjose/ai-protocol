@@ -3,6 +3,16 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.18.0] — 2026-10-20
+
+### Cambiado
+
+- `plan-phase/SKILL.md §Modelo` y `plan-epic/SKILL.md §Modelo`: planificar (una fase, una épica o un paquete de
+  tareas) exige Opus 5.5 o un modelo superior. Si la sesión corre con Haiku, Sonnet u otro modelo inferior, la skill
+  no planifica: pide a la persona que cambie de modelo (`/model`) y para. Un plan flojo no falla al escribirlo, falla
+  en cada fase que se ejecuta sobre él. Es una regla del texto y no un `model:` del frontmatter: éste fijaría Opus
+  incluso a quien planifica con un modelo superior.
+
 ## [2.17.0] — 2026-10-19
 
 ### Añadido
