@@ -295,6 +295,58 @@ test_installer() {
         fi
     fi
 
+    # Una semilla que el kit renombra («moved»): --upgrade renombra la del proyecto, con su contenido, y no copia la
+    # nueva al lado de la vieja; con las dos presentes avisa de un conflicto y no toca ninguna. Aquí, la primera
+    # semilla del stack renombrada en una copia del kit (su «moved» va primero, y es el que lee el instalador); y si
+    # el manifiesto real renombra alguna, la de verdad también.
+    seed=$(json_list "$ROOT/stacks/$KIT/stack.json" seed | head -n 1)
+    kit_copy "$WORK/$KIT-kitm"
+    mv "$WORK/$KIT-kitm/stacks/$KIT/$seed" "$WORK/$KIT-kitm/stacks/$KIT/$seed.moved"
+    edit "$WORK/$KIT-kitm/stacks/$KIT/stack.json" "s#\"$seed\"#\"$seed.moved\"#"
+    edit "$WORK/$KIT-kitm/stacks/$KIT/stack.json" "s#^  \"seed\": \\[#  \"moved\": [\\n    \"$seed $seed.moved\"\\n  ],\\n  \"seed\": [#"
+    mv_dir=$(fresh moved)
+    printf '\n# del proyecto\n' >> "$mv_dir/$seed"
+    mv_sum=$(sha "$mv_dir/$seed")
+    dry=$(sh "$WORK/$KIT-kitm/install.sh" --upgrade --target "$mv_dir" --dry-run 2>&1)
+    if [ -e "$mv_dir/$seed" ] && [ ! -e "$mv_dir/$seed.moved" ] && printf '%s\n' "$dry" | grep -qF "renombrado a $seed.moved" \
+       && ! printf '%s\n' "$dry" | grep -qE "\+ $seed\.moved"; then
+        ok "--upgrade --dry-run dice que renombra la semilla movida y no escribe nada"
+    else
+        fail '--upgrade --dry-run no trató bien la semilla movida:'; printf '%s\n' "$dry" | sed 's/^/      /'
+    fi
+    out=$(sh "$WORK/$KIT-kitm/install.sh" --upgrade --target "$mv_dir" 2>&1)
+    again=$(sh "$WORK/$KIT-kitm/install.sh" --upgrade --target "$mv_dir" 2>&1)
+    if printf '%s\n' "$out" | grep -qF "renombrado a $seed.moved" && [ ! -e "$mv_dir/$seed" ] \
+       && [ "$(sha "$mv_dir/$seed.moved")" = "$mv_sum" ] && ! printf '%s\n' "$out" | grep -qE "\+ $seed\.moved" \
+       && printf '%s\n' "$again" | grep -qF '✓ sin cambios'; then
+        ok '--upgrade renombra la semilla que el kit movió, con el contenido del proyecto, y no copia la nueva al lado'
+    else
+        fail '--upgrade no renombró la semilla movida:'; printf '%s\n' "$out" "$again" | sed 's/^/      /'
+    fi
+    mv_both=$(fresh moved-both)
+    cp "$mv_both/$seed" "$mv_both/$seed.moved"
+    printf '\n# la otra\n' >> "$mv_both/$seed.moved"
+    before=$(sha "$mv_both/$seed")$(sha "$mv_both/$seed.moved")
+    out=$(sh "$WORK/$KIT-kitm/install.sh" --upgrade --target "$mv_both" 2>&1)
+    if printf '%s\n' "$out" | grep -qE "! $seed +conflicto: existe también $seed\.moved" \
+       && [ "$(sha "$mv_both/$seed")$(sha "$mv_both/$seed.moved")" = "$before" ]; then
+        ok '--upgrade con la semilla vieja y la nueva a la vez: conflicto, sin tocar ninguna'
+    else
+        fail '--upgrade no avisó del conflicto de la semilla movida:'; printf '%s\n' "$out" | sed 's/^/      /'
+    fi
+    real=$(json_list "$ROOT/stacks/$KIT/stack.json" moved | head -n 1)
+    if [ -n "$real" ]; then
+        old=${real%% *}; new=${real#* }
+        rd=$(fresh moved-real)
+        mv "$rd/$new" "$rd/$old"
+        out=$(sh "$ROOT/install.sh" --upgrade --target "$rd" 2>&1)
+        if printf '%s\n' "$out" | grep -qF "renombrado a $new" && [ -f "$rd/$new" ] && [ ! -e "$rd/$old" ]; then
+            ok "--upgrade renombra $old a $new, como dice el stack.json de $KIT"
+        else
+            fail "--upgrade no renombró $old a $new:"; printf '%s\n' "$out" | sed 's/^/      /'
+        fi
+    fi
+
     [ -d "$FIXTURES/kit-1x/$KIT" ] && test_upgrade_1x
 
     kit_copy "$WORK/$KIT-kit3"
@@ -823,6 +875,7 @@ breaks() {
             pull)      edit stacks/laravel/.claude/settings.json 's/"Bash(git pull --ff-only\*)", //' ;;
             feedback)  edit stacks/laravel/.claude/settings.json 's/"Bash(sh bin\/protocol-feedback.sh\*)", //' ;;
             e2e)       edit stacks/nextjs/.claude/settings.json 's/"Bash(sh bin\/e2e-services.sh\*)", //' ;;
+            moved)     edit stacks/nextjs/stack.json 's#"vitest.config.ts vitest.config.mts"#"vitest.config.ts vitest.config.mjs"#' ;;
             suelta)    edit core/.claude/skills/phase/cierre.md 's/^1\. `git push -u origin <rama de la fase>`/1. `git push -u origin <rama de la fase> \&\& gh pr view`/' ;;
         esac
     )
@@ -842,6 +895,7 @@ test_structure() {
     breaks pull     'stacks/laravel/.claude/settings.json no permite «git pull --ff-only», que pide core/.claude/skills/phase/SKILL.md'
     breaks feedback 'stacks/laravel/.claude/settings.json no permite «sh bin/protocol-feedback.sh», que pide core/.claude/skills/phase/cierre.md'
     breaks e2e      'stacks/nextjs/.claude/settings.json no permite «sh bin/e2e-services.sh up», que pide stacks/nextjs/.ai/rules/tests.md'
+    breaks moved    'stacks/nextjs/stack.json: «moved» renombra a «vitest.config.mjs», que no es una semilla del paquete'
     breaks suelta   '«git push -u origin phase/01-demo/01 && gh pr view» no va suelta'
 }
 

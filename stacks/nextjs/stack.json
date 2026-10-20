@@ -1,6 +1,6 @@
 {
   "name": "nextjs",
-  "version": "3.10.1",
+  "version": "3.11.0-dev",
   "core": ">=2.0.0 <3.0.0",
   "files": [
     ".ai/RULES.md",
@@ -28,7 +28,10 @@
     "src/shared/api/index.ts",
     "src/shared/api/schema.d.ts",
     "tests/shared/api/request.test.ts",
-    "vitest.config.ts"
+    "vitest.config.mts"
+  ],
+  "moved": [
+    "vitest.config.ts vitest.config.mts"
   ],
   "gitignore": [
     "/test-results/",

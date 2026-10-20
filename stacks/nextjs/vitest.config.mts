@@ -1,4 +1,4 @@
-// vitest.config.ts — the unit tests (.ai/rules/tests.md). It belongs to the project: install.sh creates it when
+// vitest.config.mts — the unit tests (.ai/rules/tests.md). It belongs to the project: install.sh creates it when
 // missing.
 //
 // e2e/ belongs to Playwright: Vitest does not walk it.

@@ -3,6 +3,17 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Añadido
+
+- `install.sh`: la clave `"moved"` de un manifiesto (`"<ruta anterior> <ruta nueva>"`) renombra una semilla que el
+  kit cambió de nombre. `--upgrade` la renombra en el proyecto, con su contenido, antes de copiar semillas; sin
+  ella la nueva se habría copiado al lado de la vieja, y las herramientas que buscan por nombre se quedan con una
+  de las dos. Si el proyecto tiene las dos, avisa como conflicto y no toca ninguna. `--dry-run` lo cuenta sin
+  escribir. `tests/structure.sh` comprueba que la nueva es una semilla del paquete y que el paquete ya no lista la
+  anterior (#131).
+
 ## [2.18.0] — 2026-10-20
 
 ### Cambiado

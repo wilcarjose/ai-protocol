@@ -2,6 +2,24 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## Sin publicar
+
+Compatible con el núcleo `>=2.0.0 <3.0.0`.
+
+### Cambiado
+
+- `vitest.config.ts` pasa a `vitest.config.mts` (semilla), y `stack.json` lo declara en `moved`. Vitest 5 carga la
+  config con `configLoader: 'native'` y, en un proyecto sin `"type": "module"`, avisa en cada ejecución de que un
+  `.ts` con sintaxis ESM se carga como CommonJS (medido con `npx vitest run`, vitest 5.0.5). Con `.mts` no avisa, y
+  `package.json` es del proyecto: el kit no lo toca. Si quedan las dos, Vitest usa la `.ts` y la otra no sirve.
+  `.ai/rules/tests.md §Tests` cita el nombre nuevo (#131).
+
+### Al actualizar un proyecto
+
+- `install.sh --upgrade` renombra `vitest.config.ts` a `vitest.config.mts` con su contenido y lo dice con `→` en el
+  resumen. Si el proyecto ya tiene las dos, no toca ninguna: quita la `.ts`, que es la que Vitest usaría. Una config propia con `require` o `__dirname` se adapta a ESM (`import`, `import.meta.url`): un `.mts` no
+  admite CommonJS.
+
 ## [3.10.1] — 2026-10-19
 
 Compatible con el núcleo `>=2.0.0 <3.0.0`.
