@@ -148,7 +148,10 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      `status=$?` revienta con «read-only variable», la orden copiada literal no se puede ejecutar y deja lo que
      creó a medias. Usa `rc`, o escríbela para `bash -c`. Lo que imprime ahora es lo que la fase tiene que
      mover: si ya da el resultado pedido, o imprime líneas que la fase no va a tocar, está mal escrito. Un `grep` se
-     escribe contra la línea que se espera en **cada** archivo que busca.
+     escribe contra la línea que se espera en **cada** archivo que busca. Y contra el **estado final previsto**: lo
+     que la propia fase crea o cambia tiene que dar lo que el criterio espera, y ningún criterio contradice a otro.
+     Uno que exigía que un `grep` sobre `tests/` no imprimiera nada y otro que pedía que esas funciones estuvieran
+     en `tests/Support/` no se cumplían a la vez; se vio al ejecutar el primero en el cierre y hubo que parar.
    - **Un criterio que afirma algo del contenido de la salida de una orden** (que incluye ciertos casos, que imprime
      cierta línea) lleva la opción que la imprime, y se ejecuta una vez para ver que la salida lo muestra. El
      reporter por defecto de Vitest sólo imprime el total («Tests  29 passed (29)») y no nombra ningún caso:

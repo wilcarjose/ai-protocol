@@ -24,6 +24,10 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   un documento del proyecto, cae en una fila: la del entregable que lo causa (`con la fila N`) o una propia; «al
   cierre» sólo vale para lo que el cierre ya escribe. Una fase listó `FEATURES.md` y tuvo que improvisar un commit
   fuera del plan (#133).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: cada criterio de §5 se mide también contra el estado final
+  previsto (lo que la propia fase crea o cambia), y se comprueba que ningún criterio contradice a otro. Dos criterios
+  de una fase, un `grep` sin salida sobre `tests/` y las mismas funciones en `tests/Support/`, no se cumplían a la
+  vez (#141).
 
 ## [2.18.0] — 2026-10-20
 
