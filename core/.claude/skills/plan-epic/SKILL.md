@@ -57,8 +57,12 @@ y el slug, kebab-case.
   §Numeración.
 - **Riesgos conocidos**: dónde esperas que la ejecución se bloquee o se equivoque.
 - **Criterio de cierre**: comandos que se pueden cumplir, medidos contra el repo al escribirlos
-  (`.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por listo`). Un `grep` que exige que desaparezca un
-  texto que otro entregable obliga a conservar no se cumplirá nunca. Un criterio que repite el de una fase (un E2E)
+  (`.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por listo`) y contra el **estado final previsto** de las
+  fases, que es contra el que los ejecuta quien cierra la épica. Un `grep` que exige que desaparezca un texto que
+  otro entregable obliga a conservar no se cumplirá nunca, y un `grep -c` de un símbolo cuenta todas sus apariciones
+  (el `use` y el `implements`, no sólo la que tenías en mente). Dos de trece criterios no salieron como estaban
+  escritos al cerrar una épica: uno esperaba `1` y daba `2`, y otro esperaba nada y listaba las funciones que una
+  fase crea en `tests/Support/`. Un criterio que repite el de una fase (un E2E)
   usa su misma orden y lo que necesita (los servicios, el entorno), no una versión corta. **Cada afirmación del
   Objetivo tiene al menos una casilla que la observa tal como está escrita**: la línea de log entera, no uno de sus
   campos; todos los ayudantes del tipo que nombra, no sólo los de las filas del backlog. Si no se puede observar, la
