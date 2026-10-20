@@ -218,6 +218,12 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
    - **Un criterio sobre lo que hace un proceso** (arrancar, instalar, desplegar, fallar) se ejecuta, no se deduce
      leyendo el código del framework. Si no se puede ejecutar sin el cambio, el §2 lo dice para que el Paso A lo
      mida lo primero.
+   - **Un entregable que depende del efecto de una librería en un entorno concreto** (un middleware del cliente HTTP
+     durante el prerender, un plugin en el build) fija en el plan el **criterio observable** (la línea de log con la
+     ruta, un contador a cero) y deja el mecanismo al ejecutor, o pide medirlo con un cambio mínimo antes de
+     prescribirlo. Una fase prescribió registrar un middleware `onError` en el cliente; cualquier middleware hacía que
+     la librería llamara a `Math.random()` en cada petición y Next lo registraba al prerenderizar (0 mensajes sin él,
+     10 con él): hubo que cambiar de mecanismo y declarar la divergencia.
    - **Lo que la fase sube como artefacto de una herramienta en la CI** (un informe, capturas, trazas) se mide
      ejecutándola con `CI=true`: muchas herramientas cambian de reporter o dejan de escribir archivos en la CI, y
      sin eso el paso de subida no encuentra nada. El §3 o el §6 dicen qué archivos produce allí y con qué opción,

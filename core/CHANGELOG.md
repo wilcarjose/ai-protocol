@@ -31,6 +31,10 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 - `plan-phase/SKILL.md §Antes de dar el plan por listo`: un `grep` que cuenta definiciones no ancla el patrón con `^` si
   el código nuevo puede ir precedido de `export`, `async` o `default`. Un criterio con `^function first` esperaba las
   2 líneas del ayudante compartido y, al exportarse, imprimía 0 (#134).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que depende del efecto de una librería en un
+  entorno concreto fija el criterio observable y deja el mecanismo al ejecutor, o pide medirlo con un cambio mínimo
+  antes de prescribirlo. Una fase prescribió un middleware de `openapi-fetch` que Next 16 registraba al prerenderizar
+  (0 mensajes sin él, 10 con él) y hubo que cambiar de mecanismo (#136).
 
 ## [2.18.0] — 2026-10-20
 
