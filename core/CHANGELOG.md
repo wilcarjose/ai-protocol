@@ -14,6 +14,13 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   escribir. `tests/structure.sh` comprueba que la nueva es una semilla del paquete y que el paquete ya no lista la
   anterior (#131).
 
+### Cambiado
+
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un criterio o una regla que depende del tiempo (un cupo,
+  una ventana, «otra vez enseguida») se contrasta con la duración medida de la orden que lo ejercita, no sólo con su
+  sintaxis. Una fase fijó el id de la pasada de los E2E en el minuto de arranque y pidió relanzarlos «nada más
+  acabar»: la pasada dura unos 24 s, y la segunda repetía la IP (#132).
+
 ## [2.18.0] — 2026-10-20
 
 ### Cambiado

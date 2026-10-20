@@ -217,6 +217,11 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      la lista en «Archivos». En Eloquent, `BelongsToMany` no tiene `withCasts`: un cast ahí exige una clase `Pivot`
      propia, y una fase que casteaba el `role` de un pivote sin preverla tuvo que parar y preguntar
      (`CLAUDE.md §Alcance`).
+   - **Un criterio o una regla que depende del tiempo** (un cupo por minuto, una ventana, «otra vez enseguida», un id
+     sacado de la hora) se contrasta con la **duración medida** de la orden que lo ejercita, no sólo con su sintaxis:
+     si la orden dura menos que la ventana, la segunda pasada cae en la misma. Una fase fijó el id de la pasada de los
+     E2E en el minuto de arranque y pidió relanzarlos «nada más acabar»: cada pasada dura unos 24 s, la segunda caía
+     a menudo en el mismo minuto y repetía la IP, y costó una pregunta en el Paso A.
    - **Un criterio sobre el texto de una respuesta** (un error, un mensaje traducido) se mide con una petición real
      contra la aplicación, igual: muchos textos los pone el framework, a veces con datos de la petición (un 404 del
      router lleva la ruta), y no salen del código propio.
