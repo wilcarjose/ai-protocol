@@ -67,18 +67,20 @@ otra vez y pregunta antes de escribirlo.
 
 Todo en verde antes de publicar:
 
-- `sh tests/structure.sh` y `sh tests/run.sh`. Si una sesión crece más de un 3 % en `tests/context-baseline.txt`,
-  la línea se sube en un commit que explica por qué.
-- `shellcheck -s sh install.sh core/bin/*.sh stacks/*/bin/*.sh tests/*.sh docs/vps/*.sh .github/*.sh`.
+- `sh .github/verify.sh`: shellcheck, actionlint, `tests/structure.sh`, `tests/run.sh` y, si la rama toca scripts,
+  su pasada en Alpine (con Docker). Si una sesión crece más de un 3 % en `tests/context-baseline.txt`, la línea se
+  sube en un commit que explica por qué.
 - `sh tests/e2e-<stack>.sh` de cada stack cuyo `bin/verify.sh`, plantillas o instalación cambien (necesita red).
 
 ## 6. Publicar y entregar
 
 1. **Commit de versión**, `chore(kit): release core X.Y.Z, <stack> X.Y.Z…`: quita el `-dev` de cada manifiesto, y
    «Sin publicar» pasa a `## [X.Y.Z] — <fecha>`.
-2. `git push -u origin <rama>` y `gh pr create --base main` con el cuerpo en un archivo temporal, fuera del repo: las
-   versiones, una tabla issue · paquete · cambio, la verificación y lo que no se ha podido probar. Espera la CI con
-   `gh pr checks <n> --watch`.
+2. `git push -u origin <rama>`, y `sh .github/signoff.sh`: corre `.github/verify.sh` sobre lo empujado y lo publica
+   como el check `kit` del commit (si no puede, lanza `kit.yml` en la CI). Después, `gh pr create --base main` con el
+   cuerpo en un archivo temporal, fuera del repo: las versiones, una tabla issue · paquete · cambio, la verificación
+   y lo que no se ha podido probar. Espera los e2e con `gh pr checks <n> --watch`. Lo que falle al entregar va al
+   reporte, no a otro push: cada push vuelve a lanzar los e2e.
 3. **Cada issue**, comentado y cerrado: `gh issue close <n> --comment "…"` con la versión en la que queda aplicado y
    cómo (o el motivo si se descarta), citando el PR.
 4. Las etiquetas no se crean a mano: `.github/workflows/tag.yml` las crea al fusionar.

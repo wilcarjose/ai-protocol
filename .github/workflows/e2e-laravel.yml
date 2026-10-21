@@ -1,5 +1,7 @@
 # El e2e del stack de Laravel: crea un proyecto nuevo de verdad, le instala el kit y corre su bin/verify.sh completo
 # (tests/e2e-laravel.sh). Sólo corre si el PR toca algo que lo afecta: el núcleo, su stack, el instalador o sus pruebas.
+# Un PR que sólo cambia Markdown (skills, reglas, plantillas, CHANGELOG) no lo corre: lo que lee de él el guardián lo
+# prueba tests/run.sh, que firma .github/signoff.sh, y el e2e añade el toolchain del stack, que el Markdown no toca.
 # Un push nuevo a la rama cancela la ejecución anterior.
 name: e2e-laravel
 
@@ -14,6 +16,7 @@ on:
       - 'tests/fixtures/laravel-e2e/**'
       - 'tests/fixtures/stages/**'
       - '.github/workflows/e2e-laravel.yml'
+      - '!**/*.md'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
