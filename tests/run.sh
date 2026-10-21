@@ -22,7 +22,8 @@
 #      bin/protocol-feedback.sh con un gh de mentira en el PATH: un issue por
 #      fila de núcleo o stack en «propuesta», que pasa a «enviada —
 #      ai-protocol#N», sin tocar las de proyecto ni las ya enviadas; sin gh,
-#      imprime el texto y .ai/PROTOCOL.md no cambia. Y bin/signoff.sh, con un
+#      imprime el texto y .ai/PROTOCOL.md no cambia; y con --persona, un solo
+#      issue que no escribe ningún archivo. Y bin/signoff.sh, con un
 #      gh y un bash de mentira: no firma sin la rama en origin, con un commit
 #      sin empujar ni con el árbol sucio; publica «verify» success o failure
 #      en el commit empujado; sin status, lanza verify.yml; sin nada, sale 3.
@@ -612,7 +613,7 @@ test_feedback() {
     # Sin gh: imprime el texto de cada issue y no cambia nada.
     nogh="$WORK/$KIT-nogh"
     mkdir -p "$nogh"
-    for u in awk sed cat mktemp rm dirname tail wc; do ln -sf "$(command -v "$u")" "$nogh/$u"; done
+    for u in awk sed cat mktemp rm dirname tail wc date tr; do ln -sf "$(command -v "$u")" "$nogh/$u"; done
     out=$(PATH="$nogh" "$(command -v sh)" "$d/bin/protocol-feedback.sh" 2>&1)
     if [ "$(sha "$d/.ai/PROTOCOL.md")" = "$before" ] && printf '%s\n' "$out" | grep -qF '[núcleo] Una fricción' \
        && printf '%s\n' "$out" | grep -qF "[$KIT] Con a | b en el texto" && printf '%s\n' "$out" | grep -qF 'nada enviado'; then
@@ -639,6 +640,25 @@ test_feedback() {
     if PATH="$stubs:$PATH" GH_LOG="$WORK/$KIT-gh.log" sh "$d/bin/protocol-feedback.sh" 2>&1 | grep -qF 'nada que enviar' \
        && [ ! -s "$WORK/$KIT-gh.log" ]; then ok 'otra vez, no hay nada que enviar'
     else fail 'una segunda vuelta vuelve a enviar filas'; fi
+
+    # --persona: un solo issue con lo que dice la persona al ver el PR, sin escribir ningún archivo.
+    : > "$WORK/$KIT-gh.log"
+    before=$(sha "$d/.ai/PROTOCOL.md")
+    if out=$(PATH="$stubs:$PATH" GH_LOG="$WORK/$KIT-gh.log" sh "$d/bin/protocol-feedback.sh" --persona núcleo 01/02 'La pregunta del Paso A no dejaba elegir. Otra cosa.' 2>&1) \
+       && [ "$(wc -l < "$WORK/$KIT-gh.log" | tr -d ' ')" -eq 1 ] \
+       && grep -qF -- '--title [núcleo] La pregunta del Paso A no dejaba elegir --body-file' "$WORK/$KIT-gh.log" \
+       && [ "$(sha "$d/.ai/PROTOCOL.md")" = "$before" ]; then
+        ok '--persona abre un issue con lo que dice la persona y no cambia .ai/PROTOCOL.md'
+    else fail '--persona no abre un solo issue o cambia .ai/PROTOCOL.md:'; { printf '%s\n' "$out"; cat "$WORK/$KIT-gh.log"; } | sed 's/^/      /'; fi
+    : > "$WORK/$KIT-gh.log"
+    if PATH="$stubs:$PATH" GH_LOG="$WORK/$KIT-gh.log" sh "$d/bin/protocol-feedback.sh" --persona todos 01/02 'x' > /dev/null 2>&1 \
+       || PATH="$stubs:$PATH" GH_LOG="$WORK/$KIT-gh.log" sh "$d/bin/protocol-feedback.sh" --persona núcleo 01/02 > /dev/null 2>&1 \
+       || [ -s "$WORK/$KIT-gh.log" ]; then fail '--persona acepta un alcance que no existe o un texto vacío'
+    else ok '--persona exige el alcance (núcleo o stack), la fase y el texto'; fi
+    out=$(PATH="$nogh" "$(command -v sh)" "$d/bin/protocol-feedback.sh" --persona stack 01/02 'Sin gh.' 2>&1)
+    if [ "$(sha "$d/.ai/PROTOCOL.md")" = "$before" ] && printf '%s\n' "$out" | grep -qF "[$KIT] Sin gh" \
+       && printf '%s\n' "$out" | grep -qF 'persona — fase 01/02'; then ok '--persona sin gh imprime el issue'
+    else fail '--persona sin gh no imprime el issue:'; printf '%s\n' "$out" | sed 's/^/      /'; fi
 }
 
 # ── bin/protocol-upgrade.sh, con un origin local y un gh de mentira ─────────

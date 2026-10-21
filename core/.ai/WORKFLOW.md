@@ -97,7 +97,7 @@ La tarea requiere instalar un paquete que el proyecto no tiene, aunque la fase l
 Una dependencia que la épica o la fase **ya autorizan** no es parada: se instala con su versión exacta (la orden de
 `.ai/RULES.md`, p. ej. `npm i --save-exact <paquete>`) y entra con su fila en `.ai/project/DECISIONS.md`. Si los
 permisos de la herramienta deniegan la orden, no se busca otra que la rodee: se le da a la persona la orden exacta
-para que la lance ella, y se anota en la retro. Una autorizada como «lo que pida `<cli>@<versión>`» es la lista
+para que la lance ella, y se anota entre las fricciones del protocolo. Una autorizada como «lo que pida `<cli>@<versión>`» es la lista
 que imprime ese CLI con `--dry-run`; lo que pida de más sobre esa lista sí es parada.
 
 ### 2.9 Zona sensible
@@ -242,7 +242,7 @@ baseline (conteo de tests, deuda congelada) nunca empeora: si un cierre la empeo
 | `.ai/STATE.md` | El puntero: fase activa, mapa de fases, bloqueos, últimos movimientos | La IA, en cada cierre y en cada sincronización |
 | `.ai/DOMAIN.md` | Glosario, reglas de negocio, decisiones tomadas y pendientes | La IA añade; nadie reescribe lo anterior |
 | `.ai/BACKLOG.md` | Hallazgos fuera de alcance y pendientes en otros repos | La IA añade, sin arreglarlos |
-| `.ai/PROTOCOL.md` | Mejoras del protocolo que propone cada fase | La IA, en la retro; se aplican en el kit o en `.ai/project/` |
+| `.ai/PROTOCOL.md` | Mejoras del protocolo que propone cada fase | La IA, al cerrar cada fase; se aplican en el kit o en `.ai/project/` |
 | `.ai/archive/` | Lo cerrado de la memoria: backlog, decisiones reemplazadas, mejoras aplicadas | La IA, al cerrar (`.claude/skills/phase/cierre.md §Archivo de la memoria`) |
 | `.ai/project/` | Lo que decide este proyecto y las reglas citan: contexto, versiones, alcance, contrato, zonas sensibles | El Tech Lead, o la fase que lo lista en su §4 |
 | `.ai/stages/` | Paquetes de tareas de un plan externo | La persona |

@@ -3,6 +3,15 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.0.1] — 2026-10-21
+
+Compatible con el núcleo `>=2.21.0 <3.0.0`: el comentario de la plantilla remite a §Fricciones del protocolo.
+
+### Cambiado
+
+- `.ai/templates/phase.template.md` («Qué mejorarías del protocolo»): las fricciones se anotan al ocurrir y al cerrar
+  se envían al kit, sin retro (núcleo 2.21.0).
+
 ## [3.0.0] — 2026-10-21
 
 Compatible con el núcleo `>=2.20.0 <3.0.0`: necesita su `bin/signoff.sh`.

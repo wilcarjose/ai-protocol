@@ -104,8 +104,9 @@ vez con `docs/vps/bootstrap.sh` ([`docs/modos.md` §VPS](modos.md#vps)); el mism
      `.ai/DOMAIN.md` y no se vuelve a preguntar.
    - **Paso C:** `bash bin/verify.sh` completo, `/review` (otro agente, de sólo lectura, compara el diff con la
      fase; si hay que arreglar algo, la segunda vuelta sólo lee lo nuevo, y en una fase ligera, de operación o de
-     validación externa abre menos documentos), el RESULTADO de la fase y la memoria al día. Después de la entrega, su retro del protocolo, y una
-     pregunta opcional para ti: si falta o sobra algo, o si algo de la fase te costó a ti.
+     validación externa abre menos documentos), el RESULTADO de la fase y la memoria al día. Antes del commit de cierre envía al kit, sin
+     preguntarte, las fricciones del protocolo que anotó. Al enseñarte el PR te pregunta si falta algo desde tu
+     papel (una pregunta mal planteada, el visto bueno, la revisión del PR) y, si respondes, lo envía como un issue más.
 3. **PR.** La fase empuja su rama y abre el PR con la plantilla. La CI repite `bin/verify.sh` completo.
 4. **Revisión y fusión.** Lees el RESULTADO y el diff, y fusionas tú.
 5. **Siguiente fase.** Con el PR fusionado, `/sync-main` (o `sh bin/sync-main.sh`) te deja en `main`, al día y sin
@@ -173,9 +174,9 @@ proyecto de verdad.
 - **Fusiona antes de lanzar la siguiente fase**, y `/sync-main`: así sale de `main` con el puntero ya en ella.
 - **Fases que se revisan en diez minutos.** Si una no cabe, pide a `/plan-phase` que la parta.
 - **Decide en el Paso A, no al final.** Una pregunta respondida antes de escribir código es más barata.
-- **Mira la retro de cada fase.** Lo que sirve a todos los proyectos va como issue a ai-protocol
+- **Mira los issues que envía cada fase.** Lo que sirve a todos los proyectos va como issue a ai-protocol
   (`bin/protocol-feedback.sh`) y vuelve con una versión del kit, que prepara `/kit-feedback` en una sesión en el
-  repo del kit; añade lo que viste desde tu papel.
+  repo del kit; cuando el reporte te enseña el PR, añade lo que viste desde tu papel.
 - **No edites los archivos del kit en el proyecto**, ni con urgencia: el arreglo va al kit y llega con
   `/protocol-upgrade` (`bin/protocol-upgrade.sh`), entre fases. El PR del upgrade se fusiona solo cuando su CI
   pasa, salvo una versión mayor, que espera a que lo revises.

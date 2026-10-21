@@ -21,8 +21,8 @@
    existe. Una casilla `[humano]` no la marca la IA: la evidencia la aporta la persona (§Evidencia humana).
 4. Decisiones de negocio nuevas a `.ai/DOMAIN.md §Decisiones tomadas`, con fecha y fase.
 5. Hallazgos fuera de alcance a `.ai/BACKLOG.md`, sin arreglarlos (`CLAUDE.md §Alcance`).
-6. «Qué mejorarías del protocolo» se queda con lo anotado durante la fase: la retro se completa justo antes de la
-   entrega (§Retro del protocolo), para que la fase se empuje una sola vez.
+6. **Fricciones del protocolo**: lo anotado en «Qué mejorarías del protocolo» pasa a filas de `.ai/PROTOCOL.md`
+   (§Fricciones del protocolo).
 7. **Memoria archivada** (§Archivo de la memoria).
 8. **Si la fase añade algo que hacer en producción al desplegarla** (una migración, un comando, una variable de
    entorno o de configuración, un cambio de cron o de colas, una restricción de orden), una fila por paso en
@@ -44,18 +44,19 @@
     siguiente sesión ejecutará sin preguntar. `ESPERA_EVIDENCIA` si sólo quedan casillas `[humano]` abiertas. Añade
     el cierre, en una línea, arriba de `§Últimos movimientos`.
 13. **Si la fase queda `HECHA` y era la última sin `HECHA` de su épica**, §Cierre de épica.
-14. `sh bin/check-docs.sh --strict` en verde.
-15. **El cuerpo del PR** en `.ai/epics/<NN-slug>/evidence/<FF>-pr.md` (§Entrega), y commit
-    `chore(phase-<NN>-<FF>): close` con él, el RESULTADO, la evidencia, la revisión, la memoria y, si cambiaron, el
-    manifiesto de despliegue, el epic-plan y la baseline de `.ai/project/verify.conf`. `git status` limpio.
-16. §Retro del protocolo.
-17. §Entrega.
-18. §Reporte final.
+14. **Enviar las fricciones**, siempre y sin preguntar: `sh bin/protocol-feedback.sh` (§Fricciones del protocolo), y
+    después `sh bin/check-docs.sh --strict` en verde.
+15. **El cuerpo del PR** en `.ai/epics/<NN-slug>/evidence/<FF>-pr.md` (§Entrega), con los issues del paso 14 en su
+    sección «Protocolo», y commit `chore(phase-<NN>-<FF>): close` con él, el RESULTADO, la evidencia, la revisión,
+    la memoria, `.ai/PROTOCOL.md` y, si cambiaron, el manifiesto de despliegue, el epic-plan y la baseline de
+    `.ai/project/verify.conf`. `git status` limpio.
+16. §Entrega.
+17. §Reporte final.
 
 ## Cierre ligero
 
-Una fase con `> **Modo:** ligero` hace los pasos 1 a 3, el 7, el 11, el 12 y del 14 al 18 de §Cierre de fase; los
-demás, sólo si tienen algo que escribir (una decisión, un hallazgo, un paso de despliegue, un traspaso). Los
+Una fase con `> **Modo:** ligero` hace los pasos 1 a 3, el 7, el 11, el 12 y del 14 al 17 de §Cierre de fase; los
+demás, sólo si tienen algo que escribir (una decisión, un hallazgo, una fricción, un paso de despliegue, un traspaso). Los
 encabezados del RESULTADO se quedan, y los que no aplican dicen «—».
 
 ## Evidencia humana
@@ -149,7 +150,8 @@ cada push: `.github/workflows/verify.yml` corre cada semana sobre `main`, o cuan
    - **El cuerpo, en español**: el de `.github/pull_request_template.md` relleno desde el RESULTADO, que nombra la
      fase.
    - `HECHA` o `ESPERA_EVIDENCIA`, listo para revisar; `BLOQUEADA` o `VERIFICACION_ROJA`, con `--draft` al final.
-     Si el PR ya existe, el push lo actualiza.
+     Si el PR ya existe (una fase que se retoma), el push lo actualiza y el cuerpo, suelta como allí:
+     `gh pr edit --body-file .ai/epics/<NN-slug>/evidence/<FF>-pr.md`.
 4. **Lo que falle al entregar** (una orden denegada, la firma sin publicar) va al §Reporte final, no a un commit
    nuevo: otro push volvería a disparar la CI del PR.
 5. **Si una orden se deniega**, reinténtala suelta, tal como está escrita aquí, antes de nada más. Si sigue
@@ -157,37 +159,27 @@ cada push: `.github/workflows/verify.yml` corre cada semana sobre `main`, o cuan
    commiteada en local.
 6. El merge lo decide el Tech Lead: la fase nunca fusiona su PR.
 
-## Retro del protocolo
+## Fricciones del protocolo
 
-Mejorar el protocolo es tarea de quien lo recorre: el ejecutor. Va al final, justo antes de la entrega, y es
-obligatoria, también en una fase ligera, bloqueada o en rojo.
+Mejorar el protocolo es tarea de quien lo recorre: el ejecutor. Se envía siempre, también en una fase ligera,
+bloqueada o en rojo, sin pedir permiso: el filtro lo hace el kit (`/kit-feedback`).
 
 1. **Anotada en el momento.** Cada fricción se escribe en «Qué mejorarías del protocolo» del RESULTADO cuando
-   ocurre, no de memoria al final. Aquí sólo se completa.
-2. **Por categorías**, una línea cada una, con su evidencia (el comando, el error, el reintento) y el archivo y la
-   sección que propones cambiar, o «nada — <por qué>»:
-   - **Fricción:** reintentos y tiempo perdido.
-   - **Ambigüedad:** lo que tuviste que interpretar.
-   - **Contradicción:** dos reglas, o una regla y el código, que chocan.
-   - **Herramientas y permisos:** lo que se denegó, faltó o hubo que pedir.
-   - **Sin cubrir:** lo que el protocolo no cubría, y el rodeo que usaste.
-3. **Cada mejora, una fila de `.ai/PROTOCOL.md`**: `De` = `fase NN/FF`; «Qué», la evidencia y, tras
-   `**Propuesta:**`, `` `<archivo> §<sección>` `` y el cambio; `Alcance`: `núcleo` o `stack` si sirve a todo
-   proyecto con el kit, `proyecto` si es sólo de éste (va a `.ai/project/`); `Estado`: `propuesta`.
-4. **La persona, desde su papel.** Enséñale la lista y pregúntale, con opciones (en Claude Code,
-   `AskUserQuestion`): «Como Tech Lead, ¿falta algo, sobra algo, o algo de esta fase te costó a ti (preguntas mal
-   planteadas, el visto bueno, la revisión del PR)?». Lo que añade, una fila con `De` = `persona — fase NN/FF`; lo
-   que corrige, en su fila. Es opcional: sin respuesta, la retro sigue.
-5. `sh bin/protocol-feedback.sh`: abre en el kit un issue por fila de `núcleo` o `stack` y la deja en
-   `enviada — ai-protocol#N`. Si no puede (sin `gh` o sin acceso), las filas siguen en `propuesta` y lo dices en el
-   reporte.
-6. La sección «Protocolo» del cuerpo del PR, `.ai/epics/<NN-slug>/evidence/<FF>-pr.md`, con las filas nuevas
-   (y su issue).
-7. `sh bin/check-docs.sh --strict` en verde, y commit `chore(phase-<NN>-<FF>): retro` con el RESULTADO,
-   `.ai/PROTOCOL.md` y el cuerpo del PR. `git status` limpio: lo siguiente es §Entrega.
+   ocurre, con su evidencia (el comando, el error, el reintento): reintentos y tiempo perdido, algo que tuviste que
+   interpretar, dos reglas que chocan, una orden denegada o que faltó, lo que el protocolo no cubría y el rodeo que
+   usaste. Sin fricciones, «nada».
+2. **Cada una, una fila de `.ai/PROTOCOL.md`** (paso 6 de §Cierre de fase): `De` = `fase NN/FF`; «Qué», la evidencia
+   y, tras `**Propuesta:**`, `` `<archivo> §<sección>` `` y el cambio; `Alcance`: `núcleo` o `stack` si sirve a todo
+   proyecto con el kit, `proyecto` si es sólo de éste (va a `.ai/project/`); `Estado`: `propuesta`. En el RESULTADO
+   queda el número de cada fila.
+3. `sh bin/protocol-feedback.sh` (paso 14): abre en el kit un issue por fila de `núcleo` o `stack` y la deja en
+   `enviada — ai-protocol#N`. Va antes del commit de cierre, así que ese cambio entra en él y la fase se empuja una
+   sola vez. Si no puede (sin `gh` o sin acceso), las filas siguen en `propuesta` y lo dices en el reporte.
+4. Los issues, en la sección «Protocolo» del cuerpo del PR.
 
-Si el PR ya existía (una fase que se retoma), §Entrega lo actualiza con el push, y el cuerpo, suelta como allí:
-`gh pr edit --body-file .ai/epics/<NN-slug>/evidence/<FF>-pr.md`.
+**Lo que añade la persona** se le ofrece en el §Reporte final, ya con el PR delante. Si dice algo, `sh bin/protocol-feedback.sh --persona <alcance> <NN/FF> "<texto>"` (`núcleo` o `stack`) lo abre como un issue más, sin
+escribir ningún archivo: con el PR empujado, una fila nueva pediría otro commit y otra firma del verify. Lo que
+sólo atañe a este proyecto lo cambia la sesión de planificación, a petición suya.
 
 Un archivo del kit no se parchea en la fase, aunque urja: el arreglo va al kit y vuelve con `install.sh --upgrade`,
 entre fases.
@@ -199,7 +191,9 @@ El RESULTADO es el reporte: el chat no lo repite. Cinco líneas:
 1. La fase (`NN/FF`) y su estado final; en `ESPERA_EVIDENCIA`, qué evidencia falta y quién la aporta.
 2. `bash bin/verify.sh`: verde, o el gate que falla.
 3. Los commits: cuántos y el rango (`<arranque>^..HEAD`).
-4. Lo que el Tech Lead tiene que decidir o mirar (preguntas abiertas, decisiones tomadas, traspasos, filas de la
-   retro sin enviar, lo que cambia en su `.env` local según «Entorno local»), o «nada».
+4. Lo que el Tech Lead tiene que decidir o mirar (preguntas abiertas, decisiones tomadas, traspasos, lo que cambia
+   en su `.env` local según «Entorno local»), o «nada». Y el protocolo: los issues enviados (o las filas sin enviar
+   y por qué), con la pregunta «¿algo más desde tu papel (preguntas mal planteadas, el visto bueno, la revisión del
+   PR)?». Es una línea del chat, no una pregunta que bloquee.
 5. El PR (o la orden que falta para abrirlo), la firma de `bin/signoff.sh` (publicada, lanzada en la CI o la orden
    que falta) y dónde está el RESULTADO. Cuando se fusione, `/sync-main` deja la rama base al día.

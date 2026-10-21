@@ -6,9 +6,10 @@
 
      Qué va aquí: lo que estorbó del PROCESO. Lo que estorba del CÓDIGO va a .ai/BACKLOG.md.
 
-     Quién escribe: la fase, al final de su cierre, copia aquí su retro (De: fase NN/FF) y lo que añade la persona
-     desde su papel (De: persona — fase NN/FF), en la misma tabla (.claude/skills/phase/cierre.md §Retro del
-     protocolo). «Qué» lleva la evidencia y, tras «**Propuesta:**», el archivo, la sección y el cambio.
+     Quién escribe: la fase, al cerrar, pasa aquí las fricciones que anotó (De: fase NN/FF) y las envía sin preguntar
+     (.claude/skills/phase/cierre.md §Fricciones del protocolo). «Qué» lleva la evidencia y, tras «**Propuesta:**»,
+     el archivo, la sección y el cambio. Lo que añade la persona al ver el PR va directo al kit como un issue
+     (bin/protocol-feedback.sh --persona) y no deja fila.
 
      Alcance: núcleo o stack, si sirve a todo proyecto con el kit (bin/protocol-feedback.sh la envía al kit
      ai-protocol como un issue y el arreglo vuelve con su versión, por install.sh --upgrade); proyecto, si es sólo de

@@ -3,6 +3,26 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.21.0] — 2026-10-21
+
+### Añadido
+
+- `bin/protocol-feedback.sh --persona <alcance> <NN/FF> "<texto>"`: abre un único issue con lo que añade el Tech Lead
+  al ver el PR, y no escribe ningún archivo. Con el PR ya empujado, una fila nueva de `.ai/PROTOCOL.md` pediría otro
+  commit y otro verify firmado. `tests/run.sh` lo prueba con un `gh` simulado, con argumentos inválidos y sin `gh`.
+
+### Cambiado
+
+- `phase/cierre.md`: la retro desaparece como ceremonia. §Retro del protocolo pasa a §Fricciones del protocolo, de 7
+  pasos a 4: se anotan al ocurrir, pasan a filas de `.ai/PROTOCOL.md` (paso 6 del cierre) y se envían **siempre y sin
+  preguntar** (paso 14, `sh bin/protocol-feedback.sh`) antes del commit de cierre. Se acabaron las 5 categorías
+  obligatorias («nada — porque…» en cada una), la pregunta bloqueante al Tech Lead antes de ver el PR y el commit
+  `chore(phase-NN-FF): retro`: el cambio a `enviada — ai-protocol#N` entra en el commit `close`. El cierre pasa de 18
+  pasos a 17 y el cuerpo del PR lista ya los issues enviados. §Reporte final ofrece al Tech Lead añadir algo desde su
+  papel, en una línea del chat; si responde, `--persona`. El filtro de lo enviado lo hace `/kit-feedback`.
+- `.ai/PROTOCOL.md` (cabecera), `.ai/WORKFLOW.md`, `.github/pull_request_template.md`, `README.md §Principios`,
+  `docs/guia.md` y `docs/modos.md`: dicen «fricciones del protocolo» donde decían «la retro».
+
 ## [2.20.0] — 2026-10-21
 
 ### Añadido

@@ -15,9 +15,9 @@ una fase al cierre de la épica, para qué sirve cada pieza y un ejemplo de inic
 - **Comprobable:** cada regla se comprueba con un comando o con una casilla `[humano]`. Si no se puede comprobar, se
   simplifica o se quita.
 - **Mejorado con retroalimentación:** mejorar el protocolo es tarea del ejecutor, que es quien lo recorre. Anota cada
-  fricción cuando ocurre y, al final del cierre, después de la entrega, escribe su retro por categorías (fricción,
-  ambigüedad, contradicción, herramientas y permisos, lo que no cubría), con evidencia y el archivo que propone
-  cambiar. La persona sólo añade o corrige lo que vio desde su papel. Cada mejora es una fila de `.ai/PROTOCOL.md`
+  fricción cuando ocurre, con su evidencia y el archivo que propone cambiar, y al cerrar las envía todas, sin
+  preguntar. La persona añade lo que vio desde su papel al final, cuando el reporte le enseña el PR, y va directo al
+  kit como un issue. Cada fricción del ejecutor es una fila de `.ai/PROTOCOL.md`
   con su alcance: las de núcleo o stack van al kit como un issue (`bin/protocol-feedback.sh`), vuelven con una
   versión (en el kit las aplica `/kit-feedback`, `.claude/skills/kit-feedback/SKILL.md`) y llegan al proyecto con
   `/protocol-upgrade` (`bin/protocol-upgrade.sh`); las de proyecto van a su `.ai/project/`. El ciclo tiene
@@ -30,7 +30,7 @@ una fase al cierre de la épica, para qué sirve cada pieza y un ejemplo de inic
     a `main`, sin ninguna fase `EN_CURSO` ni `BLOQUEADA`: una fase termina con las reglas con las que empezó. El
     código del kit ya se revisó en el PR del kit, así que el del proyecto sólo tiene que pasar su CI:
     `bin/protocol-upgrade.sh` lo fusiona solo si pasa y la versión es menor o parche (§Actualizar un proyecto).
-  - **La retro es del ejecutor**; la pregunta a la persona es opcional y va dirigida a su papel.
+  - **Las fricciones son del ejecutor** y se envían siempre; lo de la persona se añade después, sin commit.
 - **Neutral respecto al proveedor:** Claude Code es la herramienta por defecto, pero el protocolo se puede usar con
   agentes de otros proveedores. Los textos usan un lenguaje neutro y lo propio de Claude Code va como nota entre
   paréntesis, sin adaptadores nuevos.
@@ -395,7 +395,7 @@ Cada rol es una sesión distinta, con su skill, y lee sólo lo que necesita (`bi
 - **Paso B:** un commit por fila del plan, cada uno con `bash bin/verify.sh --fast` en verde.
 - **Paso C:** `bash bin/verify.sh` completo, el RESULTADO de la fase (sobre todo «Lo que la siguiente fase necesita
   saber», que la siguiente lee con `bin/handoff.sh`; las salidas de más de 40 líneas, en `evidence/`), `/review`,
-  estado y puntero, memoria al día y archivada, commit de cierre, la retro y la **entrega**: un solo push de la
+  estado y puntero, memoria al día y archivada, commit de cierre (con las fricciones ya enviadas al kit) y la **entrega**: un solo push de la
   rama, la firma del verify (`bin/signoff.sh`) y el PR con la plantilla. El chat sólo da cinco líneas que apuntan al RESULTADO y al PR.
 
 Cuando el agente no puede decidir algo (contrato, producto, arquitectura, un criterio que no se puede cumplir tal
