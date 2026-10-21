@@ -1,0 +1,13 @@
+[Unit]
+Description=Staging @@APP@@: web (Next.js)
+After=network.target
+
+[Service]
+WorkingDirectory=/srv/staging/@@APP@@/web
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -p @@PORT@@
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

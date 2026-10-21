@@ -935,6 +935,40 @@ test_doctor() {
     else fail 'un .env de staging legible no falla'; printf '%s\n' "$out" | sed 's/^/      /'; fi
 }
 
+# ── docs/vps/: los scripts del staging ──────────────────────────────────────
+# Lo que se puede probar sin un VPS: cómo rechazan un uso malo y que las plantillas sólo usan marcadores que los
+# scripts sustituyen. El resto lo prueba un VPS de verdad (o un contenedor con systemd) al instalarlo.
+test_staging() {
+    printf '◆ docs/vps/ (staging)\n'
+    shell=$(command -v sh)
+    for s in bootstrap staging-newapp staging-deploy staging-rmapp; do
+        if "$shell" -n "$ROOT/docs/vps/$s.sh" 2> /dev/null; then ok "$s.sh: sintaxis"; else fail "$s.sh: no parsea"; fi
+    done
+    # shellcheck disable=SC2016
+    if bad=$(grep -oh '@@[A-Z_]*@@' "$ROOT"/docs/vps/templates/* | sort -u | grep -vxE '@@(APP|DOMAIN|PORT|PHP)@@'); [ -z "$bad" ]; then
+        ok 'las plantillas sólo usan @@APP@@, @@DOMAIN@@, @@PORT@@ y @@PHP@@'
+    else fail "una plantilla usa un marcador que ningún script sustituye: $bad"; fi
+    missing=''
+    sed -n 's/^ *render \([a-z.-]*\) .*/\1/p' "$ROOT/docs/vps/staging-newapp.sh" > "$WORK/renders"
+    while read -r t; do
+        [ -f "$ROOT/docs/vps/templates/$t" ] || missing="$missing $t"
+    done < "$WORK/renders"
+    if [ -z "$missing" ]; then ok 'cada plantilla que renderiza staging-newapp existe'; else fail "falta la plantilla:$missing"; fi
+
+    code=0; "$shell" "$ROOT/docs/vps/staging-deploy.sh" 'Mala_App' > /dev/null 2>&1 || code=$?
+    if [ "$code" -eq 2 ]; then ok 'staging-deploy rechaza un nombre de app no válido'; else fail "staging-deploy con un nombre malo sale con $code, no con 2"; fi
+    code=0; "$shell" "$ROOT/docs/vps/staging-deploy.sh" mi-app todo > /dev/null 2>&1 || code=$?
+    if [ "$code" -eq 2 ]; then ok 'staging-deploy rechaza un ámbito que no es api, web ni all'; else fail "staging-deploy con un ámbito malo sale con $code, no con 2"; fi
+    code=0; STAGING_CONF_DIR="$WORK/sin-staging" "$shell" "$ROOT/docs/vps/staging-deploy.sh" mi-app > /dev/null 2>&1 || code=$?
+    if [ "$code" -eq 1 ]; then ok 'staging-deploy de una app que no existe falla'; else fail "staging-deploy de una app que no existe sale con $code, no con 1"; fi
+    code=0; "$shell" "$ROOT/docs/vps/staging-newapp.sh" 'Mala_App' --api org/repo > /dev/null 2>&1 || code=$?
+    if [ "$code" -eq 2 ]; then ok 'staging-newapp rechaza un nombre de app no válido'; else fail "staging-newapp con un nombre malo sale con $code, no con 2"; fi
+    code=0; "$shell" "$ROOT/docs/vps/staging-rmapp.sh" 'Mala_App' > /dev/null 2>&1 || code=$?
+    if [ "$code" -eq 2 ]; then ok 'staging-rmapp rechaza un nombre de app no válido'; else fail "staging-rmapp con un nombre malo sale con $code, no con 2"; fi
+    code=0; "$shell" "$ROOT/docs/vps/bootstrap.sh" > /dev/null 2>&1 || code=$?
+    if [ "$code" -eq 2 ]; then ok 'bootstrap sin --domain se rechaza'; else fail "bootstrap sin --domain sale con $code, no con 2"; fi
+}
+
 # ── docs/guia.md: cada ruta que cita existe ─────────────────────────────────
 # guide_paths <guía>: lo que cita, una ruta por línea. «enlace <ruta>», el destino relativo de un enlace; «ruta
 # <ruta>», una palabra del código (en línea o en un bloque) que acaba en / o en una extensión de archivo del kit. Lo
@@ -1053,6 +1087,7 @@ done
 
 test_structure
 test_doctor
+test_staging
 test_guide
 
 printf '\n'

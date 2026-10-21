@@ -86,7 +86,8 @@ Los ajustes a mano de cada stack (en Laravel, la base de datos de los tests, `AP
 Next.js, `agentRules: false` y la página de ejemplo, que escribe sus textos en el JSX…) y qué va en cada marcador están en [README §Instalación en un proyecto nuevo](../README.md#instalación-en-un-proyecto-nuevo). Después, súbelo a
 GitHub y protege `main` con un *ruleset* que exija PR y el check `verify`
 ([`docs/modos.md` §Proteger main en GitHub](modos.md#proteger-main-en-github)). Si vas a usar el VPS, prepáralo una
-vez ([`docs/modos.md` §VPS](modos.md#vps)).
+vez con `docs/vps/bootstrap.sh` ([`docs/modos.md` §VPS](modos.md#vps)); el mismo VPS sirve el staging de cada app
+([§Staging en el mismo VPS](modos.md#staging-en-el-mismo-vps)).
 
 ## 3. El ciclo completo
 
