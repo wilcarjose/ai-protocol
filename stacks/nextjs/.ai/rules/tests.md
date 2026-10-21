@@ -51,16 +51,19 @@
     de error sin `Accept-Language`) y se comprueba que el proceso es el que arrancó `up`; no con una orden que relee
     el `.env` en un proceso nuevo, como `php artisan config:show app.locale`, que puede dar otro valor que el del
     servidor levantado.
-- **Rendimiento con Lighthouse CI**: el job `lighthouse` de `.github/workflows/verify.yml` construye la app y la mide
-  contra `.ai/project/lighthouse.json`, que es del proyecto: las URL y los presupuestos de
+- **Rendimiento con Lighthouse CI**: el paso `lighthouse` de `.github/workflows/verify.yml` mide el build que deja
+  `bin/verify.sh` contra `.ai/project/lighthouse.json`, que es del proyecto: las URL y los presupuestos de
   `.ai/project/CROSS-CUTTING.md §Rendimiento`. Un presupuesto sólo se relaja con una decisión en `.ai/DOMAIN.md`.
-  El job `changes` del mismo workflow lo salta cuando el PR sólo toca documentos (`.ai/**/*.md`, `.ai/epics/`,
-  `.ai/handoffs/`, `.ai/archive/`, `docs/`, `.claude/` y los `.md` de la raíz): un job saltado cuenta como superado.
-  `verify` corre siempre, porque lleva los gates del protocolo y de secretos. Un workflow propio del proyecto (un
-  `e2e.yml`) se filtra igual: un job `changes` con esa lista, y los jobs caros con `needs: changes` e
-  `if: needs.changes.outputs.code == 'true'`. La lista sólo lleva rutas que ningún job lee: lo que lee la app o un
-  gate (`.ai/project/lighthouse.json`, `package.json`, otro workflow) es código, y una regla de más hace pasar sin
-  comprobar.
+  Ese workflow corre cada lunes sobre `main` y a mano, no en cada PR: el check `verify` del PR lo firma
+  `bin/signoff.sh`. Una fase que toca el rendimiento lo mide en la sesión, tras `npx next build`, con
+  `npx --yes @lhci/cli@0.15.1 autorun --config=.ai/project/lighthouse.json`.
+- **Un workflow propio del proyecto que corre en cada PR** (un `e2e.yml`) salta lo caro cuando el PR sólo toca
+  documentos (`.ai/**/*.md`, `.ai/epics/`, `.ai/handoffs/`, `.ai/archive/`, `docs/`, `.claude/` y los `.md` de la
+  raíz): el primer paso de su job compara el PR con su base y los pasos caros llevan `if:` con su salida. Un job
+  aparte para el diff factura un minuto entero por un `git diff` de segundos. La lista sólo lleva rutas que ningún
+  job lee: lo que lee la app o un gate (`.ai/project/lighthouse.json`, `package.json`, otro workflow) es código, y
+  una regla de más hace pasar sin comprobar. Lo que descarga en cada run (los navegadores de Playwright, las
+  dependencias de un hermano) va con caché.
 - **No se modifica un test existente para que pase un cambio**: si falla, el cambio está mal o es una decisión del
   Tech Lead (`.ai/WORKFLOW.md §Un test existente tendría que cambiar`). Nunca `test.skip()` condicional; para
   retirar cobertura, `test.fixme()` con el motivo, y se nombra en el reporte.

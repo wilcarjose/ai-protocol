@@ -22,7 +22,10 @@
 #      bin/protocol-feedback.sh con un gh de mentira en el PATH: un issue por
 #      fila de núcleo o stack en «propuesta», que pasa a «enviada —
 #      ai-protocol#N», sin tocar las de proyecto ni las ya enviadas; sin gh,
-#      imprime el texto y .ai/PROTOCOL.md no cambia.
+#      imprime el texto y .ai/PROTOCOL.md no cambia. Y bin/signoff.sh, con un
+#      gh y un bash de mentira: no firma sin la rama en origin, con un commit
+#      sin empujar ni con el árbol sucio; publica «verify» success o failure
+#      en el commit empujado; sin status, lanza verify.yml; sin nada, sale 3.
 #   4. Provoca (guardian_cases, en tests/lib.sh, que usan también los e2e),
 #      cada uno en una copia limpia, los 16 fallos de «CÓMO PROVOCAR
 #      CADA FALLO» de la cabecera de bin/check-docs.sh, más sus variantes (los
@@ -642,6 +645,17 @@ test_feedback() {
 # up_git <dir> <args de git>: git sin depender de la configuración de quien lo ejecuta.
 up_git() { d=$1; shift; git -C "$d" -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null "$@"; }
 
+# stub_bash <dir>: un bash de mentira en esa carpeta del PATH. `bash bin/verify.sh` (lo que corre bin/signoff.sh)
+# imprime una línea y sale con $VERIFY_RC (0 por defecto); lo demás va a sh. Así se prueba la firma sin el toolchain
+# del stack, y también en Alpine, que no trae bash.
+# shellcheck disable=SC2016  # los $ del stub son literales
+stub_bash() {
+    printf '%s\n' '#!/bin/sh' \
+        '[ "${1:-}" = bin/verify.sh ] && { echo "verify de mentira: ${VERIFY_RC:-0}"; exit "${VERIFY_RC:-0}"; }' \
+        'exec sh "$@"' > "$1/bash"
+    chmod +x "$1/bash"
+}
+
 # up_project <caso>: una copia de la instalación de prueba en un repo git, con un origin vacío que ya tiene su main.
 # Lleva dos filas «enviada» en .ai/PROTOCOL.md: la #2 (ai-protocol#901), que resuelve el kit nuevo, y la #3, que no.
 up_project() {
@@ -684,6 +698,9 @@ test_upgrade() {
         '    "pr merge") b=$(git rev-parse --abbrev-ref HEAD); git push -q origin "$b:main" && git push -q origin --delete "$b" ;;' \
         '    *) exit 1 ;;' 'esac' > "$WORK/$KIT-upgh/gh"
     chmod +x "$WORK/$KIT-upgh/gh"
+    # El upgrade firma su PR con bin/signoff.sh: el verify, de mentira; el status no se publica (el gh no sabe), y
+    # la espera de la CI decide como siempre con GH_CHECKS.
+    stub_bash "$WORK/$KIT-upgh"
 
     # El kit nuevo: una versión menor del núcleo cuyo CHANGELOG.md cita el #901, otro WORKFLOW.md y otro CLAUDE.md, y
     # su bin/protocol-upgrade.sh se distingue en lo que imprime. El mayor sube el stack a 9.0.0.
@@ -766,6 +783,72 @@ test_upgrade() {
             ok "$c: «$want», sin tocar nada"
         else fail "$c: protocol-upgrade no paró como se espera (salida $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
     done
+}
+
+# ── bin/signoff.sh, con un origin local, un gh y un bash de mentira ─────────
+# El gh apunta cada orden en $GH_LOG, responde x/demo a «repo view» y falla en «api» con GH_API=fail y en
+# «workflow run» con GH_RUN=fail. El proyecto es up_project con la rama phase/x commiteada y empujada.
+# signoff <dir>: bin/signoff.sh en ese proyecto, con los stubs.
+signoff() {
+    (cd "$1" && PATH="$WORK/$KIT-sogh:$PATH" GH_LOG="$WORK/$KIT-sogh.log" sh bin/signoff.sh 2>&1)
+}
+
+# shellcheck disable=SC2016  # los $ del stub son literales
+test_signoff() {
+    printf '  ◆ bin/signoff.sh\n'
+    mkdir -p "$WORK/$KIT-sogh"
+    printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$*" >> "$GH_LOG"' 'case "$1 $2" in' \
+        '    "repo view") echo x/demo ;;' \
+        '    "api -X") [ "${GH_API:-ok}" = ok ] ;;' \
+        '    "workflow run") [ "${GH_RUN:-ok}" = ok ] ;;' \
+        '    *) exit 1 ;;' 'esac' > "$WORK/$KIT-sogh/gh"
+    chmod +x "$WORK/$KIT-sogh/gh"
+    stub_bash "$WORK/$KIT-sogh"
+
+    d=$(up_project signoff) || { fail 'signoff: no pude preparar el proyecto'; return; }
+    if ! { up_git "$d" switch -q -c phase/x && printf 'x\n' > "$d/x.txt" && up_git "$d" add x.txt \
+           && up_git "$d" commit -q -m x; }; then
+        fail 'signoff: no pude preparar la rama'; return
+    fi
+    log="$WORK/$KIT-sogh.log"
+
+    # Sin la rama en origin, y luego con un commit sin empujar: no firma ni llama a gh.
+    : > "$log"; out=$(signoff "$d"); rc=$?
+    if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -qF 'no tiene rama en origin' && [ ! -s "$log" ]; then
+        ok 'sin la rama en origin, no firma'
+    else fail "sin la rama en origin, firmó o no lo dijo (salida $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    up_git "$d" push -q -u origin phase/x
+    printf 'y\n' >> "$d/x.txt"; up_git "$d" commit -q -am y
+    : > "$log"; out=$(signoff "$d"); rc=$?
+    if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -qF 'HEAD no es lo que hay en origin' && [ ! -s "$log" ]; then
+        ok 'con un commit sin empujar, no firma'
+    else fail "con un commit sin empujar, firmó o no lo dijo (salida $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    up_git "$d" push -q
+    printf 'z\n' > "$d/suelto.txt"
+    : > "$log"; out=$(signoff "$d"); rc=$?
+    if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -qF 'el árbol no está limpio' && [ ! -s "$log" ]; then
+        ok 'con un archivo sin commitear, no firma'
+    else fail "con un archivo sin commitear, firmó o no lo dijo (salida $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    rm "$d/suelto.txt"
+    sha=$(git -C "$d" rev-parse HEAD)
+
+    # caso <VERIFY_RC> <GH_API> <GH_RUN> <salida> <en el log> <qué>
+    caso() {
+        : > "$log"
+        out=$(VERIFY_RC=$1 GH_API=$2 GH_RUN=$3 signoff "$d"); rc=$?
+        if [ "$rc" -eq "$4" ] && grep -qF -- "$5" "$log"; then ok "$6"
+        else fail "$6: no (salida $rc)"; { printf '%s\n' "$out"; cat "$log"; } | sed 's/^/      /'; fi
+    }
+    caso 0 ok ok 0 "api -X POST repos/x/demo/statuses/$sha -f state=success -f context=verify" \
+        'verify en verde: publica «verify» success en el commit empujado'
+    caso 1 ok ok 1 "api -X POST repos/x/demo/statuses/$sha -f state=failure -f context=verify" \
+        'verify en rojo: publica «verify» failure y sale 1'
+    caso 0 fail ok 0 'workflow run verify.yml --ref phase/x' \
+        'sin poder publicar el status: lanza verify.yml en la CI sobre la rama'
+    caso 0 fail fail 3 'workflow run verify.yml --ref phase/x' \
+        'sin status ni CI: sale 3'
+    if printf '%s\n' "$out" | grep -qF 'gh workflow run verify.yml --ref phase/x'; then ok 'y dice la orden que falta'
+    else fail 'sin status ni CI, no dice la orden que falta'; fi
 }
 
 # ── bin/sync-main.sh, con un origin local y un gh de mentira ───────────────
@@ -875,6 +958,8 @@ breaks() {
             pull)      edit stacks/laravel/.claude/settings.json 's/"Bash(git pull --ff-only\*)", //' ;;
             feedback)  edit stacks/laravel/.claude/settings.json 's/"Bash(sh bin\/protocol-feedback.sh\*)", //' ;;
             e2e)       edit stacks/nextjs/.claude/settings.json 's/"Bash(sh bin\/e2e-services.sh\*)", //' ;;
+            signoff)   edit stacks/laravel/.claude/settings.json 's/"Bash(sh bin\/signoff.sh)", //' ;;
+            status)    edit stacks/nextjs/.claude/settings.json 's/"Bash(gh api \*statuses\*)", //' ;;
             moved)     edit stacks/nextjs/stack.json 's#"vitest.config.ts vitest.config.mts"#"vitest.config.ts vitest.config.mjs"#' ;;
             suelta)    edit core/.claude/skills/phase/cierre.md 's/^1\. `git push -u origin <rama de la fase>`/1. `git push -u origin <rama de la fase> \&\& gh pr view`/' ;;
         esac
@@ -895,6 +980,8 @@ test_structure() {
     breaks pull     'stacks/laravel/.claude/settings.json no permite «git pull --ff-only», que pide core/.claude/skills/phase/SKILL.md'
     breaks feedback 'stacks/laravel/.claude/settings.json no permite «sh bin/protocol-feedback.sh», que pide core/.claude/skills/phase/cierre.md'
     breaks e2e      'stacks/nextjs/.claude/settings.json no permite «sh bin/e2e-services.sh up», que pide stacks/nextjs/.ai/rules/tests.md'
+    breaks signoff  'stacks/laravel/.claude/settings.json no permite «sh bin/signoff.sh», que pide core/.claude/skills/phase/cierre.md'
+    breaks status   'stacks/nextjs/.claude/settings.json no deniega publicar un status a mano'
     breaks moved    'stacks/nextjs/stack.json: «moved» renombra a «vitest.config.mjs», que no es una semilla del paquete'
     breaks suelta   '«git push -u origin phase/01-demo/01 && gh pr view» no va suelta'
 }
@@ -1080,6 +1167,7 @@ for KIT in $KITS; do
     test_feedback
     test_installer
     test_upgrade
+    test_signoff
     test_sync
     test_new_project
     test_protocol

@@ -1,6 +1,6 @@
 {
   "name": "core",
-  "version": "2.19.0",
+  "version": "2.20.0",
   "files": [
     ".ai/WORKFLOW.md",
     ".ai/handoffs/README.md",
@@ -24,6 +24,7 @@
     "bin/measure-context.sh",
     "bin/protocol-feedback.sh",
     "bin/protocol-upgrade.sh",
+    "bin/signoff.sh",
     "bin/sync-main.sh"
   ],
   "seed": [

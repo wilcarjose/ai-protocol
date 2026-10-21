@@ -4,7 +4,9 @@
 # propio workflow (e2e-<stack>.yml), que sólo corre si el PR toca algo que lo afecta.
 #
 # Sólo en los PRs: corre sobre el resultado de fusionarlo con main, así que repetirla en main tras el merge gastaba
-# minutos sin comprobar nada nuevo. Un push nuevo a la rama cancela la ejecución anterior, que ya no cuenta.
+# minutos sin comprobar nada nuevo. Un push nuevo a la rama cancela la ejecución anterior, que ya no cuenta. La
+# segunda pasada de tests/run.sh, en Alpine, sólo si el PR toca un script (lo que promete POSIX sh y busybox): un PR
+# de documentos o de skills no cambia cómo corren, y la pasada cuesta unos 3 minutos.
 name: kit
 
 on:
@@ -19,9 +21,21 @@ permissions:
 
 jobs:
   kit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      # Dos commits: el de la fusión con main y su primer padre, main, para ver qué archivos toca el PR.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: scripts
+        id: scripts
+        run: |
+          if git diff --name-only HEAD^1 HEAD | grep -qE '^(install\.sh|core/bin/|stacks/[^/]+/bin/|tests/|docs/vps/[^/]+\.sh$|\.github/[^/]+\.sh$)'; then
+            echo "touched=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "touched=false" >> "$GITHUB_OUTPUT"
+          fi
 
       # La misma versión que en local, para que los avisos no cambien con la imagen del runner.
       - name: shellcheck
@@ -44,4 +58,5 @@ jobs:
       # Los scripts prometen POSIX sh y busybox: la imagen habitual de PHP (php:*-alpine) no trae bash. Sí git, que
       # Alpine no trae y bin/check-protocol.sh necesita.
       - name: tests en Alpine (busybox)
+        if: steps.scripts.outputs.touched == 'true'
         run: docker run --rm -v "$PWD":/k:ro -w /k alpine:3 sh -c 'apk add --no-cache --quiet git && sh tests/run.sh'

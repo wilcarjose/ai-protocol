@@ -14,7 +14,7 @@
 
 ## Checklist
 
-- [ ] `bash bin/verify.sh` en verde en local; la CI lo repite.
+- [ ] `bash bin/verify.sh` en verde en local, firmado en el commit como el check `verify` (`sh bin/signoff.sh`).
 - [ ] `sh bin/check-docs.sh --strict` en verde.
 - [ ] Criterios de éxito marcados, con su salida en «Verificación» o en `evidence/`.
 - [ ] Sección «Revisión» de la fase sin bloqueantes abiertos.
@@ -31,8 +31,8 @@
 
 ## Protocolo
 
-<!-- Las filas nuevas de .ai/PROTOCOL.md, con su alcance y su issue si se envió. Las añade la retro, después de abrir
-     el PR, con «gh pr edit --body-file» (.claude/skills/phase/cierre.md §Retro del protocolo). -->
+<!-- Las filas nuevas de .ai/PROTOCOL.md, con su alcance y su issue si se envió. Las añade la retro, antes de abrir
+     el PR (.claude/skills/phase/cierre.md §Retro del protocolo). -->
 
 —
 

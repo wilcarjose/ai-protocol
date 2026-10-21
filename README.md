@@ -98,7 +98,7 @@ AGENTS.md                 Redirección a CLAUDE.md para Cursor, Codex, aider… 
   settings.json           Permisos del agente: qué ejecuta sin preguntar y qué nunca (push a main…). [stack · kit]
 .github/
   pull_request_template.md  La plantilla del PR de cada fase.                                       [núcleo · kit]
-  workflows/verify.yml    La CI del proyecto: bin/verify.sh completo en cada PR.                    [stack · kit]
+  workflows/verify.yml    bin/verify.sh en un runner limpio, cada lunes sobre main y a mano.         [stack · kit]
 bin/
   check-docs.sh           El guardián: 16 chequeos sobre la coherencia de la memoria.                [núcleo · kit]
   check-protocol.sh       En una rama de fase, el protocolo sólo cambia en commits (protocol).       [núcleo · kit]
@@ -106,6 +106,7 @@ bin/
   measure-context.sh      Cuántos caracteres lee cada tipo de sesión al arrancar.                    [núcleo · kit]
   protocol-feedback.sh    Las mejoras de núcleo o stack de .ai/PROTOCOL.md, como issues en el kit.  [núcleo · kit]
   protocol-upgrade.sh     El upgrade a la última versión del kit, de main a main (§Actualizar).     [núcleo · kit]
+  signoff.sh              El verify completo, firmado como el check «verify» del commit empujado.  [núcleo · kit]
   sync-main.sh            Tras fusionar un PR, su rama base activa y al día con origin (§Roles).   [núcleo · kit]
   verify.sh               El único árbitro: gates, su orden y la baseline que nunca empeora.         [stack · kit]
   contract.sh             El contrato OpenAPI: lo genera y, con --check, es el gate «contrato».      [stack · kit]
@@ -162,8 +163,8 @@ proyecto ya existe, §Instalación en un proyecto nuevo.
    ```
 
 5. **Lo que GitHub no copia de la plantilla.**
-   - La protección de `main`: el *ruleset* que exige PR y el check `verify` (`docs/modos.md §Proteger main en
-     GitHub`).
+   - La protección de `main`: el *ruleset* que exige PR y el check `verify`, sin origen fijo (`docs/modos.md
+     §Proteger main en GitHub`).
    - Los secretos y las variables de Actions, y los entornos: el proyecto pone los suyos.
 6. **La primera épica**, como en §Instalación en un proyecto nuevo (paso 6).
 
@@ -285,8 +286,8 @@ bash bin/verify.sh
 git add -A && git commit -m "chore(protocol): install ai-protocol"
 ```
 
-En GitHub, un *ruleset* sobre `main` que exija PR y el check `verify`, y bloquee el push forzado y el borrado
-(`docs/modos.md §Proteger main en GitHub`).
+En GitHub, un *ruleset* sobre `main` que exija PR y el check `verify` sin origen fijo (lo publica
+`bin/signoff.sh`), y bloquee el push forzado y el borrado (`docs/modos.md §Proteger main en GitHub`).
 
 ### 6. La primera épica
 
@@ -394,8 +395,8 @@ Cada rol es una sesión distinta, con su skill, y lee sólo lo que necesita (`bi
 - **Paso B:** un commit por fila del plan, cada uno con `bash bin/verify.sh --fast` en verde.
 - **Paso C:** `bash bin/verify.sh` completo, el RESULTADO de la fase (sobre todo «Lo que la siguiente fase necesita
   saber», que la siguiente lee con `bin/handoff.sh`; las salidas de más de 40 líneas, en `evidence/`), `/review`,
-  estado y puntero, memoria al día y archivada, commit de cierre y la **entrega**: push de la rama y PR con la
-  plantilla. El chat sólo da cinco líneas que apuntan al RESULTADO y al PR.
+  estado y puntero, memoria al día y archivada, commit de cierre, la retro y la **entrega**: un solo push de la
+  rama, la firma del verify (`bin/signoff.sh`) y el PR con la plantilla. El chat sólo da cinco líneas que apuntan al RESULTADO y al PR.
 
 Cuando el agente no puede decidir algo (contrato, producto, arquitectura, un criterio que no se puede cumplir tal
 como está escrito), para con un **STOP & ASK**: opciones, consecuencias y su recomendación. La respuesta queda
@@ -427,8 +428,8 @@ cualquier rama. No fusiona ni empuja nada: sólo pone al día lo local. En el re
 Una fase corre por defecto en un VPS propio, con Remote Control en modo servidor (`claude remote-control --spawn
 worktree`): cada sesión, en su worktree, y se maneja desde la app de Claude. La nube (claude.ai/code, la app o
 `claude --cloud`) queda de respaldo y el local, con Docker Compose o con Remote Control, como opción. Termina siempre
-igual: rama `phase/<NN-slug>/<FF>` en GitHub, PR y la CI del proyecto repitiendo `bin/verify.sh` completo; la persona
-revisa y fusiona. El agente sólo empuja la rama de la fase: nunca a `main`, nunca forzado, y nunca fusiona. Qué hace
+igual: rama `phase/<NN-slug>/<FF>` en GitHub, empujada una vez, y PR con el check `verify` firmado por `bin/verify.sh`
+completo en la sesión (`bin/signoff.sh`); la persona revisa y fusiona. El agente sólo empuja la rama de la fase: nunca a `main`, nunca forzado, y nunca fusiona. Qué hace
 falta en cada modo, cómo preparar el VPS con un script (y aislarlo de staging), cómo servir en él el staging de cada
 app, el script de la nube y cómo proteger `main`: [`docs/modos.md`](docs/modos.md).
 

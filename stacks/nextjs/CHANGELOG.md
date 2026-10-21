@@ -2,6 +2,30 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## [4.0.0] — 2026-10-21
+
+Compatible con el núcleo `>=2.20.0 <3.0.0`: necesita su `bin/signoff.sh`.
+
+### Cambiado
+
+- `.github/workflows/verify.yml` ya no corre en cada PR: el check `verify` lo firma `bin/signoff.sh` con el verify
+  completo en la sesión. Corre cada lunes sobre `main` (`schedule`) y a mano (`workflow_dispatch`), que es lo que
+  lanza la firma cuando no puede publicar el status. Lighthouse pasa a ser un paso del job `verify`, sobre el build
+  que deja `bin/verify.sh`: el job `lighthouse` repetía `npm ci` y `next build`, y era el 37 % de los minutos de
+  base-web. Sin jobs `changes`, cada uno de un minuto facturado por un `git diff` de 0 s. `runs-on: ubuntu-24.04`
+  fijo.
+- `.claude/settings.json`: permite `sh bin/signoff.sh` y deniega `gh api` sobre `statuses` y `check-runs`. La firma
+  sólo la publica el script, después del verify.
+- `.ai/rules/tests.md §Tests` (Lighthouse): cómo medir en la sesión una fase que toca el rendimiento, y cómo filtra
+  los PR de documentos un workflow propio del proyecto (un `e2e.yml`): un paso del job, no un job aparte, y caché de
+  lo que descarga.
+
+### Al actualizar un proyecto
+
+- Antes de fusionar el PR del upgrade, el ruleset de `main` con el check `verify` sin origen fijo (núcleo 2.20.0).
+- Un `e2e.yml` propio con un job `changes`: el diff pasa a ser el primer paso del job `e2e`, con los pasos caros bajo
+  `if:`, y caché de `~/.cache/ms-playwright` (`.ai/rules/tests.md §Tests`). Es trabajo de una fase del proyecto.
+
 ## [3.11.0] — 2026-10-20
 
 Compatible con el núcleo `>=2.0.0 <3.0.0`.

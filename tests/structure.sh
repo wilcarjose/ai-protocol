@@ -25,7 +25,9 @@
 #                     .claude/settings.json de cada stack. Lo mismo cada
 #                     `sh bin/…` o `bash bin/…` de un archivo del núcleo,
 #                     frente a cada stack, y de un archivo de un stack, frente
-#                     al suyo.
+#                     al suyo. §Entrega firma con bin/signoff.sh, y cada
+#                     stack deniega publicar un status a mano (gh api
+#                     …/statuses/…): la firma sólo sale del script.
 #
 # ◆ FORMATO DE LOS MANIFIESTOS
 #   JSON con un valor por línea, como lo escribe cualquier formateador: los
@@ -177,6 +179,7 @@ r=core/.claude/skills/phase/SKILL.md
 grep -q "^$c" "$TMPD/orders" || bad "$c: §Entrega no tiene ninguna orden de git push ni de gh pr"
 grep -q "^$r" "$TMPD/orders" || bad "$r: §Rama de la fase no tiene ninguna orden de git"
 grep -qF 'sh bin/protocol-feedback.sh' "$TMPD/orders" || bad "$c: §Retro del protocolo no tiene la orden de bin/protocol-feedback.sh"
+grep -qF 'sh bin/signoff.sh' "$TMPD/orders" || bad "$c: §Entrega no tiene la orden de bin/signoff.sh"
 while IFS="$(printf '\t')" read -r src o; do
     case "$o" in *'&&'*|*'||'*|*';'*|*'|'*|*'<<'*) bad "$src: «$o» no va suelta" ;; esac
 done < "$TMPD/orders"
@@ -199,6 +202,8 @@ for s in $STACKS; do
     [ -f "$f" ] || { bad "stacks/$s no trae .claude/settings.json"; continue; }
     perms "$f" allow > "$TMPD/$s.allow"
     perms "$f" deny > "$TMPD/$s.deny"
+    matches 'gh api -X POST repos/x/x/statuses/x -f state=success -f context=verify' "$TMPD/$s.deny" \
+        || bad "$f no deniega publicar un status a mano (gh api …/statuses/…): sólo lo publica bin/signoff.sh"
     # Las órdenes de bin/ que citan los archivos del propio stack, sólo frente a sus permisos.
     # shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
     while read -r g; do

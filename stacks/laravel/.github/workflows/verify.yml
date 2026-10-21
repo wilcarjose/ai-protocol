@@ -1,5 +1,12 @@
-# verify — en cada PR, bin/verify.sh completo: el mismo árbitro que cierra una fase en local
-# (.claude/skills/phase/cierre.md §Entrega). Es del kit ai-protocol y lo actualiza install.sh --upgrade.
+# verify — bin/verify.sh completo en un runner limpio. Es del kit ai-protocol y lo actualiza install.sh --upgrade.
+#
+# No corre en cada PR: el check «verify» del PR lo firma bin/signoff.sh con el verify completo en local
+# (.claude/skills/phase/cierre.md §Entrega), que es el mismo árbitro. Repetirlo aquí en cada push gastaba minutos sin
+# comprobar nada nuevo. Corre:
+#   - cada lunes sobre main, para ver lo que sólo pasa fuera de la máquina de quien firma (una dependencia que no
+#     está en el lock, una extensión de PHP distinta);
+#   - a mano (workflow_dispatch) sobre una rama: es lo que lanza bin/signoff.sh cuando no puede publicar el status,
+#     y deja el check «verify» en el commit de esa rama.
 #
 # La versión de PHP sale de .php-version (p. ej. «8.4»), como la lee shivammathur/setup-php; sin ese archivo, la
 # acción usa la última. gitleaks va en su versión fijada para que el gate «secretos» no cambie con el runner. La suite
@@ -8,13 +15,15 @@
 name: verify
 
 on:
-  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: verify-${{ github.head_ref || github.ref }}
+  group: verify-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -22,7 +31,7 @@ env:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgis/postgis:17-3.5

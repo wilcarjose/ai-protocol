@@ -22,8 +22,9 @@
   - `phpunit.xml` no fija `DB_CONNECTION` ni `DB_DATABASE` (el del esqueleto de Laravel lo hace, con SQLite): el gate
     «suite» de `bin/verify.sh` falla si los encuentra.
   - `APP_KEY` de `.env.testing` sólo sirve a los tests: se genera una vez con `php artisan key:generate --env=testing`.
-  - En la CI, el servicio `postgis/postgis` de `.github/workflows/verify.yml`; en local, un PostgreSQL (en la nube lo
-    instala el script de preparación del kit) o un servicio más de Docker Compose.
+  - En la CI (`.github/workflows/verify.yml`, cada semana sobre `main` y a mano), el servicio `postgis/postgis`; en
+    local, un PostgreSQL (en la nube lo instala el script de preparación del kit) o un servicio más de Docker
+    Compose.
   - PostGIS es opcional. La imagen de la CI lo trae; el proyecto que lo necesita lo activa con una migración
     (`CREATE EXTENSION IF NOT EXISTS postgis`) y lo instala también en local.
 - **Cuando un test falla por una diferencia de motor:** prohibido cambiar el código de producción para que pase y

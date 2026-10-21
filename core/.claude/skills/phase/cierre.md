@@ -21,8 +21,8 @@
    existe. Una casilla `[humano]` no la marca la IA: la evidencia la aporta la persona (§Evidencia humana).
 4. Decisiones de negocio nuevas a `.ai/DOMAIN.md §Decisiones tomadas`, con fecha y fase.
 5. Hallazgos fuera de alcance a `.ai/BACKLOG.md`, sin arreglarlos (`CLAUDE.md §Alcance`).
-6. «Qué mejorarías del protocolo» se queda con lo anotado durante la fase: la retro se completa después de la
-   entrega (§Retro del protocolo), para que también cuente lo que falle al entregar.
+6. «Qué mejorarías del protocolo» se queda con lo anotado durante la fase: la retro se completa justo antes de la
+   entrega (§Retro del protocolo), para que la fase se empuje una sola vez.
 7. **Memoria archivada** (§Archivo de la memoria).
 8. **Si la fase añade algo que hacer en producción al desplegarla** (una migración, un comando, una variable de
    entorno o de configuración, un cambio de cron o de colas, una restricción de orden), una fila por paso en
@@ -48,8 +48,8 @@
 15. **El cuerpo del PR** en `.ai/epics/<NN-slug>/evidence/<FF>-pr.md` (§Entrega), y commit
     `chore(phase-<NN>-<FF>): close` con él, el RESULTADO, la evidencia, la revisión, la memoria y, si cambiaron, el
     manifiesto de despliegue, el epic-plan y la baseline de `.ai/project/verify.conf`. `git status` limpio.
-16. §Entrega.
-17. §Retro del protocolo.
+16. §Retro del protocolo.
+17. §Entrega.
 18. §Reporte final.
 
 ## Cierre ligero
@@ -127,15 +127,21 @@ La fila se escribe en la fase que causa el cambio. `bin/check-docs.sh` no deja c
 
 ## Entrega
 
-Toda fase termina igual, se ejecute en la nube o en local: su rama en GitHub y un PR que la CI verifica
-(`.github/workflows/verify.yml`, que corre `bin/verify.sh` completo).
+Toda fase termina igual, se ejecute en la nube o en local: su rama en GitHub, empujada una sola vez, y un PR con
+el check `verify` firmado por `bin/verify.sh` completo sobre ese commit (`bin/signoff.sh`). La CI no lo repite en
+cada push: `.github/workflows/verify.yml` corre cada semana sobre `main`, o cuando la firma no puede publicarse.
 
 **Cada orden, suelta**: sin `&&`, `;`, tuberías ni heredocs, y escrita como aquí. Así encaja con los permisos de
 `.claude/settings.json`; una orden encadenada no encaja con ninguno y, sin preguntar, se deniega.
 
 1. `git push -u origin <rama de la fase>`. Nunca a `main` ni forzado
    (`.claude/skills/phase/SKILL.md §Commits durante la fase`).
-2. El PR, si no existe, con el cuerpo que commiteó el paso 15 de §Cierre de fase:
+2. `sh bin/signoff.sh`: corre el verify completo sobre lo empujado y lo publica como el check `verify` del commit.
+   En verde sale 0; si no pudo publicarlo, lanzó la CI en su lugar o imprime la orden que falta para el reporte.
+   En rojo en una fase `HECHA` o `ESPERA_EVIDENCIA`, para: algo cambió desde el verify del cierre
+   (`.claude/skills/phase/SKILL.md §Verificación`). En `BLOQUEADA` o `VERIFICACION_ROJA`, el rojo es el esperado.
+   **Un status no se publica a mano**: sólo lo publica este script, que antes corre el verify.
+3. El PR, si no existe, con el cuerpo que commiteó el paso 15 de §Cierre de fase:
    `gh pr create --base <rama base> --title "<título>" --body-file .ai/epics/<NN-slug>/evidence/<FF>-pr.md`.
    - **La rama base**, `epic/<NN-slug>` si la épica la declara y `main` si no.
    - **El título, en inglés y en Conventional Commits** (`feat(listings): publish listings with photos`), con los
@@ -144,18 +150,20 @@ Toda fase termina igual, se ejecute en la nube o en local: su rama en GitHub y u
      fase.
    - `HECHA` o `ESPERA_EVIDENCIA`, listo para revisar; `BLOQUEADA` o `VERIFICACION_ROJA`, con `--draft` al final.
      Si el PR ya existe, el push lo actualiza.
-3. **Si una orden se deniega**, reinténtala suelta, tal como está escrita aquí, antes de nada más. Si sigue
+4. **Lo que falle al entregar** (una orden denegada, la firma sin publicar) va al §Reporte final, no a un commit
+   nuevo: otro push volvería a disparar la CI del PR.
+5. **Si una orden se deniega**, reinténtala suelta, tal como está escrita aquí, antes de nada más. Si sigue
    denegada, o no hay `gh` o acceso al remoto, dilo en el reporte con la orden exacta que falta: la rama queda
    commiteada en local.
-4. El merge lo decide el Tech Lead: la fase nunca fusiona su PR.
+6. El merge lo decide el Tech Lead: la fase nunca fusiona su PR.
 
 ## Retro del protocolo
 
-Mejorar el protocolo es tarea de quien lo recorre: el ejecutor. Va al final, después de la entrega, y es obligatoria,
-también en una fase ligera, bloqueada o en rojo.
+Mejorar el protocolo es tarea de quien lo recorre: el ejecutor. Va al final, justo antes de la entrega, y es
+obligatoria, también en una fase ligera, bloqueada o en rojo.
 
 1. **Anotada en el momento.** Cada fricción se escribe en «Qué mejorarías del protocolo» del RESULTADO cuando
-   ocurre, no de memoria al final. Aquí sólo se completa, con lo que haya pasado al entregar.
+   ocurre, no de memoria al final. Aquí sólo se completa.
 2. **Por categorías**, una línea cada una, con su evidencia (el comando, el error, el reintento) y el archivo y la
    sección que propones cambiar, o «nada — <por qué>»:
    - **Fricción:** reintentos y tiempo perdido.
@@ -176,9 +184,10 @@ también en una fase ligera, bloqueada o en rojo.
 6. La sección «Protocolo» del cuerpo del PR, `.ai/epics/<NN-slug>/evidence/<FF>-pr.md`, con las filas nuevas
    (y su issue).
 7. `sh bin/check-docs.sh --strict` en verde, y commit `chore(phase-<NN>-<FF>): retro` con el RESULTADO,
-   `.ai/PROTOCOL.md` y el cuerpo del PR.
-8. Sueltas, como en §Entrega: `git push origin <rama de la fase>` y
-   `gh pr edit --body-file .ai/epics/<NN-slug>/evidence/<FF>-pr.md`.
+   `.ai/PROTOCOL.md` y el cuerpo del PR. `git status` limpio: lo siguiente es §Entrega.
+
+Si el PR ya existía (una fase que se retoma), §Entrega lo actualiza con el push, y el cuerpo, suelta como allí:
+`gh pr edit --body-file .ai/epics/<NN-slug>/evidence/<FF>-pr.md`.
 
 Un archivo del kit no se parchea en la fase, aunque urja: el arreglo va al kit y vuelve con `install.sh --upgrade`,
 entre fases.
@@ -192,5 +201,5 @@ El RESULTADO es el reporte: el chat no lo repite. Cinco líneas:
 3. Los commits: cuántos y el rango (`<arranque>^..HEAD`).
 4. Lo que el Tech Lead tiene que decidir o mirar (preguntas abiertas, decisiones tomadas, traspasos, filas de la
    retro sin enviar, lo que cambia en su `.env` local según «Entorno local»), o «nada».
-5. El PR (o la orden que falta para abrirlo) y dónde está el RESULTADO. Cuando se fusione, `/sync-main` deja la rama
-   base al día.
+5. El PR (o la orden que falta para abrirlo), la firma de `bin/signoff.sh` (publicada, lanzada en la CI o la orden
+   que falta) y dónde está el RESULTADO. Cuando se fusione, `/sync-main` deja la rama base al día.
