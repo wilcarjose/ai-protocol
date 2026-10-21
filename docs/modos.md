@@ -9,12 +9,16 @@
 Corra donde corra, una fase acaba en el mismo sitio (`.claude/skills/phase/cierre.md §Entrega`):
 
 1. `bash bin/verify.sh` completo en verde y `/review` sin bloqueantes, en la propia sesión.
-2. Commit de cierre y push de su rama, `phase/<NN-slug>/<FF>`. Nunca a `main` ni forzado.
-3. Un PR con la plantilla `.github/pull_request_template.md`, contra `epic/<NN-slug>` si la épica declara rama base o
+2. Commit de cierre y de la retro, y un solo push de su rama, `phase/<NN-slug>/<FF>`. Nunca a `main` ni forzado.
+3. `sh bin/signoff.sh`: `bin/verify.sh` completo sobre lo empujado, publicado como el check `verify` de ese commit.
+   Si no puede publicarlo (sin `gh` o el proxy de la nube), lanza `.github/workflows/verify.yml` sobre la rama, que
+   deja el mismo check.
+4. Un PR con la plantilla `.github/pull_request_template.md`, contra `epic/<NN-slug>` si la épica declara rama base o
    contra `main` si no. En borrador si la fase cerró `BLOQUEADA` o `VERIFICACION_ROJA`.
-4. La CI del proyecto (`.github/workflows/verify.yml`) repite `bin/verify.sh` completo sobre el PR: los gates
-   «protocolo» y «secretos» comparan la rama con su base y leen el historial.
-5. La persona revisa y fusiona. La fase nunca fusiona su PR.
+5. La CI del PR sólo corre lo que no corre en local (los E2E de un workflow del proyecto, si los hay).
+   `.github/workflows/verify.yml` corre cada lunes sobre `main` en un runner limpio: lo que sólo pasa fuera de la
+   máquina que firma sale ahí. Repetir el verify en cada push gastaba la mayor parte de los minutos de Actions.
+6. La persona revisa y fusiona. La fase nunca fusiona su PR.
 
 Una fase que espera evidencia (`ESPERA_EVIDENCIA`) también termina en su PR. Si la evidencia llega cuando ese PR ya
 se fusionó, va en una rama nueva, `phase/<NN-slug>/<FF>-evidence`, con su propio PR
@@ -27,6 +31,12 @@ ramas. Pero una regla de permisos de Claude Code cubre la orden tal como la escr
 de lanzarla, y en la nube el proxy de GitHub no limita a qué rama se empuja. La barrera de verdad está en GitHub:
 un *ruleset* sobre `main` (y sobre `epic/*`, si se usan) que exija PR, exija el check `verify` en verde y bloquee
 el push forzado y el borrado.
+
+El check `verify` lo publica `bin/signoff.sh` como un *commit status*, no un job de Actions: en el ruleset, el
+check va **sin origen fijo** («any source»). Atado a GitHub Actions, el status no cuenta y ningún PR se puede
+fusionar. Un status lo puede publicar cualquiera con permiso de escritura: la firma es de fiar porque el agente sólo
+puede publicarlo a través del script, que antes corre el verify (`.claude/settings.json` deniega `gh api` sobre
+`statuses`), y porque el verify semanal sobre `main` lo contrasta.
 
 ## VPS
 

@@ -3,6 +3,36 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.20.0] — 2026-10-21
+
+### Añadido
+
+- `bin/signoff.sh`: firma el check `verify` del PR con el verify local. Comprueba que el árbol está limpio (también
+  lo no versionado) y que HEAD es lo que hay en origin, corre `bash bin/verify.sh` completo y publica el resultado
+  en ese commit como el *commit status* `verify` (`success` o `failure`) con `gh api`. Si no puede publicarlo, lanza
+  `gh workflow run verify.yml --ref <rama>`, que deja el mismo check, y si tampoco puede, imprime esa orden y sale 3.
+  En octubre, la CI hospedada repetía en cada push el mismo verify que la sesión acababa de pasar: en base-web, 1.054
+  minutos de Actions en 21 días, ≈154 por día. `tests/run.sh` lo prueba con un `gh` y un `bash` simulados.
+  `tests/structure.sh` exige que §Entrega lo cite y que cada stack deniegue publicar un status a mano.
+
+### Cambiado
+
+- `phase/cierre.md`: la retro va **antes** de la entrega (pasos 16 y 17 de §Cierre de fase) y la fase se empuja una
+  sola vez. §Entrega es push, `sh bin/signoff.sh` y PR, y lo que falle al entregar va al reporte final, sin otro
+  commit. El push de la retro, que sólo tocaba documentos, relanzaba la CI entera del PR: 46 de 89 ramas de base-web
+  tuvieron dos ejecuciones, y el 23 % de sus minutos fueron ejecuciones canceladas por ese segundo push.
+- `bin/protocol-upgrade.sh` firma su PR con `bin/signoff.sh` después del push. La espera de la CI decide como antes:
+  sin firma, el PR no tiene `verify`.
+- `.github/pull_request_template.md`, `protocol-upgrade/SKILL.md` y `plan-phase/SKILL.md`: la firma, y Lighthouse
+  confirmado por la pasada semanal.
+
+### Al actualizar un proyecto
+
+- El ruleset de `main` (y de `epic/*`) exige el check `verify` **sin origen fijo** (`docs/modos.md §Proteger main en
+  GitHub`). Con el check atado a GitHub Actions, el status de `bin/signoff.sh` no cuenta.
+- `gh` necesita permiso para escribir los statuses del repo: lo da un token clásico con `repo`, o uno de grano fino
+  con *Commit statuses: write*.
+
 ## [2.19.0] — 2026-10-20
 
 ### Añadido

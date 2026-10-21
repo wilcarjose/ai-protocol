@@ -16,9 +16,10 @@ cabecera dice qué y en qué orden. Esta skill lo lanza y se ocupa de lo que nec
 
 ## 1. Lanzarlo
 
-`sh bin/protocol-upgrade.sh $ARGUMENTS`, suelto y sin tubería, para leer su salida entera. Espera a la CI del PR, así
-que puede tardar más de diez minutos: dale el tope de tiempo más alto de la herramienta o lánzalo en segundo plano
-y espera a que termine (en Claude Code, `run_in_background`). No lo lances dos veces a la vez.
+`sh bin/protocol-upgrade.sh $ARGUMENTS`, suelto y sin tubería, para leer su salida entera. Firma el PR con el verify
+completo (`bin/signoff.sh`) y espera a su CI, así que puede tardar más de diez minutos: dale el tope de tiempo más
+alto de la herramienta o lánzalo en segundo plano y espera a que termine (en Claude Code, `run_in_background`). No lo
+lances dos veces a la vez.
 
 ## 2. Leer cómo terminó
 

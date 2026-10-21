@@ -22,7 +22,8 @@
 #      X.Y.Z + <stack> X.Y.Z» y pasadas enteras a .ai/archive/PROTOCOL.md; el
 #      guardián (bin/check-docs.sh --strict); el commit
 #      `chore(protocol): upgrade ai-protocol to core X.Y.Z + <stack> X.Y.Z`;
-#      el push y el PR a main.
+#      el push, la firma del verify (bin/signoff.sh, el check «verify» del
+#      PR) y el PR a main.
 #   6. Espera a la CI del PR y, si pasa, lo fusiona (squash) y deja main
 #      activa y al día con origin. No lo fusiona, y lo deja para la persona,
 #      si la versión es mayor (obliga a cambiar el proyecto: su CHANGELOG.md,
@@ -252,6 +253,10 @@ git add -A || die "no pude preparar el commit en $B"
 git commit -q -F "$TMPD/msg" || die "no pude commitear en $B"
 git push -q -u origin "$B" > "$TMPD/push.log" 2>&1 \
     || { sed 's/^/  │ /' "$TMPD/push.log"; die "no pude empujar $B; el commit queda en local"; }
+# El check «verify» del PR sale del verify local (bin/signoff.sh, que trae el kit nuevo). Si falla o no se puede
+# publicar, la espera de §6 lo encuentra en rojo o sin CI, y el PR queda para la persona.
+echo "◆ firmando $B (bin/signoff.sh)"
+sh bin/signoff.sh > "$TMPD/signoff.log" 2>&1 || tail -n 20 "$TMPD/signoff.log" | sed 's/^/  │ /'
 
 # El cuerpo del PR: las versiones, lo que cambia, las filas archivadas y la fusión.
 # shellcheck disable=SC2016  # las comillas invertidas son las del Markdown

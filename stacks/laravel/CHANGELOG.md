@@ -3,6 +3,22 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.0.0] — 2026-10-21
+
+Compatible con el núcleo `>=2.20.0 <3.0.0`: necesita su `bin/signoff.sh`.
+
+### Cambiado
+
+- `.github/workflows/verify.yml` ya no corre en cada PR: el check `verify` lo firma `bin/signoff.sh` con el verify
+  completo en la sesión. Corre cada lunes sobre `main` (`schedule`) y a mano (`workflow_dispatch`), que es lo que
+  lanza la firma cuando no puede publicar el status. `runs-on: ubuntu-24.04` fijo.
+- `.claude/settings.json`: permite `sh bin/signoff.sh` y deniega `gh api` sobre `statuses` y `check-runs`. La firma
+  sólo la publica el script, después del verify.
+
+### Al actualizar un proyecto
+
+- Antes de fusionar el PR del upgrade, el ruleset de `main` con el check `verify` sin origen fijo (núcleo 2.20.0).
+
 ## [2.7.1] — 2026-10-19
 
 Compatible con el núcleo `>=2.0.0 <3.0.0`.

@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   e2e-laravel:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       GITLEAKS_VERSION: 8.30.1
     # La suite del proyecto corre contra PostgreSQL con PostGIS, como el workflow del stack.
@@ -43,7 +43,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
