@@ -1,16 +1,18 @@
-# La CI del kit: en cada PR, los scripts pasan shellcheck y los workflows actionlint (los del kit y los que instala
-# cada stack), el núcleo y los stacks cuadran con sus manifiestos (tests/structure.sh), y el guardián de cada stack
-# pasa sobre una instalación de prueba y detecta cada fallo provocado (tests/run.sh). Los e2e de cada stack van en su
-# propio workflow (e2e-<stack>.yml), que sólo corre si el PR toca algo que lo afecta.
+# La CI del kit: .github/verify.sh, que dice cada paso (shellcheck, actionlint, tests/structure.sh, tests/run.sh y su
+# pasada en Alpine), en un runner limpio. Los e2e de cada stack van en su propio workflow (e2e-<stack>.yml), que corre
+# en los PRs que tocan algo que lo afecta.
 #
-# Sólo en los PRs: corre sobre el resultado de fusionarlo con main, así que repetirla en main tras el merge gastaba
-# minutos sin comprobar nada nuevo. Un push nuevo a la rama cancela la ejecución anterior, que ya no cuenta. La
-# segunda pasada de tests/run.sh, en Alpine, sólo si el PR toca un script (lo que promete POSIX sh y busybox): un PR
-# de documentos o de skills no cambia cómo corren, y la pasada cuesta unos 3 minutos.
+# No corre en cada PR: el check «kit» del PR lo firma .github/signoff.sh con el mismo verify.sh en la sesión, y
+# repetirlo aquí en cada push gastaba unos 7 minutos sin comprobar nada nuevo. Corre:
+#   - cada lunes sobre main, con la pasada en Alpine siempre, para ver lo que sólo pasa fuera de la máquina que firma;
+#   - a mano (workflow_dispatch) sobre una rama: es lo que lanza la firma cuando no puede publicar el status, o si
+#     falta Docker para la pasada en Alpine, y deja el check «kit» en el commit de esa rama.
 name: kit
 
 on:
-  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -23,40 +25,15 @@ jobs:
   kit:
     runs-on: ubuntu-24.04
     steps:
-      # Dos commits: el de la fusión con main y su primer padre, main, para ver qué archivos toca el PR.
+      # Toda la historia: verify.sh compara la rama con origin/main para decidir la pasada en Alpine.
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
-      - name: scripts
-        id: scripts
-        run: |
-          if git diff --name-only HEAD^1 HEAD | grep -qE '^(install\.sh|core/bin/|stacks/[^/]+/bin/|tests/|docs/vps/[^/]+\.sh$|\.github/[^/]+\.sh$)'; then
-            echo "touched=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "touched=false" >> "$GITHUB_OUTPUT"
-          fi
+      # Las mismas versiones que en local, para que los avisos no cambien con la imagen del runner.
+      - name: herramientas
+        run: pip install --quiet shellcheck-py==0.11.0.1 actionlint-py==1.7.12.25
 
-      # La misma versión que en local, para que los avisos no cambien con la imagen del runner.
-      - name: shellcheck
-        run: |
-          pip install --quiet shellcheck-py==0.11.0.1
-          shellcheck -s sh install.sh core/bin/*.sh stacks/*/bin/*.sh tests/*.sh docs/vps/*.sh .github/*.sh
-
-      # Después de shellcheck: actionlint lo usa para revisar los «run:» de los workflows.
-      - name: actionlint
-        run: |
-          pip install --quiet actionlint-py==1.7.12.25
-          actionlint .github/workflows/*.yml stacks/*/.github/workflows/*.yml
-
-      - name: estructura
-        run: sh tests/structure.sh
-
-      - name: tests
-        run: sh tests/run.sh
-
-      # Los scripts prometen POSIX sh y busybox: la imagen habitual de PHP (php:*-alpine) no trae bash. Sí git, que
-      # Alpine no trae y bin/check-protocol.sh necesita.
-      - name: tests en Alpine (busybox)
-        if: steps.scripts.outputs.touched == 'true'
-        run: docker run --rm -v "$PWD":/k:ro -w /k alpine:3 sh -c 'apk add --no-cache --quiet git && sh tests/run.sh'
+      # Sobre main no hay diff que mirar: el lunes, todo. A mano sobre una rama, lo que pide la rama.
+      - name: verify
+        run: sh .github/verify.sh ${{ github.event_name == 'schedule' && '--alpine' || '' }}
