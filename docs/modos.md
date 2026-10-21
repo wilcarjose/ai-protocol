@@ -40,6 +40,21 @@ teléfono. Las órdenes son de Ubuntu 24.04; en otra distribución cambian los p
 Una vez por VPS. Cuando haya que dar una orden como root, va con `sudo`; el resto, como el usuario de los agentes
 (`sudo -iu agentes`).
 
+**Con el script, lo normal.** [`docs/vps/bootstrap.sh`](vps/bootstrap.sh) hace los pasos 1 a 3 de abajo y deja listo el
+staging de este mismo VPS (§Staging en el mismo VPS). Se lanza desde una copia del kit y se puede repetir: lo que ya
+está no se toca, y volver a lanzarlo actualiza los scripts de staging.
+
+```bash
+git clone <este repo> ~/ai-protocol
+sudo DO_TOKEN=<token de DigitalOcean> sh ~/ai-protocol/docs/vps/bootstrap.sh --domain stg.ejemplo.com --email yo@ejemplo.com
+```
+
+Antes, un registro DNS `A` de `*.stg.ejemplo.com` hacia la IP del VPS. El token es de DigitalOcean con permiso de
+escritura en el DNS: sólo lo usa Let's Encrypt para validar el certificado comodín. Sin staging o sin dominio, sigue
+los pasos de abajo a mano. Quedan los pasos 4 y 5, que piden tu cuenta.
+
+Lo que hace el script, por si prefieres hacerlo a mano:
+
 1. **Un usuario propio para los agentes**, sin `sudo`: `sudo adduser agentes`.
 2. **Las herramientas, sin Docker:** git, tmux, gh, PHP 8.4 con Composer, Node 22, PostgreSQL 17 con PostGIS y
    gitleaks. PostgreSQL 17 es la versión de la CI del stack de Laravel (`postgis/postgis:17-3.5`); Ubuntu 24.04 trae
@@ -119,14 +134,70 @@ Tres reglas:
 
 Si el mismo VPS sirve staging (sin Docker, como producción), los agentes no deben poder tocarlo:
 
-- **Usuarios distintos.** Staging corre con su propio usuario; `agentes` no está en su grupo ni tiene `sudo`.
+- **Usuarios distintos.** Staging corre con su propio usuario, `staging`; `agentes` no está en su grupo ni tiene
+  `sudo`. `bootstrap.sh` los crea así.
 - **El `.env` de staging, ilegible para los agentes:** del usuario de staging y con `chmod 600`.
-  `doctor.sh --env <ruta>` lo comprueba. Las reglas `deny` de `.claude/settings.json` frenan al agente, pero la
-  barrera de verdad son los permisos del sistema.
+  `doctor.sh --env /srv/staging/<app>/api/.env` lo comprueba. Las reglas `deny` de `.claude/settings.json` frenan al
+  agente, pero la barrera de verdad son los permisos del sistema.
 - **La base de datos de staging, con su propio rol.** El de los agentes no es superusuario y sólo es dueño de
-  `testing`; si lo fuera, llegaría a la de staging (`doctor.sh` lo avisa).
+  `testing`; si lo fuera, llegaría a la de staging (`doctor.sh` lo avisa). `staging-newapp` además quita el `CONNECT`
+  de `PUBLIC` en la base de cada app.
 - **Ningún secreto de producción en el VPS**: ni sus claves, ni sus copias de seguridad, ni su `.env`. Staging usa
   datos ficticios y las credenciales de prueba de cada servicio externo.
+- **Los agentes no despliegan.** Empujan su rama `phase/*` y abren el PR; lo que llega a `main` lo despliega la CI.
+
+### Staging en el mismo VPS
+
+Cada app (una API de Laravel, una web de Next.js, o las dos) se sirve desde este mismo VPS, sin Docker. Todas
+comparten nginx, PHP-FPM 8.4, PostgreSQL 17 y Redis; cada una tiene su base de datos, su `.env`, su pool de PHP-FPM y
+sus procesos. Dar de alta una es una orden, y lo que se fusiona en `main` se despliega solo.
+
+```
+<app>.stg.ejemplo.com         la web  (nginx → Next.js en un puerto local que asigna staging-newapp)
+<app>-api.stg.ejemplo.com     la API  (nginx → PHP-FPM; worker de colas y scheduler como servicios)
+/srv/staging/<app>/{api,web}  los clones; el .env de la API, y el .env.production.local de la web, con permisos 600
+```
+
+Los nombres son `<app>.<dominio>` y `<app>-api.<dominio>`, y no `api.<app>.<dominio>`, porque un certificado comodín
+cubre un solo nivel. Es un certificado, `*.<dominio>`, que renueva `certbot` solo y recarga nginx.
+
+**Dar de alta una app**, como administrador:
+
+```bash
+sudo staging-newapp mi-proyecto --api org/mi-proyecto-api --web org/mi-proyecto-web [--seed [--dev-deps]] [--no-worker] [--branch main]
+```
+
+Hace, y es repetible si se corta: la base de datos con PostGIS y su contraseña, una clave de despliegue de GitHub por
+repo, los clones, los `.env` (partiendo del `.env.example` de la API; la web recibe `API_URL`, `SITE_URL` y
+`CLIENT_IP_HEADER=x-real-ip`), el pool de PHP-FPM, los servidores de nginx, las unidades de systemd, el primer
+despliegue y la clave de la CI. Si GitHub aún no tiene la clave de despliegue de un repo, la orden sale con código 3 y
+dice cuál es y cómo añadirla (sólo lectura); se vuelve a lanzar y sigue. `--seed` corre `php artisan db:seed` tras el
+primer despliegue; si las semillas usan factories, hace falta también `--dev-deps`, porque Faker es una dependencia
+de desarrollo y por omisión se instala `composer install --no-dev`. Las opciones sólo cuentan al dar de alta la app.
+
+**El despliegue.** Cada repo lleva el workflow [`docs/vps/templates/deploy-staging.yml`](vps/templates/deploy-staging.yml)
+(`STAGING_SCOPE: api` o `web`): en cada push a `main`, entra por SSH como `staging` y corre `staging-deploy`. La clave
+de la CI sólo puede lanzar esa orden, con la app fijada (`command=` en `authorized_keys`); `staging-newapp` imprime
+las órdenes `gh` que dejan la clave y el host en el repo. `staging-deploy <app> [api|web|all]` también se puede lanzar
+a mano, como `staging`. Hace `git fetch` y `reset --hard` a `origin/<rama>`, `composer install` y `migrate --force` (la
+API) o `npm ci` y `next build` (la web), y reinicia los procesos. Un despliegue a la vez: los demás esperan, porque un
+build de Next.js necesita la memoria del VPS.
+
+**El día a día:**
+
+- Los logs de los procesos, como `staging`: `journalctl --user -u staging-<app>-web -f` (o `-worker`, `-scheduler`).
+  Los de la API, en `/srv/staging/<app>/api/storage/logs/`; los de nginx, en `/var/log/nginx/`.
+- Quitar una app: `sudo staging-rmapp <app>` dice qué borraría; con `--yes` lo borra, base de datos incluida. En GitHub
+  quedan la clave de despliegue y los secrets del repo.
+- Actualizar los scripts: `git pull` del kit y `sudo sh docs/vps/bootstrap.sh …` otra vez.
+
+**Los puertos de Next.js.** Cada web escucha en un puerto local (3001, 3002…) en todas las interfaces, no sólo en
+`127.0.0.1`: con `next start -H 127.0.0.1` Next.js 16 falla (500) cuando nginx le manda `X-Forwarded-Proto: https`. Los
+protege ufw, que sólo deja pasar SSH, 80 y 443; no abras otros puertos.
+
+**Lo que no hay:** previews por PR (un solo staging por app, el de `main`), rollback automático (se vuelve atrás con un
+`revert` y otro despliegue) ni aislamiento entre apps de staging (todas corren como `staging`; la barrera es la de los
+agentes con staging, arriba). Un cambio de versión de PHP, de PostgreSQL o de Node afecta a todas.
 
 ## Nube
 

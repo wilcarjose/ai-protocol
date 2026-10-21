@@ -1,0 +1,37 @@
+# Despliegue a staging (docs/modos.md §Staging en el mismo VPS). Copia este archivo a `.github/workflows/` del repo y
+# pon en `STAGING_SCOPE` lo que despliega: `api` en el repo de Laravel, `web` en el de Next.js.
+#
+# Necesita, en el repo (`staging-newapp` imprime las órdenes exactas):
+#   secret   STAGING_SSH_KEY    la clave privada de despliegue de la app
+#   variable STAGING_HOST       el nombre o la IP del VPS
+#   variable STAGING_HOST_KEY   la línea de known_hosts del VPS (así la CI no se fía de la primera respuesta)
+name: Deploy to staging
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      STAGING_SCOPE: api
+    steps:
+      - name: Deploy
+        env:
+          KEY: ${{ secrets.STAGING_SSH_KEY }}
+          HOST: ${{ vars.STAGING_HOST }}
+          HOST_KEY: ${{ vars.STAGING_HOST_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/staging
+          chmod 600 ~/.ssh/staging
+          printf '%s\n' "$HOST_KEY" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/staging "staging@$HOST" "$STAGING_SCOPE"

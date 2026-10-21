@@ -1,0 +1,12 @@
+[Unit]
+Description=Staging @@APP@@: scheduler (Laravel)
+After=network.target
+
+[Service]
+WorkingDirectory=/srv/staging/@@APP@@/api
+ExecStart=/usr/bin/php artisan schedule:work
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

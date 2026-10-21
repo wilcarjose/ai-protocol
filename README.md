@@ -59,7 +59,8 @@ install.sh                Instala o actualiza núcleo + stack en un proyecto, o 
                           plantilla.
 tests/                    Las pruebas del kit: structure.sh, run.sh, los e2e de cada stack y sus fixtures.
 docs/                     Documentación del propio kit: la guía práctica, los modos de ejecución, los planes y, en
-                          vps/, el doctor y la unidad de systemd del modo VPS.
+                          vps/, lo del modo VPS: bootstrap.sh, el doctor, la unidad de systemd y el staging
+                          (staging-newapp, staging-deploy, staging-rmapp y sus plantillas).
 .claude/skills/           Las skills del repo del kit, que no se instalan: /kit-feedback aplica los issues de mejora.
 .github/                  La CI del kit (workflows/kit.yml y un e2e-<stack>.yml por stack) y las etiquetas de cada
                           versión publicada (workflows/tag.yml con tag-versions.sh).
@@ -428,8 +429,8 @@ worktree`): cada sesión, en su worktree, y se maneja desde la app de Claude. La
 `claude --cloud`) queda de respaldo y el local, con Docker Compose o con Remote Control, como opción. Termina siempre
 igual: rama `phase/<NN-slug>/<FF>` en GitHub, PR y la CI del proyecto repitiendo `bin/verify.sh` completo; la persona
 revisa y fusiona. El agente sólo empuja la rama de la fase: nunca a `main`, nunca forzado, y nunca fusiona. Qué hace
-falta en cada modo, cómo preparar el VPS (y aislarlo de staging), el script de la nube y cómo proteger `main`:
-[`docs/modos.md`](docs/modos.md).
+falta en cada modo, cómo preparar el VPS con un script (y aislarlo de staging), cómo servir en él el staging de cada
+app, el script de la nube y cómo proteger `main`: [`docs/modos.md`](docs/modos.md).
 
 **La protección del protocolo.** Una fase no cambia los archivos del kit (`.ai/WORKFLOW.md §Archivos del
 protocolo`): en una rama de fase, el gate «protocolo» de `bin/verify.sh` (`bin/check-protocol.sh`) falla si un commit
