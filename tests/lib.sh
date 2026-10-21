@@ -233,7 +233,7 @@ estropea() {
         13) printf '| 1 | %s | api | — | — | Prueba. | 01/01 | cerrado — 01/01 |\n' "$DATE" >> .ai/BACKLOG.md ;;
         13a) for i in 1 2 3 4 5 6 7 8 9 10; do printf -- '- Movimiento %s.\n' "$i" >> .ai/STATE.md; done ;;
         13b) printf '| 2 | %s | fase 01/01 | Prueba. | núcleo | aplicada — kit v2.3 |\n' "$DATE" >> .ai/PROTOCOL.md ;;
-        # La retro del cierre (.claude/skills/phase/cierre.md §Retro del protocolo): una fila de la persona, filas en
+        # Las fricciones del cierre (.claude/skills/phase/cierre.md §Fricciones del protocolo): una fila de la persona, filas en
         # cada estado abierto (13s), un alcance que no existe (13k) y la tabla de antes, sin «Alcance» (13v).
         # Una fila diferida es memoria vigente: se queda en BACKLOG.md y el guardián la acepta.
         13f) printf '| 1 | %s | api | interno | — | Prueba. | — | diferido — cuando haya un consumidor |\n' "$DATE" >> .ai/BACKLOG.md ;;

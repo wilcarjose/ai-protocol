@@ -31,8 +31,8 @@
 
 ## Protocolo
 
-<!-- Las filas nuevas de .ai/PROTOCOL.md, con su alcance y su issue si se envió. Las añade la retro, antes de abrir
-     el PR (.claude/skills/phase/cierre.md §Retro del protocolo). -->
+<!-- Las filas nuevas de .ai/PROTOCOL.md, con su alcance y su issue si se envió. Ya están enviadas cuando se
+     escribe el cuerpo (.claude/skills/phase/cierre.md §Fricciones del protocolo). -->
 
 —
 

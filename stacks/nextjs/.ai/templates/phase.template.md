@@ -154,8 +154,8 @@ Sin revisar.
 
 ### Qué mejorarías del protocolo
 
-<!-- Anota aquí cada fricción cuando ocurre, con su evidencia; la retro la completa después de la entrega
-     (.claude/skills/phase/cierre.md §Retro del protocolo). -->
+<!-- Anota aquí cada fricción cuando ocurre, con su evidencia; al cerrar se envían al kit
+     (.claude/skills/phase/cierre.md §Fricciones del protocolo). Sin fricciones, «nada». -->
 
 ### Lo que la siguiente fase necesita saber
 

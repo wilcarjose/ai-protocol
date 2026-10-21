@@ -9,7 +9,7 @@
 Corra donde corra, una fase acaba en el mismo sitio (`.claude/skills/phase/cierre.md §Entrega`):
 
 1. `bash bin/verify.sh` completo en verde y `/review` sin bloqueantes, en la propia sesión.
-2. Commit de cierre y de la retro, y un solo push de su rama, `phase/<NN-slug>/<FF>`. Nunca a `main` ni forzado.
+2. Las fricciones del protocolo, enviadas al kit, y el commit de cierre; después, un solo push de su rama, `phase/<NN-slug>/<FF>`. Nunca a `main` ni forzado.
 3. `sh bin/signoff.sh`: `bin/verify.sh` completo sobre lo empujado, publicado como el check `verify` de ese commit.
    Si no puede publicarlo (sin `gh` o el proxy de la nube), lanza `.github/workflows/verify.yml` sobre la rama, que
    deja el mismo check.

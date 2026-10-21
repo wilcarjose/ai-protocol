@@ -19,7 +19,7 @@
 #                     la carpeta de otro stack; el núcleo no cita un archivo
 #                     que no traigan todos los stacks.
 #   6. permisos     — cada orden de `git push` y `gh pr` de phase/cierre.md
-#                     (§Entrega y §Retro del protocolo), y cada orden de git
+#                     (§Entrega y §Fricciones del protocolo), y cada orden de git
 #                     de phase/SKILL.md §Rama de la fase, va suelta, y encaja
 #                     con un «allow» y con ningún «deny» del
 #                     .claude/settings.json de cada stack. Lo mismo cada
@@ -168,7 +168,7 @@ r=core/.claude/skills/phase/SKILL.md
 # sin preguntar.
 # shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
 {
-    awk '/^## / { f = ($0 == "## Entrega" || $0 == "## Retro del protocolo") } f' "$c" \
+    awk '/^## / { f = ($0 == "## Entrega" || $0 == "## Fricciones del protocolo") } f' "$c" \
         | grep -oE '`(git push|gh pr) [^`]*`' | sed "s#^#$c$(printf '\t')#"
     awk '/^## / { f = ($0 == "## Rama de la fase") } f' "$r" \
         | grep -oE '`git [^`]*`' | sed "s#^#$r$(printf '\t')#"
@@ -178,7 +178,7 @@ r=core/.claude/skills/phase/SKILL.md
 } | tr -d '`' | sed 's#<rama de la fase>#phase/01-demo/01#g; s#<rama base>#main#g; s#<[^>]*>#x#g' | sort -u > "$TMPD/orders"
 grep -q "^$c" "$TMPD/orders" || bad "$c: §Entrega no tiene ninguna orden de git push ni de gh pr"
 grep -q "^$r" "$TMPD/orders" || bad "$r: §Rama de la fase no tiene ninguna orden de git"
-grep -qF 'sh bin/protocol-feedback.sh' "$TMPD/orders" || bad "$c: §Retro del protocolo no tiene la orden de bin/protocol-feedback.sh"
+grep -qF 'sh bin/protocol-feedback.sh' "$TMPD/orders" || bad "$c: §Fricciones del protocolo no tiene la orden de bin/protocol-feedback.sh"
 grep -qF 'sh bin/signoff.sh' "$TMPD/orders" || bad "$c: §Entrega no tiene la orden de bin/signoff.sh"
 while IFS="$(printf '\t')" read -r src o; do
     case "$o" in *'&&'*|*'||'*|*';'*|*'|'*|*'<<'*) bad "$src: «$o» no va suelta" ;; esac
