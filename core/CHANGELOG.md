@@ -31,6 +31,11 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   y cada fila abierta del BACKLOG cuyo `Destino` es su épica, o cuyo Hallazgo nombra la fase, sale en un entregable o
   en «No tocar» con su motivo. La propuesta decía «con la fase como destino»; el `Destino` del BACKLOG es una épica
   (#158).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo` (viñeta nueva, tras la de los documentos que cita el §2) y
+  `plan-epic/SKILL.md §Épica` (Riesgos): los símbolos que la fase empieza a usar se buscan en `.ai/project/` y en las
+  notas vendorizadas del stack, si las trae (`docs/vendor/`, sólo en nextjs: el núcleo no la cita como archivo); una
+  frase con «hoy», «aún no» o «todavía» que la fase deja falsa entra en sus «Archivos», y un riesgo que dice cómo medir
+  algo se contrasta con la «Trampas» de esa nota (#161).
 
 ## [2.21.0] — 2026-10-21
 

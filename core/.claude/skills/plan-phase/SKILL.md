@@ -198,6 +198,13 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
    - **Cada documento que cita el §2 existe y cubre lo que la fase le atribuye**: un `grep` de la API, la sección o
      el término por el que lo cita. Si no lo cubre, la fase escribe lo que falta (y lo lista en sus «Archivos») o
      el §2 deja de citarlo.
+   - **Los símbolos que la fase empieza a usar, o que dice cómo medir, contra la capa del proyecto y las notas
+     vendorizadas:** `grep -rn "<símbolo>" .ai/project`, y lo mismo en las notas de librerías que traiga el stack
+     (`docs/vendor/`, si existe). Una frase con «hoy», «aún no» o «todavía» que la fase deja falsa (`isRouteAllowed`
+     «lo usará la protección de cada página con permiso (aún no hay ninguna)») entra en sus «Archivos». Y un riesgo
+     que dice cómo medir algo se contrasta con la «Trampas» de la nota de esa herramienta: el plan afirmó que axe se
+     mide «sobre la página entera con el diálogo abierto» y la nota decía que un diálogo modal oculta el resto; se
+     reescribe antes de darlo por listo.
    - **Cada archivo de «Crear», con `ls`**: el que ya existe va a «Modificar», con lo que la fase le cambia.
    - **Cada término del negocio que nombran el objetivo y los entregables, y cada concepto nuevo del dominio que
      aparece sólo al nombrar un archivo o una clase del §4** (una Action, un Value Object), buscado en
