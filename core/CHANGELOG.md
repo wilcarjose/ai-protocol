@@ -3,6 +3,67 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.22.0] — 2026-10-22
+
+### Añadido
+
+- `bin/check-docs.sh` (chequeo «memoria»): falla si una fila de `.ai/BACKLOG.md` sigue `planificado — NN/FF` y esa fase
+  está `HECHA`. `tests/lib.sh` lo prueba con los casos 13r (falla) y 13q (una fase que no está `HECHA`, pasa) (#152).
+- `bin/check-docs.sh` (chequeo «fases»): una fase `HECHA` con `**Fecha:**` del 2026-10-23 o posterior cuya
+  «Verificación» marca `bin/verify.sh` tiene que enlazar un archivo de `.ai/epics/<NN-slug>/evidence/`. Las cerradas
+  antes no se exigen: en `base-web`, 19 de 73 fases `HECHA` no enlazan evidencia y pasarían a rojo. `tests/lib.sh` lo
+  prueba con los casos 2ev (falla), 2ek (con su archivo) y 2eh (una fase anterior al corte) (#147).
+
+### Cambiado
+
+- `plan-phase/SKILL.md §Antes de dar el plan por listo` (primera viñeta): un criterio que cuenta los tests de un
+  `--filter=<prefijo>` se ejecuta también con los archivos nuevos de la fase, o el filtro se nombra de modo que no los
+  recoja: `--filter=UpdateTenant` pasó de 44 a 48 tests al crear la fase `UpdateTenantRequestTest` (#145).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo` (primera viñeta): un criterio con «hoy N» se ejecuta en la rama
+  base y se copia su salida real, y un ancla que puede aparecer en el texto de otras fases (un número de fase) se ancla
+  a `Origen:` o a un nombre propio: «`grep … | grep -c 'fase 06/06'` imprime 1 (hoy 0)» ya daba 1 al empezar (#157).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo` (viñeta de los tests que ya tiene la función): cuando la fase
+  autoriza cambiar aserciones de tests existentes por un cambio de datos o de configuración, qué aserciones cambian se
+  mide aplicando el cambio y corriendo esos tests, no leyéndolos, y la salida va al §2. Leerlos dejó tres aserciones de
+  `permissions` fuera de lo autorizado (#155).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo` (misma viñeta): los tests que afirman el contenido completo de
+  una lista, una tabla o un orden que la fase amplía se buscan al planificar y el §4 los nombra como cambio autorizado,
+  con su aserción nueva, en vez de «sólo casos nuevos» (#151).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo` (viñeta nueva, tras la de las filas `diferido`): una fase que
+  cambia una invariante lista las Actions, los Requests y los tests que ya la escriben o la suponen y decide cuáles toca,
+  y cada fila abierta del BACKLOG cuyo `Destino` es su épica, o cuyo Hallazgo nombra la fase, sale en un entregable o
+  en «No tocar» con su motivo. La propuesta decía «con la fase como destino»; el `Destino` del BACKLOG es una épica
+  (#158).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo` (viñeta nueva, tras la de los documentos que cita el §2) y
+  `plan-epic/SKILL.md §Épica` (Riesgos): los símbolos que la fase empieza a usar se buscan en `.ai/project/` y en las
+  notas vendorizadas del stack, si las trae (`docs/vendor/`, sólo en nextjs: el núcleo no la cita como archivo); una
+  frase con «hoy», «aún no» o «todavía» que la fase deja falsa entra en sus «Archivos», y un riesgo que dice cómo medir
+  algo se contrasta con la «Trampas» de esa nota (#161).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo` (viñeta del archivo generado): los archivos que dejan de compilar
+  al regenerar un tipo del contrato (fixtures tipados) van en la misma fila que lo regenera. Regenerar `schema.d.ts`
+  dio `TS2741` en cinco fixtures que el plan arreglaba en otra fila (#149).
+- `.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir tal como está escrito`: cuando el Tech Lead autoriza
+  cambiar el comando de un criterio, la misma pregunta busca ese comando en el «Criterio de cierre» del epic-plan y
+  propone el mismo cambio. En `base-api` 04/03 y 04/02 las casillas E4 y E5 siguieron igual hasta la 04/07 (#146).
+- `phase/cierre.md` (paso 7 y §Archivo de la memoria): al dejar una fase `HECHA`, toda fila del BACKLOG `planificado —
+  NN/FF` que la cita se cierra y se archiva en el mismo commit (#152).
+- `phase/cierre.md` (paso 3): la salida de `bash bin/verify.sh` va siempre a `evidence/<FF>-verify.txt`, sin contar
+  líneas. La fase 04/03 de `base-api` la resumió en una línea y el guardián no lo veía; el tope de 40 líneas sigue
+  valiendo para el resto de criterios (#147).
+
+### Corregido
+
+- `bin/protocol-feedback.sh`: un `|` suelto en el texto de una fila (dentro de un bloque de código: `grep … | grep -c`)
+  ya no parte la fila en columnas y corta el issue en ese punto; se vuelve a unir. Los issues #152 y #157 salieron sin
+  propuesta por esto. `tests/run.sh` lo prueba con una fila que lleva el `|` antes de su propuesta (#152, #157).
+
+### Al actualizar un proyecto
+
+- Un `.ai/BACKLOG.md` con una fila `planificado — NN/FF` de una fase ya `HECHA` hace fallar `bin/check-docs.sh`: se
+  cierra (`cerrado — NN/FF`) y se pasa a `.ai/archive/BACKLOG.md`, como cualquier fila cerrada.
+- Una fase que se cierre `HECHA` desde el 2026-10-23 guarda la salida de `bin/verify.sh` en `evidence/<FF>-verify.txt`
+  y la enlaza desde «Verificación»; si no, `bin/check-docs.sh` falla. Las fases ya cerradas no cambian.
+
 ## [2.21.0] — 2026-10-21
 
 ### Añadido

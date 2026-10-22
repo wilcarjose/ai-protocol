@@ -595,7 +595,8 @@ test_worktree() {
 
 # ── bin/protocol-feedback.sh, con un gh de mentira ──────────────────────────
 # El gh del PATH apunta cada «issue create» en $GH_LOG y responde con la URL del issue siguiente, desde el 40. Las
-# filas: dos por enviar (núcleo y stack), una de proyecto, una ya enviada y una de stack con un «\|» en el texto.
+# filas: tres por enviar (núcleo, stack y núcleo), una de proyecto, una ya enviada, una de stack con un «\|» en el
+# texto y una de núcleo con un «|» suelto, sin escapar, antes de su propuesta.
 # shellcheck disable=SC2016  # el stub y las filas se escriben tal cual
 test_feedback() {
     printf '◆ bin/protocol-feedback.sh\n'
@@ -614,6 +615,7 @@ test_feedback() {
         printf '| 2 | %s | persona — fase 01/01 | Del proyecto. | proyecto | propuesta |\n' "$DATE"
         printf '| 3 | %s | fase 01/01 | Ya enviada. | núcleo | enviada — ai-protocol#7 |\n' "$DATE"
         printf '| 4 | %s | fase 01/02 | Con a \\| b en el texto. | stack | propuesta |\n' "$DATE"
+        printf '| 5 | %s | fase 01/03 | Un `grep -c a | grep b` imprime 1. **Propuesta:** medir `x | y` antes. | núcleo | propuesta |\n' "$DATE"
     } >> "$d/.ai/PROTOCOL.md"
     before=$(sha "$d/.ai/PROTOCOL.md")
 
@@ -623,15 +625,17 @@ test_feedback() {
     for u in awk sed cat mktemp rm dirname tail wc date tr; do ln -sf "$(command -v "$u")" "$nogh/$u"; done
     out=$(PATH="$nogh" "$(command -v sh)" "$d/bin/protocol-feedback.sh" 2>&1)
     if [ "$(sha "$d/.ai/PROTOCOL.md")" = "$before" ] && printf '%s\n' "$out" | grep -qF '[núcleo] Una fricción' \
-       && printf '%s\n' "$out" | grep -qF "[$KIT] Con a | b en el texto" && printf '%s\n' "$out" | grep -qF 'nada enviado'; then
+       && printf '%s\n' "$out" | grep -qF "[$KIT] Con a | b en el texto" && printf '%s\n' "$out" | grep -qF 'nada enviado' \
+       && printf '%s\n' "$out" | grep -qF 'imprime 1.' && printf '%s\n' "$out" | grep -qF 'medir `x | y` antes.'; then
         ok 'sin gh, imprime el texto de cada issue y .ai/PROTOCOL.md no cambia'
     else fail 'sin gh, no imprime los issues o cambia .ai/PROTOCOL.md:'; printf '%s\n' "$out" | sed 's/^/      /'; fi
 
     : > "$WORK/$KIT-gh.log"
     if out=$(PATH="$stubs:$PATH" GH_LOG="$WORK/$KIT-gh.log" sh "$d/bin/protocol-feedback.sh" 2>&1) \
-       && [ "$(wc -l < "$WORK/$KIT-gh.log" | tr -d ' ')" -eq 2 ] \
+       && [ "$(wc -l < "$WORK/$KIT-gh.log" | tr -d ' ')" -eq 3 ] \
        && grep -q '^| 1 | .* | núcleo | enviada — ai-protocol#40 |$' "$d/.ai/PROTOCOL.md" \
        && grep -q '^| 4 | .* | stack | enviada — ai-protocol#41 |$' "$d/.ai/PROTOCOL.md" \
+       && grep -q '^| 5 | .* | núcleo | enviada — ai-protocol#42 |$' "$d/.ai/PROTOCOL.md" \
        && grep -q '^| 2 | .* | proyecto | propuesta |$' "$d/.ai/PROTOCOL.md" \
        && grep -q '^| 3 | .* | núcleo | enviada — ai-protocol#7 |$' "$d/.ai/PROTOCOL.md" \
        && grep -qF -- '--title [núcleo] Una fricción --body-file' "$WORK/$KIT-gh.log" \

@@ -30,7 +30,9 @@
 #                    huecos, y una revisión «reducida» sólo si la fase es
 #                    ligera, de operación o de validación externa; cada
 #                    evidencia que enlaza
-#                    (`.ai/epics/<NN-slug>/evidence/…`) existe. Las secciones se
+#                    (`.ai/epics/<NN-slug>/evidence/…`) existe, y una HECHA
+#                    cerrada desde el 2026-10-23 cuya «Verificación» marca
+#                    bin/verify.sh enlaza el archivo con su salida. Las secciones se
 #                    buscan por su nombre, con o sin número delante
 #                    («## 5. Criterios de éxito»).
 #   3. épicas      — cada epic-plan: estado válido y coherente con el mapa
@@ -64,7 +66,8 @@
 #                    sección que existe (un número no sobrevive a renumerar).
 #  13. memoria     — la memoria activa sólo guarda lo vigente
 #                    (.claude/skills/phase/cierre.md §Archivo de la memoria):
-#                    ni filas cerradas o descartadas en BACKLOG.md, ni
+#                    ni filas cerradas o descartadas en BACKLOG.md, ni filas
+#                    «planificado — NN/FF» de una fase que ya está HECHA, ni
 #                    decisiones reemplazadas o respondidas en DOMAIN.md, ni
 #                    mejoras aplicadas o descartadas en PROTOCOL.md, ni más de
 #                    10 líneas en «Últimos movimientos» de STATE.md; ningún
@@ -93,6 +96,8 @@
 #    0. escribe «{{RELLENAR: x}}» en .ai/DOMAIN.md.
 #    1. en STATE.md, apunta «Fase activa» a una fase HECHA.
 #    2. cambia la cabecera de una fase HECHA a EN_CURSO sin tocar el mapa.
+#       Variante: marca `bash bin/verify.sh` en «Verificación» de una HECHA con
+#       «Fecha:» 2026-10-23 o posterior, sin enlazar un archivo de evidence/.
 #    3. en un epic-plan CERRADA, desmarca una casilla del criterio de cierre.
 #    4. escribe «fase 01/99» en .ai/BACKLOG.md.
 #    5. pon «Migraciones: autorizadas (users)» en una fase HECHA sin fila en
@@ -107,7 +112,8 @@
 #   12. cita `.ai/RULES.md §No existe` en CLAUDE.md, o cita una que existe
 #       por su número: `.ai/WORKFLOW.md §3`.
 #   13. marca como «cerrado — 01/01» una fila de .ai/BACKLOG.md sin pasarla
-#       a .ai/archive/BACKLOG.md, o pon «todos» en el «Alcance» de una fila de
+#       a .ai/archive/BACKLOG.md, deja una «planificado — 01/02» de una fase
+#       HECHA, o pon «todos» en el «Alcance» de una fila de
 #       .ai/PROTOCOL.md.
 #   14. pon «> **Tarea externa:** T9-99» en la cabecera de una fase.
 #   15. escribe «.env.example | 2 +-» en «Archivos tocados realmente» de una
@@ -150,6 +156,8 @@ BACKLOG="$AI/BACKLOG.md"
 ARCHIVE="$AI/archive"
 STAGES="$AI/stages"
 TPL_PHASE="$AI/templates/phase.template.md"
+# La evidencia de bin/verify.sh se exige a las fases cerradas desde esta fecha (la de core 2.22.0).
+EVIDENCE_FROM=2026-10-23
 MANIFEST="$ROOT/docs/runbooks/release.md"
 TAB=$(printf '\t')
 
@@ -467,6 +475,17 @@ for f in "$AI"/epics/*/phase-*.md; do
             [ -n "$h" ] || continue
             grep -qxF "$h" "$f" || bad "$r: el RESULTADO no tiene «$h» (encabezado de la plantilla)"
         done < "$TPL_HEADS"
+    fi
+
+    # La salida de `bash bin/verify.sh` va entera a un archivo de evidence/ que «Verificación» enlaza, sin contar
+    # líneas (.claude/skills/phase/cierre.md §Cierre de fase, paso 3): resumirla en una línea («VERDE, 233 tests»)
+    # no la deja revisable. Las fases cerradas antes de $EVIDENCE_FROM son historia y no se exigen.
+    if [ "$fs" = HECHA ]; then
+        ver=$(printf '%s\n' "$body" | awk '/^### Verificación/ { s = 1; next } s && /^#+ / { exit } s')
+        if printf '%s\n' "$ver" | grep -q 'bin/verify\.sh' && ! printf '%s\n' "$ver" | grep -q '\.ai/epics/[^`]*/evidence/' \
+           && [ "$(printf '%s\n%s\n' "$EVIDENCE_FROM" "$(printf '%.10s' "$fecha")" | sort | head -n 1)" = "$EVIDENCE_FROM" ]; then
+            bad "$r (HECHA): «Verificación» marca bin/verify.sh y no enlaza ningún archivo de .ai/epics/$e/evidence/ con su salida entera (.claude/skills/phase/cierre.md §Cierre de fase, paso 3)"
+        fi
     fi
 done
 report fail 'las fases están bien formadas y coinciden con el mapa' 'problemas en las fases:'
@@ -873,6 +892,14 @@ ids() { [ -f "$1" ] || return 0; awk -F'|' -v re="^ *$2 *$" '$1 == "" && $2 ~ re
 awk -F'|' '/^\| *[0-9]+ *\|/ { id = $2; gsub(/[ \t]/, "", id); st = $(NF - 1); sub(/^[ \t]+/, "", st)
     if (st ~ /^(cerrado|descartado)/) print id }' "$BACKLOG" | while read -r id; do
     bad "BACKLOG.md #$id está cerrada o descartada: va a .ai/archive/BACKLOG.md"
+done
+# Una fila «planificado — NN/FF» se cierra con la fase que la cumple: si esa fase ya está HECHA, la fila sobra.
+awk -F'|' '/^\| *[0-9]+ *\|/ { id = $2; gsub(/[ \t]/, "", id); st = $(NF - 1)
+    if (st ~ /^ *planificado/) { sub(/^[^0-9]*/, "", st); sub(/[^0-9a-z\/].*/, "", st); print id, st } }' "$BACKLOG" | while read -r id x; do
+    for f in "$AI"/epics/"${x%%/*}"-*/phase-"${x#*/}".md; do
+        [ -f "$f" ] && [ "$(phase_state "$f")" = HECHA ] \
+            && bad "BACKLOG.md #$id sigue «planificado — $x», y esa fase está HECHA: se cierra y va a .ai/archive/BACKLOG.md (.claude/skills/phase/cierre.md §Cierre de fase, paso 7)"
+    done
 done
 awk -F'|' '/^\| *D[0-9]+ *\|/ { id = $2; gsub(/[ \t]/, "", id); st = $(NF - 2); gsub(/[ \t]/, "", st)
     if (st == "respondida") print id }' "$DOMAIN" | while read -r id; do

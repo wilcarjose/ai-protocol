@@ -113,6 +113,9 @@ del RESULTADO, o a un archivo de evidencia que el RESULTADO enlaza si pasa de 40
 (`.claude/skills/phase/cierre.md §Cierre de fase`), y entonces se marca la casilla. Si no se puede ejecutar así (falta un servicio o un
 dato, el comando está mal escrito, depende de algo que la fase no controla) o no se cumple, **te detienes**:
 corregir el criterio o moverlo a otra fase lo decide el Tech Lead.
+Si el Tech Lead autoriza cambiar el comando de un criterio, **en la misma pregunta** buscas ese comando en el «Criterio
+de cierre» del epic-plan y propones el mismo cambio: si no, la casilla del epic-plan sigue mal hasta cerrar la épica y
+cuesta otro STOP & ASK.
 
 **Excepción: un criterio mal escrito de forma mecánica.** Un ancla que no encuentra la forma real del código
 (`^function` ante un `export function`), una errata, un número que dejó la fase anterior, y que se corrige **sin

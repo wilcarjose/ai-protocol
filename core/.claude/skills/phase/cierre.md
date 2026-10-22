@@ -17,13 +17,16 @@
 3. **Criterios de éxito**: cada casilla se ejecuta tal como está escrita y se marca con su salida en «Verificación»
    (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`). Una salida de más de **40 líneas** va entera a
    `.ai/epics/<NN-slug>/evidence/<FF>-<nombre>.txt`, y «Verificación» enlaza esa ruta entre comillas invertidas,
-   con el código de salida y las líneas que deciden. `bin/check-docs.sh` comprueba que cada evidencia enlazada
-   existe. Una casilla `[humano]` no la marca la IA: la evidencia la aporta la persona (§Evidencia humana).
+   con el código de salida y las líneas que deciden. **La de `bash bin/verify.sh` va siempre a su archivo**
+   (`<FF>-verify.txt`), sin contar líneas: «`✅ VERDE`, con `tests: 233`» resume en una línea lo que hay que revisar.
+   `bin/check-docs.sh` comprueba que cada evidencia enlazada existe y que una fase `HECHA` cuya «Verificación» marca
+   `bin/verify.sh` enlaza una (las cerradas desde el 2026-10-23). Una casilla `[humano]` no la marca la IA: la evidencia la aporta la persona
+   (§Evidencia humana).
 4. Decisiones de negocio nuevas a `.ai/DOMAIN.md §Decisiones tomadas`, con fecha y fase.
 5. Hallazgos fuera de alcance a `.ai/BACKLOG.md`, sin arreglarlos (`CLAUDE.md §Alcance`).
 6. **Fricciones del protocolo**: lo anotado en «Qué mejorarías del protocolo» pasa a filas de `.ai/PROTOCOL.md`
    (§Fricciones del protocolo).
-7. **Memoria archivada** (§Archivo de la memoria).
+7. **Memoria archivada** (§Archivo de la memoria), también las filas del BACKLOG `planificado` para esta fase.
 8. **Si la fase añade algo que hacer en producción al desplegarla** (una migración, un comando, una variable de
    entorno o de configuración, un cambio de cron o de colas, una restricción de orden), una fila por paso en
    `docs/runbooks/release.md §Pasos por fase`. Es lo que evita olvidarlo en un despliegue meses después.
@@ -81,7 +84,10 @@ bloqueantes. El puntero la salta (`.claude/skills/phase/SKILL.md §Estado de una
 La memoria activa sólo guarda lo vigente. Lo cerrado pasa entero, sin reescribirlo, al archivo del mismo nombre de
 `.ai/archive/` (lo más reciente arriba), en el cierre de la fase que lo cierra:
 
-- `.ai/BACKLOG.md`: las filas `cerrado — …` y `descartado — …`. Sus `#` no se reutilizan.
+- `.ai/BACKLOG.md`: las filas `cerrado — …` y `descartado — …`. Sus `#` no se reutilizan. Una fila `planificado — NN/FF`
+  que cita la fase que estás dejando `HECHA` se cierra (`cerrado — NN/FF`, con su «Cerrado por») y se archiva en este
+  mismo commit, aunque la hiciera una fase anterior de la épica: en `base-web`, el #22 siguió `planificado — 13/03` cuatro
+  fases después de que la 03 hiciera `can()`, y lo encontró el criterio de cierre de la épica.
 - `.ai/DOMAIN.md`: las entradas de §Decisiones tomadas que llevan `**Reemplazada por:**` y las filas `respondida` de
   §Decisiones pendientes. Sus ids se pueden seguir citando: el guardián los busca también en el archivo.
 - `.ai/PROTOCOL.md`: las filas `aplicada — …` y `descartada — …`.

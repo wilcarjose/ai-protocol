@@ -55,7 +55,10 @@ y el slug, kebab-case.
 - **Decisiones ya tomadas**: sólo lo específico de la épica; lo general vive en `.ai/DOMAIN.md`.
 - **Fases**: tabla con número, qué cubre y de qué depende. Cada fase se escribe con `/plan-phase`; numeración en
   §Numeración.
-- **Riesgos conocidos**: dónde esperas que la ejecución se bloquee o se equivoque.
+- **Riesgos conocidos**: dónde esperas que la ejecución se bloquee o se equivoque. Un riesgo que dice cómo se mide
+  algo se contrasta con la «Trampas» de la nota vendorizada de esa herramienta, si el stack la trae (`docs/vendor/`),
+  y con `.ai/project/` (`grep -rn "<símbolo>" .ai/project docs/vendor`): uno afirmó una medición que su propia nota
+  ya desmentía.
 - **Criterio de cierre**: comandos que se pueden cumplir, medidos contra el repo al escribirlos
   (`.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por listo`) y contra el **estado final previsto** de las
   fases, que es contra el que los ejecuta quien cierra la épica. Un `grep` que exige que desaparezca un texto que

@@ -154,6 +154,12 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      en `tests/Support/` no se cumplían a la vez; se vio al ejecutar el primero en el cierre y hubo que parar. Un
      `grep` que cuenta definiciones no ancla el patrón al principio de la línea (`^function`) si el código nuevo puede
      ir precedido de `export`, `async` o `default`: un ayudante compartido se exporta, y el patrón anclado imprimía 0.
+     Un criterio que cuenta los tests de un `--filter=<prefijo>` se ejecuta también con los archivos nuevos de la fase:
+     si ésta crea un test cuyo nombre empieza igual (`UpdateTenantRequestTest` para `--filter=UpdateTenant`), el número
+     sube (44 pasó a 48); o el filtro se nombra de modo que no lo recoja. Un criterio con «hoy N» se ejecuta en la
+     rama base al planificar y se copia su salida real, no la que se supone. Un ancla que puede aparecer en el texto de
+     otras fases (un número de fase: la fila de un BACKLOG que cita «fase 06/06» como referencia hacia delante) se
+     ancla a `Origen:` o a un nombre propio de la fase; «imprime 1 (hoy 0)» ya daba 1 al empezar.
    - **Un criterio que afirma algo del contenido de la salida de una orden** (que incluye ciertos casos, que imprime
      cierta línea) lleva la opción que la imprime, y se ejecuta una vez para ver que la salida lo muestra. El
      reporter por defecto de Vitest sólo imprime el total («Tests  29 passed (29)») y no nombra ningún caso:
@@ -169,6 +175,14 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      efectos, una factoría de test **es** una función: lo que crea por defecto es lo que devuelve. Una fase que
      cambió lo que crea por defecto una factoría (`UserFactory` pasa a crear también el tenant personal del
      usuario) rompió los tests de fases anteriores que la usaban, sin que el `grep` de este punto se hiciera.
+     Cuando la fase autoriza cambiar aserciones de tests existentes por un cambio de datos o de configuración (un
+     permiso nuevo cambia las listas esperadas de `permissions`), qué aserciones cambian se mide **aplicando el
+     cambio y corriendo esos tests**, no leyéndolos, y la salida va al §2: leerlos dejó tres aserciones del mismo tipo
+     fuera de lo autorizado («sólo esas, ninguna otra»), que sólo salieron al correr los tests.
+     Y los tests que **afirman el contenido completo** de una lista, una tabla o un orden que la fase amplía (`panelRoutes`
+     listaba `["dashboard"]` y falla en cuanto el manifiesto gana `settings`) se buscan al planificar y el §4 los
+     nombra como cambio autorizado, con su aserción nueva, en vez de «sólo casos nuevos»: la fase que pedía «sólo casos
+     nuevos» costó una parada con pregunta al Tech Lead.
    - **Un entregable que es un test que recorre estados** (un menú o un diálogo abierto, un error, una pantalla que
      pide sesión) mide también esos estados, no sólo las pantallas cerradas, y el §2 pone el resultado. Una pantalla
      que pide sesión se mide con un usuario registrado contra el otro repositorio, levantado como diga
@@ -184,6 +198,13 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
    - **Cada documento que cita el §2 existe y cubre lo que la fase le atribuye**: un `grep` de la API, la sección o
      el término por el que lo cita. Si no lo cubre, la fase escribe lo que falta (y lo lista en sus «Archivos») o
      el §2 deja de citarlo.
+   - **Los símbolos que la fase empieza a usar, o que dice cómo medir, contra la capa del proyecto y las notas
+     vendorizadas:** `grep -rn "<símbolo>" .ai/project`, y lo mismo en las notas de librerías que traiga el stack
+     (`docs/vendor/`, si existe). Una frase con «hoy», «aún no» o «todavía» que la fase deja falsa (`isRouteAllowed`
+     «lo usará la protección de cada página con permiso (aún no hay ninguna)») entra en sus «Archivos». Y un riesgo
+     que dice cómo medir algo se contrasta con la «Trampas» de la nota de esa herramienta: el plan afirmó que axe se
+     mide «sobre la página entera con el diálogo abierto» y la nota decía que un diálogo modal oculta el resto; se
+     reescribe antes de darlo por listo.
    - **Cada archivo de «Crear», con `ls`**: el que ya existe va a «Modificar», con lo que la fase le cambia.
    - **Cada término del negocio que nombran el objetivo y los entregables, y cada concepto nuevo del dominio que
      aparece sólo al nombrar un archivo o una clase del §4** (una Action, un Value Object), buscado en
@@ -207,6 +228,13 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
    - **Las filas `diferido` de `.ai/BACKLOG.md`, de todas las áreas, contra lo que la fase construye.** La que su
      fase cumple (ya hay un consumidor) deja de estar diferida: entra en la fase o se nombra en lo que ésta deja
      fuera a propósito.
+   - **Una fase que cambia una invariante** (quién puede ser `owner`, cuántos hay) lista las Actions, los Requests y
+     los tests que ya la escriben o la suponen (`grep` de su nombre en el código) y decide cuáles toca: el «No tocar»
+     de una clase de la que depende el objetivo (`ChangeMemberRole`, que no debía escribir sobre un `owner` nuevo) sólo
+     salió al leer el código en el Paso A, y costó una parada y ampliar el alcance. Y **cada fila abierta de
+     `.ai/BACKLOG.md` cuyo `Destino` es la épica de la fase, o cuyo Hallazgo nombra la fase** («para la 07»), sale en
+     un entregable o en «No tocar» con su motivo: una que la fase anterior dejó para ésta no estaba en ningún
+     entregable.
    - **Un criterio con un presupuesto o un tope** (de rendimiento, de tamaño) se mide también en la rama base. Si ya
      lo roza, el §2 anota la medida y el margen, y la duda es del plan, no de la ejecución.
    - **Un criterio que busca dentro de `.ai/` excluye `.ai/PROTOCOL.md`, `.ai/archive/` y `.ai/epics/`**: narran lo
@@ -229,7 +257,9 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      fila: si no, `bash bin/verify.sh --fast` sale rojo tras ella. Y lo que el §2 afirma de ese archivo generado se
      mide ejecutando el generador con el cambio, no leyendo el código. Una fila que cambió un `authorize()` añadió un
      403 al OpenAPI generado, el plan sólo lo regeneraba en la fila siguiente, y el §2 afirmaba que no lo
-     documentaría.
+     documentaría. Lo mismo con los archivos que **dejan de compilar** al regenerar un tipo del contrato (los fixtures
+     tipados que lo usan): van en la fila que lo regenera, no en la siguiente. Regenerar `schema.d.ts` dio `TS2741` en
+     cinco fixtures, y una fila sólo se commitea en verde.
    - **Lo que la fase sube como artefacto de una herramienta en la CI** (un informe, capturas, trazas) se mide
      ejecutándola con `CI=true`: muchas herramientas cambian de reporter o dejan de escribir archivos en la CI, y
      sin eso el paso de subida no encuentra nada. El §3 o el §6 dicen qué archivos produce allí y con qué opción,
