@@ -257,7 +257,9 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      fila: si no, `bash bin/verify.sh --fast` sale rojo tras ella. Y lo que el §2 afirma de ese archivo generado se
      mide ejecutando el generador con el cambio, no leyendo el código. Una fila que cambió un `authorize()` añadió un
      403 al OpenAPI generado, el plan sólo lo regeneraba en la fila siguiente, y el §2 afirmaba que no lo
-     documentaría.
+     documentaría. Lo mismo con los archivos que **dejan de compilar** al regenerar un tipo del contrato (los fixtures
+     tipados que lo usan): van en la fila que lo regenera, no en la siguiente. Regenerar `schema.d.ts` dio `TS2741` en
+     cinco fixtures, y una fila sólo se commitea en verde.
    - **Lo que la fase sube como artefacto de una herramienta en la CI** (un informe, capturas, trazas) se mide
      ejecutándola con `CI=true`: muchas herramientas cambian de reporter o dejan de escribir archivos en la CI, y
      sin eso el paso de subida no encuentra nada. El §3 o el §6 dicen qué archivos produce allí y con qué opción,

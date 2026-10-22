@@ -36,6 +36,9 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   notas vendorizadas del stack, si las trae (`docs/vendor/`, sólo en nextjs: el núcleo no la cita como archivo); una
   frase con «hoy», «aún no» o «todavía» que la fase deja falsa entra en sus «Archivos», y un riesgo que dice cómo medir
   algo se contrasta con la «Trampas» de esa nota (#161).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo` (viñeta del archivo generado): los archivos que dejan de compilar
+  al regenerar un tipo del contrato (fixtures tipados) van en la misma fila que lo regenera. Regenerar `schema.d.ts`
+  dio `TS2741` en cinco fixtures que el plan arreglaba en otra fila (#149).
 
 ## [2.21.0] — 2026-10-21
 
