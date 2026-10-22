@@ -1,0 +1,2 @@
+# Los repos del proyecto y sus worktrees tienen su propio git: install.sh --workspace los añade debajo.
+.DS_Store

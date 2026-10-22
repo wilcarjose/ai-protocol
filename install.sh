@@ -7,6 +7,7 @@
 #   sh install.sh --stack <stack> --target <dir> [--dry-run]
 #   sh install.sh --upgrade --target <dir> [--stack <stack>] [--dry-run]
 #   sh install.sh --new-project --target <dir> [--dry-run]
+#   sh install.sh --workspace --target <dir> --repos <repo,repo> [--dry-run]
 #
 #   <stack> es una carpeta de stacks/ con stack.json (laravel, nextjs). Con
 #   --dry-run dice lo que haría, diffs incluidos, sin escribir nada.
@@ -71,6 +72,18 @@
 #   versión: si no, --upgrade antes. Al terminar, lista los {{RELLENAR}} que
 #   quedan.
 #
+# ◆ CARPETA DE PROYECTO
+#   La carpeta que agrupa los repos de un proyecto (portal/ con api/ y web/) y
+#   guarda lo que los cruza: su ROADMAP.md, un CLAUDE.md corto y reference/, con
+#   su propio git. --repos lista los repos que contiene, por el nombre de su
+#   carpeta (api,web; apps cuando exista). Copia workspace/ del kit, escribe en
+#   el .gitignore cada repo de la lista y worktrees/, y hace git init si la
+#   carpeta no es un repo (sin commit). No usa lock ni --upgrade: lo que crea es
+#   del proyecto desde el primer día, y sólo deja la versión del núcleo que lo
+#   generó en ROADMAP.md. Nunca pisa un archivo que ya exista: lo avisa y sigue,
+#   así que repetirlo no cambia nada. Al terminar, lista los {{RELLENAR}} que
+#   quedan.
+#
 # ◆ FORMATO DE LOS MANIFIESTOS Y DEL LOCK
 #   Los manifiestos son JSON con un valor por línea (tests/structure.sh lo
 #   comprueba); se leen con awk y sed porque Alpine no trae jq. El lock:
@@ -87,9 +100,9 @@
 #
 # ◆ CONTRATO
 #   Sale 0 si instala, actualiza (también con conflictos, que se listan al
-#   final) o deja el proyecto nuevo, y != 0 si no puede: argumentos, stack
-#   incompatible, lock ausente o presente cuando no toca, o un proyecto nuevo
-#   con el kit en otra versión que el lock.
+#   final), deja el proyecto nuevo o crea la carpeta de proyecto, y != 0 si no
+#   puede: argumentos, stack incompatible, lock ausente o presente cuando no
+#   toca, o un proyecto nuevo con el kit en otra versión que el lock.
 # ─────────────────────────────────────────────────────────────────────────────
 set -u
 export LC_ALL=C
@@ -108,6 +121,7 @@ usage() {
 MODE=install
 STACK=''
 TARGET=''
+REPOS=''
 DRY=0
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -115,12 +129,19 @@ while [ $# -gt 0 ]; do
         --target)  [ $# -ge 2 ] || usage; TARGET=$2; shift 2 ;;
         --upgrade) MODE=upgrade; shift ;;
         --new-project) MODE='new-project'; shift ;;
+        --workspace) MODE=workspace; shift ;;
+        --repos)   [ $# -ge 2 ] || usage; REPOS=$2; shift 2 ;;
         --dry-run) DRY=1; shift ;;
         *) usage ;;
     esac
 done
 [ -n "$TARGET" ] || usage
 [ "$MODE" != install ] || [ -n "$STACK" ] || usage
+if [ "$MODE" = workspace ]; then
+    [ -n "$REPOS" ] && [ -z "$STACK" ] || usage
+elif [ -n "$REPOS" ]; then
+    usage
+fi
 
 # ── Helpers ─────────────────────────────────────────────────────────────────
 # json_str <archivo> <clave>: el valor de una clave de texto («"clave": "valor"» en su línea).
@@ -170,6 +191,64 @@ in_range() {
 show_diff() {
     diff -u "$2" "$3" | sed -e "1s#.*#--- proyecto/$1#" -e "2s#.*#+++ kit/$1#" | sed 's/^/      /'
 }
+
+# ── Carpeta de proyecto ─────────────────────────────────────────────────────
+# workspace/ del kit, sin lock: lo que crea es del proyecto. Del núcleo sólo lee la versión, para dejarla en ROADMAP.md.
+if [ "$MODE" = workspace ]; then
+    WS_KIT="$KIT/workspace"
+    [ -d "$WS_KIT" ] || die "el kit no trae workspace/"
+    CORE_V=$(json_str "$KIT/core/core.json" version)
+    repo_list=$(printf '%s' "$REPOS" | tr ',' '\n')
+    for r in $repo_list; do
+        case "$r" in
+            *[!a-z0-9._-]*|.*|worktrees) die "repo inválido en --repos: «$r» (el nombre de su carpeta, sin rutas)" ;;
+        esac
+    done
+    TMPD=$(mktemp -d)
+    trap 'rm -rf "$TMPD"' EXIT
+
+    printf '◆ workspace con núcleo %s en %s' "$CORE_V" "$TARGET"
+    if [ "$DRY" -eq 1 ]; then printf ' (--dry-run: no se escribe nada)\n'; else printf '\n'; mkdir -p "$TARGET"; fi
+
+    # Los archivos de la plantilla, sin pisar ninguno. El .gitignore se completa abajo, no se copia.
+    ( cd "$WS_KIT" && find . -type f ! -name .gitignore | sed 's#^\./##' | sort ) | while read -r path; do
+        if [ -e "$TARGET/$path" ]; then
+            printf '  ! %-44s %s\n' "$path" 'ya existe: no se copia'
+            continue
+        fi
+        printf '  + %-44s %s\n' "$path" copiado
+        [ "$DRY" -eq 1 ] && continue
+        mkdir -p "$(dirname "$TARGET/$path")"
+        sed "s#@KIT_VERSION@#$CORE_V#" "$WS_KIT/$path" > "$TARGET/$path"
+    done
+
+    # El .gitignore: el de la plantilla, más cada repo y worktrees/. Sólo se añade la línea que falte.
+    { cat "$WS_KIT/.gitignore"; for r in $repo_list worktrees; do printf '/%s/\n' "$r"; done; } | while read -r line; do
+        bare=${line#/}; bare=${bare%/}
+        [ -f "$TARGET/.gitignore" ] && sed 's#^/##; s#/$##' "$TARGET/.gitignore" | grep -qxF -- "$bare" && continue
+        case "$line" in '#'*) ;; *) printf '  + %-44s %s\n' .gitignore "ignora $line" ;; esac
+        [ "$DRY" -eq 1 ] && continue
+        # Sin salto de línea al final, la línea nueva se pegaría a la última.
+        [ -s "$TARGET/.gitignore" ] && [ -n "$(tail -c 1 "$TARGET/.gitignore")" ] && printf '\n' >> "$TARGET/.gitignore"
+        printf '%s\n' "$line" >> "$TARGET/.gitignore"
+    done
+
+    if [ -e "$TARGET/.git" ]; then
+        printf '  = %-44s %s\n' .git 'ya es un repo git'
+    else
+        printf '  + %-44s %s\n' .git 'git init, rama main (sin commit)'
+        [ "$DRY" -eq 1 ] || { git -C "$TARGET" init -q && git -C "$TARGET" symbolic-ref HEAD refs/heads/main; }
+    fi
+
+    printf '\n✓ carpeta de proyecto lista; ignora los repos %s y worktrees/\n' "$(printf '%s' "$REPOS" | sed 's/,/, /g')"
+    [ "$DRY" -eq 0 ] || { echo '  (--dry-run: no se ha escrito nada)'; exit 0; }
+    ( cd "$TARGET" && grep -rn '{{RELLENAR' CLAUDE.md ROADMAP.md reference 2>/dev/null ) | sort -t : -k 1,1 -k 2,2n > "$TMPD/markers"
+    if [ -s "$TMPD/markers" ]; then
+        printf '  Siguiente paso: rellena estos %s marcador(es); cada uno dice qué va.\n' "$(grep -c . "$TMPD/markers")"
+        sed 's/^/    /' "$TMPD/markers"
+    fi
+    exit 0
+fi
 
 # ── Qué se instala ──────────────────────────────────────────────────────────
 [ -d "$TARGET" ] || [ "$MODE" = install ] || die "no existe $TARGET"
