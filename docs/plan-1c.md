@@ -15,7 +15,8 @@
 | 2 | Proyecto nuevo desde una plantilla | 1 | hecha | #18 |
 | 3 | Plantilla de la API (`base-api`) | 1 | hecha | #20 |
 | 4 | Plantilla web (`base-web`) | 3, plan 1d | pendiente | |
-| 5 | Validación de punta a punta | 2, 4 | pendiente | |
+| 4b | Carpeta de proyecto (workspace) | 2 | pendiente | |
+| 5 | Validación de punta a punta | 2, 4, 4b | pendiente | |
 
 Las fases 1 y 2 cambian el kit. Las 3 y 4 crean cada plantilla y la construyen con el propio protocolo; la 4 empieza
 cuando la API publica su contrato de autenticación (BA-02 del paquete).
@@ -65,7 +66,14 @@ repo, el PR de esas fases sólo actualiza la tabla de estado y el «Registro», 
    el camino manual del README sigue valiendo para los proyectos que ya existen.
 10. **El arranque del ejecutor no crece más de lo que permite `tests/context-baseline.txt`:** la fase 1 reescribe
     frases en su sitio, no añade secciones.
-11. Expo queda fuera de este plan.
+11. Expo queda fuera de este plan. Sólo se reserva su sitio en la carpeta de proyecto (decisión 12): `apps/`.
+12. **Cada proyecto vive en una carpeta propia, con un repo por parte dentro.** La carpeta (`portal/`) tiene su
+    propio git, ignora sus repos y guarda lo que cruza a todos: `CLAUDE.md`, `ROADMAP.md` y `reference/`. Sus repos se
+    clonan con nombre corto: `api/` (Laravel), `web/` (Next.js) y, más adelante, `apps/` (un monorepo Expo). El repo
+    remoto conserva el prefijo del proyecto (`portal-api`); sólo cambia la carpeta local. Es la estructura que
+    `base/` tiene hoy a mano, hecha plantilla del kit. Ningún archivo de un repo cita la carpeta de proyecto (el
+    chequeo «cross-repo» la trataría como rota): lo que una fase necesite de ella se copia a su `.ai/`. `base/` queda
+    como está (`base-api`, `base-web`): es la excepción de las plantillas, no un proyecto.
 
 ---
 
@@ -161,6 +169,43 @@ Criterios de aceptación:
 - [ ] `bash bin/verify.sh` en verde en `base-web`, en local y en su CI, con Lighthouse sobre la página de inicio.
 - [ ] La épica de las tareas BW está cerrada en `base-web`; sus PR, enlazados en «Registro».
 
+## Fase 4b — Carpeta de proyecto (workspace)
+
+**Objetivo:** que un proyecto nuevo nazca con un sitio donde planificar lo que cruza sus repos, sin copiar a mano lo
+que hoy hace `base/`.
+
+Entregables:
+
+- `workspace/` en el kit: `CLAUDE.md`, `ROADMAP.md` (esqueleto mínimo: estado, decisiones vigentes, hoja de ruta y
+  registro de sesiones, con sus `{{RELLENAR}}`; el procedimiento de planificar y de actualizarlo va en el
+  `CLAUDE.md`), `reference/` y un `.gitignore`. Se generaliza de `base/`, sin sus secciones de épicas concretas.
+- Un modo del instalador, `install.sh --workspace --target <dir> --repos <lista> [--dry-run]` (`--repos api,web`;
+  `apps` se añade cuando exista): copia la plantilla, escribe en el `.gitignore` cada repo de la lista más
+  `worktrees/`, y hace `git init` si la carpeta no es un repo. No usa lock ni `--upgrade`: lo que crea es del proyecto
+  desde el primer día. Sólo deja una línea con la versión del kit que lo generó. Nunca pisa un archivo que ya exista:
+  lo avisa y sigue. Al terminar, lista los `{{RELLENAR}}` que quedan.
+- El `CLAUDE.md` de la carpeta es corto (Claude Code carga el de las carpetas superiores en toda sesión de los repos,
+  también en las que ejecutan una fase): dice cuándo leer `ROADMAP.md` (sólo al planificar), cómo actualizarlo y lo
+  que no se hace (citarlo desde un repo, escribir en un repo desde su git).
+- README: §Carpeta de proyecto, con la estructura y los pasos que GitHub no copia (el repo privado
+  `<proyecto>-workspace`; sin protección de rama, porque es memoria de planificación y no código). `docs/guia.md` la
+  enlaza desde «proyecto nuevo». `.ai/project/README.md §Repos hermanos` de cada repo pasa a nombrar las carpetas
+  cortas (`web`, `api`); no hace falta cambiar el kit, porque el chequeo lee el nombre tal cual.
+- `[humano]` Retrofit de `portal/`: con las sesiones cerradas, renombrar `portal-api` a `api` y `portal-web` a `web`,
+  generar la carpeta con el modo nuevo y rellenarla con lo decidido hasta ahora; comprobar antes que el VPS no guarda
+  rutas con los nombres viejos.
+
+Criterios de aceptación:
+
+- [ ] `tests/run.sh` corre el modo nuevo en una carpeta temporal: crea los archivos de la plantilla, el `.gitignore`
+      con cada repo de `--repos` y `worktrees/`, y un repo git; una segunda ejecución no cambia nada y no pisa un
+      archivo editado; sin `--repos` falla con el uso.
+- [ ] El `CLAUDE.md` de la plantilla no pasa de 40 líneas y ningún archivo de `core/` ni de `stacks/` cita la carpeta
+      de proyecto.
+- [ ] `shellcheck -s sh install.sh` no da avisos y la CI del PR está en verde.
+- [ ] `[humano]` `portal/` queda generada y una sesión de planificación abierta en ella lee `ROADMAP.md` y no lo lee
+      una sesión que ejecuta una fase en `portal/api`.
+
 ## Fase 5 — Validación de punta a punta
 
 **Objetivo:** comprobar que un proyecto nuevo nace de las dos plantillas, se rellena y sigue recibiendo el kit.
@@ -169,6 +214,7 @@ Entregables:
 
 - `[humano]` Dos repos de prueba creados con «Use this template» desde `base-api` y `base-web`.
 - En cada uno, el modo de proyecto nuevo de la fase 2, la capa del proyecto rellena y `bash bin/verify.sh`.
+- Los dos repos clonados como `api/` y `web/` dentro de una carpeta de proyecto generada con el modo de la fase 4b.
 - Las versiones del plan publicadas: sin sufijo `-dev`, con su fecha en cada `CHANGELOG.md`.
 
 Criterios de aceptación:
