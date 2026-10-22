@@ -15,7 +15,7 @@
 | 2 | Proyecto nuevo desde una plantilla | 1 | hecha | #18 |
 | 3 | Plantilla de la API (`base-api`) | 1 | hecha | #20 |
 | 4 | Plantilla web (`base-web`) | 3, plan 1d | pendiente | |
-| 4b | Carpeta de proyecto (workspace) | 2 | en revisión | |
+| 4b | Carpeta de proyecto (workspace) | 2 | en revisión | #160 |
 | 5 | Validación de punta a punta | 2, 4, 4b | pendiente | |
 
 Las fases 1 y 2 cambian el kit. Las 3 y 4 crean cada plantilla y la construyen con el propio protocolo; la 4 empieza
