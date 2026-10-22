@@ -16,6 +16,9 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 - `plan-phase/SKILL.md §Antes de dar el plan por listo` (primera viñeta): un criterio que cuenta los tests de un
   `--filter=<prefijo>` se ejecuta también con los archivos nuevos de la fase, o el filtro se nombra de modo que no los
   recoja: `--filter=UpdateTenant` pasó de 44 a 48 tests al crear la fase `UpdateTenantRequestTest` (#145).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo` (primera viñeta): un criterio con «hoy N» se ejecuta en la rama
+  base y se copia su salida real, y un ancla que puede aparecer en el texto de otras fases (un número de fase) se ancla
+  a `Origen:` o a un nombre propio: «`grep … | grep -c 'fase 06/06'` imprime 1 (hoy 0)» ya daba 1 al empezar (#157).
 
 ## [2.21.0] — 2026-10-21
 
