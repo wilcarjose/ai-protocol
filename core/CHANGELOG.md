@@ -3,13 +3,16 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
-## Sin publicar
+## [2.22.0] — 2026-10-22
 
-### Corregido
+### Añadido
 
-- `bin/protocol-feedback.sh`: un `|` suelto en el texto de una fila (dentro de un bloque de código: `grep … | grep -c`)
-  ya no parte la fila en columnas y corta el issue en ese punto; se vuelve a unir. Los issues #152 y #157 salieron sin
-  propuesta por esto. `tests/run.sh` lo prueba con una fila que lleva el `|` antes de su propuesta (#152, #157).
+- `bin/check-docs.sh` (chequeo «memoria»): falla si una fila de `.ai/BACKLOG.md` sigue `planificado — NN/FF` y esa fase
+  está `HECHA`. `tests/lib.sh` lo prueba con los casos 13r (falla) y 13q (una fase que no está `HECHA`, pasa) (#152).
+- `bin/check-docs.sh` (chequeo «fases»): una fase `HECHA` con `**Fecha:**` del 2026-10-23 o posterior cuya
+  «Verificación» marca `bin/verify.sh` tiene que enlazar un archivo de `.ai/epics/<NN-slug>/evidence/`. Las cerradas
+  antes no se exigen: en `base-web`, 19 de 73 fases `HECHA` no enlazan evidencia y pasarían a rojo. `tests/lib.sh` lo
+  prueba con los casos 2ev (falla), 2ek (con su archivo) y 2eh (una fase anterior al corte) (#147).
 
 ### Cambiado
 
@@ -48,14 +51,11 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   líneas. La fase 04/03 de `base-api` la resumió en una línea y el guardián no lo veía; el tope de 40 líneas sigue
   valiendo para el resto de criterios (#147).
 
-### Añadido
+### Corregido
 
-- `bin/check-docs.sh` (chequeo «memoria»): falla si una fila de `.ai/BACKLOG.md` sigue `planificado — NN/FF` y esa fase
-  está `HECHA`. `tests/lib.sh` lo prueba con los casos 13r (falla) y 13q (una fase que no está `HECHA`, pasa) (#152).
-- `bin/check-docs.sh` (chequeo «fases»): una fase `HECHA` con `**Fecha:**` del 2026-10-23 o posterior cuya
-  «Verificación» marca `bin/verify.sh` tiene que enlazar un archivo de `.ai/epics/<NN-slug>/evidence/`. Las cerradas
-  antes no se exigen: en `base-web`, 19 de 73 fases `HECHA` no enlazan evidencia y pasarían a rojo. `tests/lib.sh` lo
-  prueba con los casos 2ev (falla), 2ek (con su archivo) y 2eh (una fase anterior al corte) (#147).
+- `bin/protocol-feedback.sh`: un `|` suelto en el texto de una fila (dentro de un bloque de código: `grep … | grep -c`)
+  ya no parte la fila en columnas y corta el issue en ese punto; se vuelve a unir. Los issues #152 y #157 salieron sin
+  propuesta por esto. `tests/run.sh` lo prueba con una fila que lleva el `|` antes de su propuesta (#152, #157).
 
 ### Al actualizar un proyecto
 
