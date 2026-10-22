@@ -90,6 +90,13 @@
 #   .env de staging legible, lo reporta. Y comprueba que cada ruta y cada
 #   script que cita docs/guia.md existen en el kit o en una instalación de
 #   prueba (con la épica del ejemplo), y que una ruta que no existe se reporta.
+#   Y el modo de carpeta de proyecto (install.sh --workspace) en una carpeta
+#   temporal, sin stack: --dry-run no escribe nada; crea CLAUDE.md, ROADMAP.md
+#   (con la versión del núcleo) y reference/, el .gitignore con cada repo de
+#   --repos y worktrees/, y un repo git en main sin commits; una segunda
+#   ejecución no cambia nada ni pisa un archivo editado; sin --repos, con un
+#   repo con ruta o junto a --stack falla; el CLAUDE.md de la plantilla no pasa
+#   de 40 líneas y core/ y stacks/ no citan la carpeta de proyecto.
 #
 # ◆ CÓMO SE AÑADE UN CASO
 #   Un chequeo nuevo del guardián trae su caso en tests/lib.sh: una rama en
@@ -1141,6 +1148,61 @@ test_guide() {
     else fail "con una ruta y un enlace que no existen, reporta «$missing»"; fi
 }
 
+# ── La carpeta de proyecto (install.sh --workspace) ─────────────────────────
+# Sin stack ni lock: la plantilla workspace/ en una carpeta temporal, con git.
+test_workspace() {
+    printf '◆ carpeta de proyecto (install.sh --workspace)\n'
+    ws="$WORK/workspace"
+    ws_run() { sh "$ROOT/install.sh" --workspace --target "$ws" --repos api,web "$@" 2>&1; }
+
+    out=$(ws_run --dry-run); rc=$?
+    if [ "$rc" -eq 0 ] && [ ! -e "$ws" ] && printf '%s\n' "$out" | grep -qE '\+ ROADMAP\.md +copiado'; then
+        ok '--dry-run dice qué haría y no escribe nada'
+    else fail "--dry-run salió $rc o escribió algo:"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+
+    out=$(ws_run); rc=$?
+    if [ "$rc" -eq 0 ] && [ -f "$ws/CLAUDE.md" ] && [ -f "$ws/ROADMAP.md" ] && [ -f "$ws/reference/README.md" ] \
+       && [ -d "$ws/.git" ] && [ "$(git -C "$ws" symbolic-ref --short HEAD)" = main ] && [ -z "$(git -C "$ws" log --oneline 2>/dev/null)" ]; then
+        ok 'crea CLAUDE.md, ROADMAP.md y reference/, y un repo git en main sin commits'
+    else fail "no crea la plantilla o el repo git (salió $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    if grep -qxF '/api/' "$ws/.gitignore" && grep -qxF '/web/' "$ws/.gitignore" && grep -qxF '/worktrees/' "$ws/.gitignore"; then
+        ok 'el .gitignore ignora cada repo de --repos y worktrees/'
+    else fail 'el .gitignore no ignora api, web y worktrees'; fi
+    if mkdir "$ws/api" "$ws/web" && : > "$ws/api/x" && [ -z "$(git -C "$ws" status --porcelain -- api web)" ]; then
+        ok 'git ignora lo que hay dentro de los repos'
+    else fail 'git no ignora lo que hay dentro de api/ y web/'; fi
+    if grep -qx '> \*\*Generado con ai-protocol core '"$(sed -n 's/^ *"version": *"\(.*\)",*$/\1/p' "$ROOT/core/core.json" | head -n 1)"' .*' "$ws/ROADMAP.md" \
+       && ! grep -q '@KIT_VERSION@' "$ws/ROADMAP.md" && [ "$(printf '%s\n' "$out" | grep -c 'RELLENAR')" -ge 1 ]; then
+        ok 'ROADMAP.md dice con qué versión del núcleo se generó, y el instalador lista los {{RELLENAR}}'
+    else fail 'ROADMAP.md no trae la versión del núcleo o el instalador no lista los {{RELLENAR}}'; fi
+
+    printf 'Mío.\n' >> "$ws/CLAUDE.md"
+    rm -rf "$ws/api" "$ws/web"
+    before=$(snapshot "$ws" | grep -v '^[0-9a-f]* \./\.git/')
+    out=$(ws_run); rc=$?
+    if [ "$rc" -eq 0 ] && [ "$(snapshot "$ws" | grep -v '^[0-9a-f]* \./\.git/')" = "$before" ] \
+       && printf '%s\n' "$out" | grep -qE '! CLAUDE\.md +ya existe' && tail -n 1 "$ws/CLAUDE.md" | grep -qx 'Mío.'; then
+        ok 'una segunda ejecución no cambia nada ni pisa un archivo editado, y lo avisa'
+    else fail "la segunda ejecución cambió algo o pisó un archivo (salió $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+
+    if out=$(sh "$ROOT/install.sh" --workspace --target "$WORK/ws-sin-repos" 2>&1); then
+        fail '--workspace sin --repos no falla'
+    elif printf '%s\n' "$out" | grep -qF -- '--workspace' && [ ! -e "$WORK/ws-sin-repos" ]; then
+        ok 'sin --repos falla con el uso y sin escribir nada'
+    else fail "sin --repos falla, pero sin el uso o escribiendo algo: $out"; fi
+    if sh "$ROOT/install.sh" --workspace --target "$WORK/ws-ruta" --repos ../api > /dev/null 2>&1 \
+       || sh "$ROOT/install.sh" --stack laravel --target "$WORK/ws-ruta" --repos api > /dev/null 2>&1; then
+        fail 'un repo con ruta, o --repos fuera de --workspace, no falla'
+    else ok 'un repo con ruta, y --repos fuera de --workspace, se rechazan'; fi
+
+    lines=$(wc -l < "$ROOT/workspace/CLAUDE.md")
+    if [ "$lines" -le 40 ]; then ok "el CLAUDE.md de la plantilla tiene $lines líneas (tope 40)"
+    else fail "el CLAUDE.md de la plantilla tiene $lines líneas; el tope es 40"; fi
+    if hits=$(grep -rliE 'carpeta de proyecto|workspace|ROADMAP\.md' "$ROOT/core" "$ROOT/stacks") && [ -n "$hits" ]; then
+        fail "un archivo de core/ o stacks/ cita la carpeta de proyecto: $hits"
+    else ok 'ningún archivo de core/ ni de stacks/ cita la carpeta de proyecto'; fi
+}
+
 # ── Por kit ─────────────────────────────────────────────────────────────────
 for KIT in $KITS; do
     case "$KIT" in
@@ -1197,6 +1259,7 @@ test_structure
 test_doctor
 test_staging
 test_guide
+test_workspace
 
 printf '\n'
 if [ "$FAIL" -eq 0 ]; then echo '✓ tests/run.sh: todo en verde'; else echo '✗ tests/run.sh: hay fallos'; fi

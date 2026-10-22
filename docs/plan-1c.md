@@ -15,7 +15,7 @@
 | 2 | Proyecto nuevo desde una plantilla | 1 | hecha | #18 |
 | 3 | Plantilla de la API (`base-api`) | 1 | hecha | #20 |
 | 4 | Plantilla web (`base-web`) | 3, plan 1d | pendiente | |
-| 4b | Carpeta de proyecto (workspace) | 2 | pendiente | |
+| 4b | Carpeta de proyecto (workspace) | 2 | en revisión | |
 | 5 | Validación de punta a punta | 2, 4, 4b | pendiente | |
 
 Las fases 1 y 2 cambian el kit. Las 3 y 4 crean cada plantilla y la construyen con el propio protocolo; la 4 empieza
@@ -345,6 +345,16 @@ contraseña, panel, página de inicio pública y dos idiomas.
     [#3](https://github.com/wilcarjose/base-api/pull/3)) y en el kit,
     [#19](https://github.com/wilcarjose/ai-protocol/pull/19). Los dos `verify.yml` son iguales:
     `install.sh --upgrade` sobre `base-api` sólo reescribe la suma del lock.
+  - **La carpeta de proyecto, en `workspace/` e `install.sh --workspace` (fase 4b).** La plantilla es `workspace/` en la
+    raíz del kit, no un paquete: sin versión, sin manifiesto y sin lock, así que `tests/structure.sh` no la mira y
+    `core/` y `stacks/` no cambian (ni el contexto de arranque ni los CHANGELOG). El instalador sólo lee del núcleo su
+    versión, que deja en `ROADMAP.md` (`@KIT_VERSION@`) como única traza. El `.gitignore` no se copia: se completa
+    con la plantilla, cada repo de `--repos` y `worktrees/`, línea a línea, como el de un stack.
+  - **Sin commit y en `main` (fase 4b).** El modo hace `git init` y deja `HEAD` en `main`, sin commit: lo primero que
+    entra es lo que la persona rellena. `--repos` sólo admite nombres de carpeta (`[a-z0-9._-]`, sin ruta y sin
+    `worktrees`), y no se combina con `--stack`.
+  - **Quedan para la persona (fase 4b).** El retrofit de `portal/` (renombrar `portal-api` a `api` y `portal-web` a
+    `web`, generar la carpeta y rellenarla), y el repo privado `portal-workspace` sin protección de rama.
 - **Lo que la siguiente fase necesita saber:**
   - (fase 1) `.ai/project/CROSS-CUTTING.md §Idiomas` (semilla) es una lista con cinco marcadores: idioma por
     defecto, los demás, librería, dónde viven las traducciones y cómo va el idioma en la URL (o cómo llega, en una
@@ -402,3 +412,6 @@ contraseña, panel, página de inicio pública y dos idiomas.
     exige el árbol limpio, pero el cierre ya escribe la memoria; el modo auto bloquea subir `MIN_TESTS`;
     `strict_types` en el esqueleto, que una regla pide y la prueba de arquitectura excluye; citar `CONTRACT.md` en
     toda fase que lea cabeceras o la IP de quien llama. Llegan al kit como issues (README §Principios).
+  - (fase 4b) Para la fase 5: los dos repos de prueba se clonan como `api/` y `web/` dentro de una carpeta generada con
+    `install.sh --workspace --repos api,web`, y su `.ai/project/README.md §Repos hermanos` nombra `web` y `api`. El
+    modo no se prueba en los e2e: lo cubre `tests/run.sh` (`test_workspace`).

@@ -55,8 +55,10 @@ stacks/laravel/           El stack de Laravel.        stack.json: versión, rang
                                                       las líneas de .gitignore («gitignore»).
 stacks/nextjs/            El stack de Next.js.
 stacks/expo/              Sólo un README que anuncia el stack.
-install.sh                Instala o actualiza núcleo + stack en un proyecto, o deja como nuevo uno que sale de una
-                          plantilla.
+install.sh                Instala o actualiza núcleo + stack en un proyecto, deja como nuevo uno que sale de una
+                          plantilla, o crea la carpeta que agrupa los repos de un proyecto (--workspace).
+workspace/                La plantilla de esa carpeta: CLAUDE.md, ROADMAP.md, reference/ y .gitignore. No es un
+                          paquete: no lleva versión ni lock.
 tests/                    Las pruebas del kit: structure.sh, run.sh, los e2e de cada stack y sus fixtures.
 docs/                     Documentación del propio kit: la guía práctica, los modos de ejecución, los planes y, en
                           vps/, lo del modo VPS: bootstrap.sh, el doctor, la unidad de systemd y el staging
@@ -168,6 +170,50 @@ proyecto ya existe, §Instalación en un proyecto nuevo.
      §Proteger main en GitHub`).
    - Los secretos y las variables de Actions, y los entornos: el proyecto pone los suyos.
 6. **La primera épica**, como en §Instalación en un proyecto nuevo (paso 6).
+
+## Carpeta de proyecto
+
+Un proyecto con varios repos (la API, la web y, más adelante, las apps) tiene un sitio donde planificar lo que los
+cruza: la **carpeta de proyecto**, con su propio git, que agrupa los repos y los ignora. Una sesión abierta en ella
+planifica épicas y reparte las ideas comunes entre los repos; una sesión que ejecuta una fase abre su repo y no la usa.
+
+```
+portal/                   La carpeta de proyecto, con su git (repo privado portal-workspace).
+├── CLAUDE.md             Corto: cuándo leer ROADMAP.md, cómo actualizarlo y lo que no se hace.
+├── ROADMAP.md            Estado, decisiones vigentes, hoja de ruta y registro de sesiones.
+├── reference/            Documentos de referencia que la planificación consulta.
+├── .gitignore            Ignora los repos y worktrees/.
+├── api/                  Clon de portal-api, con su git y su protocolo.
+├── web/                  Clon de portal-web.
+└── apps/                 Cuando exista (un monorepo Expo): se añade a --repos.
+```
+
+Los repos remotos conservan el prefijo del proyecto (`portal-api`); sólo la carpeta local es corta
+(`git clone <url> api`). Así `.ai/project/README.md §Repos hermanos` de cada repo nombra al otro por su carpeta
+(`web`, `api`), y el chequeo «cross-repo» los lee tal cual.
+
+1. **Crearla.** Junto a `ai-protocol`, en la carpeta que va a agrupar los repos:
+
+   ```bash
+   sh ai-protocol/install.sh --workspace --target portal --repos api,web --dry-run   # qué haría
+   sh ai-protocol/install.sh --workspace --target portal --repos api,web
+   ```
+
+   Copia `workspace/` sin pisar ningún archivo que ya exista (lo avisa y sigue), escribe en el `.gitignore` cada
+   repo de `--repos` y `worktrees/`, hace `git init` en `main` si la carpeta no es un repo (sin commit) y lista los
+   `{{RELLENAR}}` que quedan. No usa lock ni `--upgrade`: lo que crea es del proyecto desde el primer día, y sólo deja
+   en `ROADMAP.md` la versión del núcleo que lo generó. Repetirlo no cambia nada.
+2. **Rellenarla.** `ROADMAP.md` (qué es el proyecto, el estado, lo decidido, lo que viene) y el nombre en `CLAUDE.md`.
+   Después, un primer commit.
+3. **Subirla.** Un repo privado `<proyecto>-workspace` en GitHub. Sin protección de rama: es la memoria de
+   planificación, no código, y se commitea directo. Es la excepción a «`main` protegida» de los repos del proyecto.
+4. **Clonar los repos dentro**, con el nombre corto: `git clone <url de portal-api> api`.
+
+Lo que no se hace, y está en el `CLAUDE.md` de la carpeta: citar `ROADMAP.md` o `reference/` desde un archivo de un
+repo (el chequeo «cross-repo» los trataría como rotos: lo que una fase necesite se copia a su `.ai/DOMAIN.md`, al
+epic-plan o a la fase) y escribir en un repo desde el git de la carpeta. Claude Code carga el `CLAUDE.md` de las
+carpetas superiores en toda sesión de los repos, también en las que ejecutan una fase, por eso es corto y dice que
+`ROADMAP.md` se lee sólo al planificar.
 
 ## Instalación en un proyecto nuevo
 
@@ -450,6 +496,8 @@ Instala un stack en cada repo y declara al otro en `.ai/project/README.md §Repo
   `.ai/STATE.md §Pendientes en otros repos` hasta que lo cierras. El guardián no deja cerrar una fase que cambió el
   contrato sin su traspaso (o sin decir por qué no hace falta).
 - Lo que un repo entrega al otro llega copiado a `.ai/handoffs/<fecha>-<tema>/`.
+- Lo que cruza los dos repos, como la hoja de ruta, vive fuera de ambos, en la carpeta de proyecto (§Carpeta de
+  proyecto).
 
 ## Qué comprueba el guardián
 
@@ -521,7 +569,7 @@ separan igual, con `--path core/ --path install.sh`).
   - `sh tests/structure.sh`, y `sh tests/run.sh` en el host y, si la rama toca scripts, en Alpine (busybox, con git,
     en Docker): instala cada stack con
     la épica de prueba, provoca cada fallo del guardián, prueba el instalador (también el upgrade de una instalación
-    1.x sin tocar su memoria y el modo de proyecto nuevo), la protección del protocolo (también dentro de un git
+    1.x sin tocar su memoria, el modo de proyecto nuevo y el de carpeta de proyecto), la protección del protocolo (también dentro de un git
     worktree), el contexto de arranque, `docs/vps/doctor.sh` con un `PATH` de stubs y que cada ruta que cita
     `docs/guia.md` existe.
   - En el PR, `e2e-laravel` y `e2e-nextjs` (`.github/workflows/e2e-<stack>.yml`, `sh tests/e2e-<stack>.sh`), sólo si

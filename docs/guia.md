@@ -48,6 +48,11 @@ bash bin/verify.sh && git add -A && git commit -m "chore(protocol): start the pr
 Qué conserva de la plantilla, lo que GitHub no copia (la protección de `main` y los secretos) y los demás pasos, en
 [README §Proyecto nuevo desde una plantilla](../README.md#proyecto-nuevo-desde-una-plantilla).
 
+**Con más de un repo**, la API, la web y después las apps, créales una carpeta de proyecto donde planificar lo que los
+cruza (la hoja de ruta, las épicas que tocan a varios): `sh ai-protocol/install.sh --workspace --target mi-proyecto
+--repos api,web`. Qué deja, cómo se sube y lo que no se hace, en
+[README §Carpeta de proyecto](../README.md#carpeta-de-proyecto).
+
 **Sin plantilla**, desde cero:
 
 **Laravel**
