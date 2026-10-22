@@ -23,6 +23,9 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   autoriza cambiar aserciones de tests existentes por un cambio de datos o de configuración, qué aserciones cambian se
   mide aplicando el cambio y corriendo esos tests, no leyéndolos, y la salida va al §2. Leerlos dejó tres aserciones de
   `permissions` fuera de lo autorizado (#155).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo` (misma viñeta): los tests que afirman el contenido completo de
+  una lista, una tabla o un orden que la fase amplía se buscan al planificar y el §4 los nombra como cambio autorizado,
+  con su aserción nueva, en vez de «sólo casos nuevos» (#151).
 
 ## [2.21.0] — 2026-10-21
 

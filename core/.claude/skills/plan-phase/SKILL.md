@@ -179,6 +179,10 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      permiso nuevo cambia las listas esperadas de `permissions`), qué aserciones cambian se mide **aplicando el
      cambio y corriendo esos tests**, no leyéndolos, y la salida va al §2: leerlos dejó tres aserciones del mismo tipo
      fuera de lo autorizado («sólo esas, ninguna otra»), que sólo salieron al correr los tests.
+     Y los tests que **afirman el contenido completo** de una lista, una tabla o un orden que la fase amplía (`panelRoutes`
+     listaba `["dashboard"]` y falla en cuanto el manifiesto gana `settings`) se buscan al planificar y el §4 los
+     nombra como cambio autorizado, con su aserción nueva, en vez de «sólo casos nuevos»: la fase que pedía «sólo casos
+     nuevos» costó una parada con pregunta al Tech Lead.
    - **Un entregable que es un test que recorre estados** (un menú o un diálogo abierto, un error, una pantalla que
      pide sesión) mide también esos estados, no sólo las pantallas cerradas, y el §2 pone el resultado. Una pantalla
      que pide sesión se mide con un usuario registrado contra el otro repositorio, levantado como diga
