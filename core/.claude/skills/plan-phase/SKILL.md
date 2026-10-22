@@ -175,6 +175,10 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      efectos, una factoría de test **es** una función: lo que crea por defecto es lo que devuelve. Una fase que
      cambió lo que crea por defecto una factoría (`UserFactory` pasa a crear también el tenant personal del
      usuario) rompió los tests de fases anteriores que la usaban, sin que el `grep` de este punto se hiciera.
+     Cuando la fase autoriza cambiar aserciones de tests existentes por un cambio de datos o de configuración (un
+     permiso nuevo cambia las listas esperadas de `permissions`), qué aserciones cambian se mide **aplicando el
+     cambio y corriendo esos tests**, no leyéndolos, y la salida va al §2: leerlos dejó tres aserciones del mismo tipo
+     fuera de lo autorizado («sólo esas, ninguna otra»), que sólo salieron al correr los tests.
    - **Un entregable que es un test que recorre estados** (un menú o un diálogo abierto, un error, una pantalla que
      pide sesión) mide también esos estados, no sólo las pantallas cerradas, y el §2 pone el resultado. Una pantalla
      que pide sesión se mide con un usuario registrado contra el otro repositorio, levantado como diga

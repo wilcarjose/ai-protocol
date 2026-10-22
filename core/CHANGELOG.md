@@ -19,6 +19,10 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 - `plan-phase/SKILL.md §Antes de dar el plan por listo` (primera viñeta): un criterio con «hoy N» se ejecuta en la rama
   base y se copia su salida real, y un ancla que puede aparecer en el texto de otras fases (un número de fase) se ancla
   a `Origen:` o a un nombre propio: «`grep … | grep -c 'fase 06/06'` imprime 1 (hoy 0)» ya daba 1 al empezar (#157).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo` (viñeta de los tests que ya tiene la función): cuando la fase
+  autoriza cambiar aserciones de tests existentes por un cambio de datos o de configuración, qué aserciones cambian se
+  mide aplicando el cambio y corriendo esos tests, no leyéndolos, y la salida va al §2. Leerlos dejó tres aserciones de
+  `permissions` fuera de lo autorizado (#155).
 
 ## [2.21.0] — 2026-10-21
 
