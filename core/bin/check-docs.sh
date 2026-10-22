@@ -30,7 +30,9 @@
 #                    huecos, y una revisión «reducida» sólo si la fase es
 #                    ligera, de operación o de validación externa; cada
 #                    evidencia que enlaza
-#                    (`.ai/epics/<NN-slug>/evidence/…`) existe. Las secciones se
+#                    (`.ai/epics/<NN-slug>/evidence/…`) existe, y una HECHA
+#                    cerrada desde el 2026-10-23 cuya «Verificación» marca
+#                    bin/verify.sh enlaza el archivo con su salida. Las secciones se
 #                    buscan por su nombre, con o sin número delante
 #                    («## 5. Criterios de éxito»).
 #   3. épicas      — cada epic-plan: estado válido y coherente con el mapa
@@ -94,6 +96,8 @@
 #    0. escribe «{{RELLENAR: x}}» en .ai/DOMAIN.md.
 #    1. en STATE.md, apunta «Fase activa» a una fase HECHA.
 #    2. cambia la cabecera de una fase HECHA a EN_CURSO sin tocar el mapa.
+#       Variante: marca `bash bin/verify.sh` en «Verificación» de una HECHA con
+#       «Fecha:» 2026-10-23 o posterior, sin enlazar un archivo de evidence/.
 #    3. en un epic-plan CERRADA, desmarca una casilla del criterio de cierre.
 #    4. escribe «fase 01/99» en .ai/BACKLOG.md.
 #    5. pon «Migraciones: autorizadas (users)» en una fase HECHA sin fila en
@@ -152,6 +156,8 @@ BACKLOG="$AI/BACKLOG.md"
 ARCHIVE="$AI/archive"
 STAGES="$AI/stages"
 TPL_PHASE="$AI/templates/phase.template.md"
+# La evidencia de bin/verify.sh se exige a las fases cerradas desde esta fecha (la de core 2.22.0).
+EVIDENCE_FROM=2026-10-23
 MANIFEST="$ROOT/docs/runbooks/release.md"
 TAB=$(printf '\t')
 
@@ -469,6 +475,17 @@ for f in "$AI"/epics/*/phase-*.md; do
             [ -n "$h" ] || continue
             grep -qxF "$h" "$f" || bad "$r: el RESULTADO no tiene «$h» (encabezado de la plantilla)"
         done < "$TPL_HEADS"
+    fi
+
+    # La salida de `bash bin/verify.sh` va entera a un archivo de evidence/ que «Verificación» enlaza, sin contar
+    # líneas (.claude/skills/phase/cierre.md §Cierre de fase, paso 3): resumirla en una línea («VERDE, 233 tests»)
+    # no la deja revisable. Las fases cerradas antes de $EVIDENCE_FROM son historia y no se exigen.
+    if [ "$fs" = HECHA ]; then
+        ver=$(printf '%s\n' "$body" | awk '/^### Verificación/ { s = 1; next } s && /^#+ / { exit } s')
+        if printf '%s\n' "$ver" | grep -q 'bin/verify\.sh' && ! printf '%s\n' "$ver" | grep -q '\.ai/epics/[^`]*/evidence/' \
+           && [ "$(printf '%s\n%s\n' "$EVIDENCE_FROM" "$(printf '%.10s' "$fecha")" | sort | head -n 1)" = "$EVIDENCE_FROM" ]; then
+            bad "$r (HECHA): «Verificación» marca bin/verify.sh y no enlaza ningún archivo de .ai/epics/$e/evidence/ con su salida entera (.claude/skills/phase/cierre.md §Cierre de fase, paso 3)"
+        fi
     fi
 done
 report fail 'las fases están bien formadas y coinciden con el mapa' 'problemas en las fases:'

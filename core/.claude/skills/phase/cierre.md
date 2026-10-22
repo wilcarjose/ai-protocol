@@ -17,8 +17,11 @@
 3. **Criterios de éxito**: cada casilla se ejecuta tal como está escrita y se marca con su salida en «Verificación»
    (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`). Una salida de más de **40 líneas** va entera a
    `.ai/epics/<NN-slug>/evidence/<FF>-<nombre>.txt`, y «Verificación» enlaza esa ruta entre comillas invertidas,
-   con el código de salida y las líneas que deciden. `bin/check-docs.sh` comprueba que cada evidencia enlazada
-   existe. Una casilla `[humano]` no la marca la IA: la evidencia la aporta la persona (§Evidencia humana).
+   con el código de salida y las líneas que deciden. **La de `bash bin/verify.sh` va siempre a su archivo**
+   (`<FF>-verify.txt`), sin contar líneas: «`✅ VERDE`, con `tests: 233`» resume en una línea lo que hay que revisar.
+   `bin/check-docs.sh` comprueba que cada evidencia enlazada existe y que una fase `HECHA` cuya «Verificación» marca
+   `bin/verify.sh` enlaza una (las cerradas desde el 2026-10-23). Una casilla `[humano]` no la marca la IA: la evidencia la aporta la persona
+   (§Evidencia humana).
 4. Decisiones de negocio nuevas a `.ai/DOMAIN.md §Decisiones tomadas`, con fecha y fase.
 5. Hallazgos fuera de alcance a `.ai/BACKLOG.md`, sin arreglarlos (`CLAUDE.md §Alcance`).
 6. **Fricciones del protocolo**: lo anotado en «Qué mejorarías del protocolo» pasa a filas de `.ai/PROTOCOL.md`

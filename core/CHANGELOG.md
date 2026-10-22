@@ -44,16 +44,25 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   propone el mismo cambio. En `base-api` 04/03 y 04/02 las casillas E4 y E5 siguieron igual hasta la 04/07 (#146).
 - `phase/cierre.md` (paso 7 y §Archivo de la memoria): al dejar una fase `HECHA`, toda fila del BACKLOG `planificado —
   NN/FF` que la cita se cierra y se archiva en el mismo commit (#152).
+- `phase/cierre.md` (paso 3): la salida de `bash bin/verify.sh` va siempre a `evidence/<FF>-verify.txt`, sin contar
+  líneas. La fase 04/03 de `base-api` la resumió en una línea y el guardián no lo veía; el tope de 40 líneas sigue
+  valiendo para el resto de criterios (#147).
 
 ### Añadido
 
 - `bin/check-docs.sh` (chequeo «memoria»): falla si una fila de `.ai/BACKLOG.md` sigue `planificado — NN/FF` y esa fase
   está `HECHA`. `tests/lib.sh` lo prueba con los casos 13r (falla) y 13q (una fase que no está `HECHA`, pasa) (#152).
+- `bin/check-docs.sh` (chequeo «fases»): una fase `HECHA` con `**Fecha:**` del 2026-10-23 o posterior cuya
+  «Verificación» marca `bin/verify.sh` tiene que enlazar un archivo de `.ai/epics/<NN-slug>/evidence/`. Las cerradas
+  antes no se exigen: en `base-web`, 19 de 73 fases `HECHA` no enlazan evidencia y pasarían a rojo. `tests/lib.sh` lo
+  prueba con los casos 2ev (falla), 2ek (con su archivo) y 2eh (una fase anterior al corte) (#147).
 
 ### Al actualizar un proyecto
 
 - Un `.ai/BACKLOG.md` con una fila `planificado — NN/FF` de una fase ya `HECHA` hace fallar `bin/check-docs.sh`: se
   cierra (`cerrado — NN/FF`) y se pasa a `.ai/archive/BACKLOG.md`, como cualquier fila cerrada.
+- Una fase que se cierre `HECHA` desde el 2026-10-23 guarda la salida de `bin/verify.sh` en `evidence/<FF>-verify.txt`
+  y la enlaza desde «Verificación»; si no, `bin/check-docs.sh` falla. Las fases ya cerradas no cambian.
 
 ## [2.21.0] — 2026-10-21
 

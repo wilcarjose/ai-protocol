@@ -225,6 +225,14 @@ estropea() {
         # Una evidencia enlazada desde el RESULTADO: sin el archivo (2e) y con él (2f).
         2e|2f) awk_edit .ai/epics/01-demo/phase-02.md '{ print } /^### Verificación$/ { print ""; print "Salida en `.ai/epics/01-demo/evidence/02-verify.txt`." }'
             if [ "$1" = 2f ]; then mkdir -p .ai/epics/01-demo/evidence && echo ok > .ai/epics/01-demo/evidence/02-verify.txt; fi ;;
+        # La salida de bin/verify.sh sin archivo de evidence/ (2ev), con él (2ek) y en una fase cerrada antes del corte (2eh).
+        2ev|2ek|2eh) edit .ai/epics/01-demo/phase-02.md 's/^\*\*Fecha:\*\* .*/**Fecha:** 2099-01-01/'
+            [ "$1" = 2eh ] && edit .ai/epics/01-demo/phase-02.md 's/^\*\*Fecha:\*\* .*/**Fecha:** 2026-10-01/'
+            awk_edit .ai/epics/01-demo/phase-02.md '{ print } /^### Verificación$/ { print ""; print "- [x] `bash bin/verify.sh`: VERDE." }'
+            if [ "$1" = 2ek ]; then
+                awk_edit .ai/epics/01-demo/phase-02.md '{ print } /^- \[x\] `bash bin\/verify.sh`/ { print "  Salida en `.ai/epics/01-demo/evidence/02-verify.txt`." }'
+                mkdir -p .ai/epics/01-demo/evidence && echo ok > .ai/epics/01-demo/evidence/02-verify.txt
+            fi ;;
         # Un epic-plan que cita una decisión: que no existe (3n) o que está archivada (3a).
         3n) printf '\nVer D9.\n' >> .ai/epics/01-demo/epic-plan.md ;;
         3a) printf '| D1 | Prueba. | otro | — | fase 01/01 | respondida | A — %s |\n' "$DATE" >> .ai/archive/DOMAIN.md
@@ -351,6 +359,9 @@ guardian_cases() {
     provoke 2n 'fases: una casilla sin marcar, con secciones sin número' 'casilla(s) de «Criterios de éxito» sin marcar'
     provoke 2e 'fases: enlaza una evidencia que no existe'            'enlaza la evidencia .ai/epics/01-demo/evidence/02-verify.txt'
     accept  2f 'fases: enlaza una evidencia que existe'
+    provoke 2ev 'fases: bin/verify.sh marcado sin archivo de evidence/'  '«Verificación» marca bin/verify.sh y no enlaza ningún archivo'
+    accept  2ek 'fases: bin/verify.sh marcado con su archivo de evidence/'
+    accept  2eh 'fases: bin/verify.sh sin evidence/ en una fase anterior al corte'
     provoke 3  'épicas: una CERRADA con su cierre sin marcar'        'casilla(s) del «Criterio de cierre» sin marcar'
     provoke 3n 'épicas: cita una decisión que no existe'             'cita D9, que no existe'
     accept  3a 'épicas: cita una decisión archivada en .ai/archive/DOMAIN.md'
