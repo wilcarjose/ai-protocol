@@ -26,6 +26,11 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 - `plan-phase/SKILL.md §Antes de dar el plan por listo` (misma viñeta): los tests que afirman el contenido completo de
   una lista, una tabla o un orden que la fase amplía se buscan al planificar y el §4 los nombra como cambio autorizado,
   con su aserción nueva, en vez de «sólo casos nuevos» (#151).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo` (viñeta nueva, tras la de las filas `diferido`): una fase que
+  cambia una invariante lista las Actions, los Requests y los tests que ya la escriben o la suponen y decide cuáles toca,
+  y cada fila abierta del BACKLOG cuyo `Destino` es su épica, o cuyo Hallazgo nombra la fase, sale en un entregable o
+  en «No tocar» con su motivo. La propuesta decía «con la fase como destino»; el `Destino` del BACKLOG es una épica
+  (#158).
 
 ## [2.21.0] — 2026-10-21
 

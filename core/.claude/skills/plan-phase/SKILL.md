@@ -221,6 +221,13 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
    - **Las filas `diferido` de `.ai/BACKLOG.md`, de todas las áreas, contra lo que la fase construye.** La que su
      fase cumple (ya hay un consumidor) deja de estar diferida: entra en la fase o se nombra en lo que ésta deja
      fuera a propósito.
+   - **Una fase que cambia una invariante** (quién puede ser `owner`, cuántos hay) lista las Actions, los Requests y
+     los tests que ya la escriben o la suponen (`grep` de su nombre en el código) y decide cuáles toca: el «No tocar»
+     de una clase de la que depende el objetivo (`ChangeMemberRole`, que no debía escribir sobre un `owner` nuevo) sólo
+     salió al leer el código en el Paso A, y costó una parada y ampliar el alcance. Y **cada fila abierta de
+     `.ai/BACKLOG.md` cuyo `Destino` es la épica de la fase, o cuyo Hallazgo nombra la fase** («para la 07»), sale en
+     un entregable o en «No tocar» con su motivo: una que la fase anterior dejó para ésta no estaba en ningún
+     entregable.
    - **Un criterio con un presupuesto o un tope** (de rendimiento, de tamaño) se mide también en la rama base. Si ya
      lo roza, el §2 anota la medida y el margen, y la duda es del plan, no de la ejecución.
    - **Un criterio que busca dentro de `.ai/` excluye `.ai/PROTOCOL.md`, `.ai/archive/` y `.ai/epics/`**: narran lo
