@@ -57,13 +57,16 @@
   Ese workflow corre cada lunes sobre `main` y a mano, no en cada PR: el check `verify` del PR lo firma
   `bin/signoff.sh`. Una fase que toca el rendimiento lo mide en la sesión, tras `npx next build`, con
   `npx --yes @lhci/cli@0.15.1 autorun --config=.ai/project/lighthouse.json`.
-- **Un workflow propio del proyecto que corre en cada PR** (un `e2e.yml`) salta lo caro cuando el PR sólo toca
-  documentos (`.ai/**/*.md`, `.ai/epics/`, `.ai/handoffs/`, `.ai/archive/`, `docs/`, `.claude/` y los `.md` de la
-  raíz): el primer paso de su job compara el PR con su base y los pasos caros llevan `if:` con su salida. Un job
-  aparte para el diff factura un minuto entero por un `git diff` de segundos. La lista sólo lleva rutas que ningún
-  job lee: lo que lee la app o un gate (`.ai/project/lighthouse.json`, `package.json`, otro workflow) es código, y
-  una regla de más hace pasar sin comprobar. Lo que descarga en cada run (los navegadores de Playwright, las
-  dependencias de un hermano) va con caché.
+- **El e2e en la CI de un workflow propio del proyecto (un `e2e.yml`) no corre en cada PR.** La fase ya corrió
+  `npx playwright test` en su sesión (§5 y el criterio de cierre de su épica), y repetirlo en cada push de cada PR de
+  fase costaba 5-12 min: unos 50 min una épica de seis fases. Corre cada lunes sobre `main` (`schedule`), a mano
+  (`workflow_dispatch`) y en un PR sólo si lleva la etiqueta `e2e` (`pull_request` con `types: [opened, synchronize,
+  reopened, labeled]` y, en el job, `if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'e2e')`);
+  sin la etiqueta el job se salta y no gasta minutos. La etiqueta la pone el Tech Lead cuando el PR toca lo que el e2e
+  cubre y la sesión no pudo probarlo (la autenticación, el enrutado, el contrato con la API, `playwright.config.ts`).
+  Un e2e en rojo el lunes es un arreglo para el BACKLOG, no un bloqueo. Sin filtro de documentos, ni job `changes` ni
+  paso de `git diff`: el PR sin etiqueta no entra, y el resto corre siempre. Lo que descarga en cada run (los
+  navegadores de Playwright, las dependencias de un hermano) va con caché, y el job con `timeout-minutes`.
 - **No se modifica un test existente para que pase un cambio**: si falla, el cambio está mal o es una decisión del
   Tech Lead (`.ai/WORKFLOW.md §Un test existente tendría que cambiar`). Nunca `test.skip()` condicional; para
   retirar cobertura, `test.fixme()` con el motivo, y se nombra en el reporte.
