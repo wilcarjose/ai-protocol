@@ -39,6 +39,9 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 - `plan-phase/SKILL.md §Antes de dar el plan por listo` (viñeta del archivo generado): los archivos que dejan de compilar
   al regenerar un tipo del contrato (fixtures tipados) van en la misma fila que lo regenera. Regenerar `schema.d.ts`
   dio `TS2741` en cinco fixtures que el plan arreglaba en otra fila (#149).
+- `.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir tal como está escrito`: cuando el Tech Lead autoriza
+  cambiar el comando de un criterio, la misma pregunta busca ese comando en el «Criterio de cierre» del epic-plan y
+  propone el mismo cambio. En `base-api` 04/03 y 04/02 las casillas E4 y E5 siguieron igual hasta la 04/07 (#146).
 
 ## [2.21.0] — 2026-10-21
 
