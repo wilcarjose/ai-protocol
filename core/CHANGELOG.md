@@ -3,6 +3,14 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Corregido
+
+- `bin/protocol-feedback.sh`: un `|` suelto en el texto de una fila (dentro de un bloque de código: `grep … | grep -c`)
+  ya no parte la fila en columnas y corta el issue en ese punto; se vuelve a unir. Los issues #152 y #157 salieron sin
+  propuesta por esto. `tests/run.sh` lo prueba con una fila que lleva el `|` antes de su propuesta (#152, #157).
+
 ## [2.21.0] — 2026-10-21
 
 ### Añadido

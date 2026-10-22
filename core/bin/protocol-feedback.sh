@@ -63,8 +63,10 @@ else
         a && /^\| *[0-9]+ *\|/ {
             gsub(/\\\|/, "\001")
             for (i = 2; i < NF; i++) { gsub(/^[ \t]+|[ \t]+$/, "", $i); gsub("\001", "|", $i) }
+            # Un «|» suelto en el texto (dentro de un bloque de código) lo parte en varias columnas: se vuelve a unir.
+            que = $5; for (i = 6; i <= NF - 3; i++) que = que " | " $i
             if (($(NF - 2) == "núcleo" || $(NF - 2) == "stack") && $(NF - 1) == "propuesta")
-                print $2 "\t" $3 "\t" $4 "\t" $5 "\t" $(NF - 2)
+                print $2 "\t" $3 "\t" $4 "\t" que "\t" $(NF - 2)
         }' "$P" > "$TMPD/rows"
 fi
 
