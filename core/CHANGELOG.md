@@ -42,6 +42,18 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 - `.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir tal como está escrito`: cuando el Tech Lead autoriza
   cambiar el comando de un criterio, la misma pregunta busca ese comando en el «Criterio de cierre» del epic-plan y
   propone el mismo cambio. En `base-api` 04/03 y 04/02 las casillas E4 y E5 siguieron igual hasta la 04/07 (#146).
+- `phase/cierre.md` (paso 7 y §Archivo de la memoria): al dejar una fase `HECHA`, toda fila del BACKLOG `planificado —
+  NN/FF` que la cita se cierra y se archiva en el mismo commit (#152).
+
+### Añadido
+
+- `bin/check-docs.sh` (chequeo «memoria»): falla si una fila de `.ai/BACKLOG.md` sigue `planificado — NN/FF` y esa fase
+  está `HECHA`. `tests/lib.sh` lo prueba con los casos 13r (falla) y 13q (una fase que no está `HECHA`, pasa) (#152).
+
+### Al actualizar un proyecto
+
+- Un `.ai/BACKLOG.md` con una fila `planificado — NN/FF` de una fase ya `HECHA` hace fallar `bin/check-docs.sh`: se
+  cierra (`cerrado — NN/FF`) y se pasa a `.ai/archive/BACKLOG.md`, como cualquier fila cerrada.
 
 ## [2.21.0] — 2026-10-21
 

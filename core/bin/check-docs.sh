@@ -64,7 +64,8 @@
 #                    sección que existe (un número no sobrevive a renumerar).
 #  13. memoria     — la memoria activa sólo guarda lo vigente
 #                    (.claude/skills/phase/cierre.md §Archivo de la memoria):
-#                    ni filas cerradas o descartadas en BACKLOG.md, ni
+#                    ni filas cerradas o descartadas en BACKLOG.md, ni filas
+#                    «planificado — NN/FF» de una fase que ya está HECHA, ni
 #                    decisiones reemplazadas o respondidas en DOMAIN.md, ni
 #                    mejoras aplicadas o descartadas en PROTOCOL.md, ni más de
 #                    10 líneas en «Últimos movimientos» de STATE.md; ningún
@@ -107,7 +108,8 @@
 #   12. cita `.ai/RULES.md §No existe` en CLAUDE.md, o cita una que existe
 #       por su número: `.ai/WORKFLOW.md §3`.
 #   13. marca como «cerrado — 01/01» una fila de .ai/BACKLOG.md sin pasarla
-#       a .ai/archive/BACKLOG.md, o pon «todos» en el «Alcance» de una fila de
+#       a .ai/archive/BACKLOG.md, deja una «planificado — 01/02» de una fase
+#       HECHA, o pon «todos» en el «Alcance» de una fila de
 #       .ai/PROTOCOL.md.
 #   14. pon «> **Tarea externa:** T9-99» en la cabecera de una fase.
 #   15. escribe «.env.example | 2 +-» en «Archivos tocados realmente» de una
@@ -873,6 +875,14 @@ ids() { [ -f "$1" ] || return 0; awk -F'|' -v re="^ *$2 *$" '$1 == "" && $2 ~ re
 awk -F'|' '/^\| *[0-9]+ *\|/ { id = $2; gsub(/[ \t]/, "", id); st = $(NF - 1); sub(/^[ \t]+/, "", st)
     if (st ~ /^(cerrado|descartado)/) print id }' "$BACKLOG" | while read -r id; do
     bad "BACKLOG.md #$id está cerrada o descartada: va a .ai/archive/BACKLOG.md"
+done
+# Una fila «planificado — NN/FF» se cierra con la fase que la cumple: si esa fase ya está HECHA, la fila sobra.
+awk -F'|' '/^\| *[0-9]+ *\|/ { id = $2; gsub(/[ \t]/, "", id); st = $(NF - 1)
+    if (st ~ /^ *planificado/) { sub(/^[^0-9]*/, "", st); sub(/[^0-9a-z\/].*/, "", st); print id, st } }' "$BACKLOG" | while read -r id x; do
+    for f in "$AI"/epics/"${x%%/*}"-*/phase-"${x#*/}".md; do
+        [ -f "$f" ] && [ "$(phase_state "$f")" = HECHA ] \
+            && bad "BACKLOG.md #$id sigue «planificado — $x», y esa fase está HECHA: se cierra y va a .ai/archive/BACKLOG.md (.claude/skills/phase/cierre.md §Cierre de fase, paso 7)"
+    done
 done
 awk -F'|' '/^\| *D[0-9]+ *\|/ { id = $2; gsub(/[ \t]/, "", id); st = $(NF - 2); gsub(/[ \t]/, "", st)
     if (st == "respondida") print id }' "$DOMAIN" | while read -r id; do
