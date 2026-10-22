@@ -154,6 +154,9 @@ supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.
      en `tests/Support/` no se cumplían a la vez; se vio al ejecutar el primero en el cierre y hubo que parar. Un
      `grep` que cuenta definiciones no ancla el patrón al principio de la línea (`^function`) si el código nuevo puede
      ir precedido de `export`, `async` o `default`: un ayudante compartido se exporta, y el patrón anclado imprimía 0.
+     Un criterio que cuenta los tests de un `--filter=<prefijo>` se ejecuta también con los archivos nuevos de la fase:
+     si ésta crea un test cuyo nombre empieza igual (`UpdateTenantRequestTest` para `--filter=UpdateTenant`), el número
+     sube (44 pasó a 48); o el filtro se nombra de modo que no lo recoja.
    - **Un criterio que afirma algo del contenido de la salida de una orden** (que incluye ciertos casos, que imprime
      cierta línea) lleva la opción que la imprime, y se ejecuta una vez para ver que la salida lo muestra. El
      reporter por defecto de Vitest sólo imprime el total («Tests  29 passed (29)») y no nombra ningún caso:

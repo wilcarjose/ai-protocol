@@ -11,6 +11,12 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   ya no parte la fila en columnas y corta el issue en ese punto; se vuelve a unir. Los issues #152 y #157 salieron sin
   propuesta por esto. `tests/run.sh` lo prueba con una fila que lleva el `|` antes de su propuesta (#152, #157).
 
+### Cambiado
+
+- `plan-phase/SKILL.md §Antes de dar el plan por listo` (primera viñeta): un criterio que cuenta los tests de un
+  `--filter=<prefijo>` se ejecuta también con los archivos nuevos de la fase, o el filtro se nombra de modo que no los
+  recoja: `--filter=UpdateTenant` pasó de 44 a 48 tests al crear la fase `UpdateTenantRequestTest` (#145).
+
 ## [2.21.0] — 2026-10-21
 
 ### Añadido
