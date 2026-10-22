@@ -2,6 +2,17 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## [4.1.0] — 2026-10-22
+
+Compatible con el núcleo `>=2.21.0 <3.0.0`: no cambia.
+
+### Cambiado
+
+- `.ai/rules/tests.md §Tests`: el `e2e.yml` de un proyecto ya no corre en cada PR. Corre cada lunes sobre `main`, a mano
+  y en el PR con la etiqueta `e2e`; el e2e de la fase ya se corrió en la sesión. Sustituye la regla del filtro de
+  documentos con un paso de diff: sin etiqueta no hay run que filtrar. En base-web, el e2e de cada PR de fase tardaba
+  5-12 min (≈50 min la épica 14).
+
 ## [4.0.1] — 2026-10-21
 
 Compatible con el núcleo `>=2.21.0 <3.0.0`: el comentario de la plantilla remite a §Fricciones del protocolo.
