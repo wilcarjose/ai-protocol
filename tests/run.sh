@@ -1059,7 +1059,7 @@ test_doctor() {
 test_staging() {
     printf '◆ docs/vps/ (staging)\n'
     shell=$(command -v sh)
-    for s in bootstrap staging-newapp staging-deploy staging-rmapp dev-setup; do
+    for s in bootstrap staging-newapp staging-deploy staging-rmapp dev-setup admin-setup; do
         if "$shell" -n "$ROOT/docs/vps/$s.sh" 2> /dev/null; then ok "$s.sh: sintaxis"; else fail "$s.sh: no parsea"; fi
     done
     # shellcheck disable=SC2016
@@ -1089,6 +1089,12 @@ test_staging() {
     if [ "$code" -eq 2 ]; then ok 'dev-setup rechaza una carpeta que no existe'; else fail "dev-setup con una carpeta que no existe sale con $code, no con 2"; fi
     code=0; "$shell" "$ROOT/docs/vps/dev-setup.sh" --db 'Mala-Base' "$WORK" > /dev/null 2>&1 || code=$?
     if [ "$code" -eq 2 ]; then ok 'dev-setup rechaza un nombre de base no válido'; else fail "dev-setup con un nombre de base malo sale con $code, no con 2"; fi
+    code=0; "$shell" "$ROOT/docs/vps/admin-setup.sh" > /dev/null 2>&1 || code=$?
+    if [ "$code" -eq 2 ]; then ok 'admin-setup sin usuario se rechaza'; else fail "admin-setup sin usuario sale con $code, no con 2"; fi
+    code=0; "$shell" "$ROOT/docs/vps/admin-setup.sh" root > /dev/null 2>&1 || code=$?
+    if [ "$code" -eq 2 ]; then ok 'admin-setup no crea un administrador llamado root, agentes ni staging'; else fail "admin-setup root sale con $code, no con 2"; fi
+    code=0; "$shell" "$ROOT/docs/vps/admin-setup.sh" 'Mal Nombre' > /dev/null 2>&1 || code=$?
+    if [ "$code" -eq 2 ]; then ok 'admin-setup rechaza un nombre de usuario no válido'; else fail "admin-setup con un nombre malo sale con $code, no con 2"; fi
     code=0; "$shell" "$ROOT/docs/vps/bootstrap.sh" > /dev/null 2>&1 || code=$?
     if [ "$code" -eq 2 ]; then ok 'bootstrap sin --domain se rechaza'; else fail "bootstrap sin --domain sale con $code, no con 2"; fi
 }

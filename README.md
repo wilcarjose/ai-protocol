@@ -61,7 +61,7 @@ workspace/                La plantilla de esa carpeta: CLAUDE.md, ROADMAP.md, re
                           paquete: no lleva versión ni lock.
 tests/                    Las pruebas del kit: structure.sh, run.sh, los e2e de cada stack y sus fixtures.
 docs/                     Documentación del propio kit: la guía práctica, los modos de ejecución, los planes y, en
-                          vps/, lo del modo VPS: bootstrap.sh, dev-setup, el doctor, la unidad de systemd y
+                          vps/, lo del modo VPS: bootstrap.sh, dev-setup, admin-setup, el doctor, la unidad de systemd y
                           el staging (staging-newapp, staging-deploy, staging-rmapp y sus plantillas);
                           vps-staging.md, las decisiones, la arquitectura y el registro del VPS.
 .claude/skills/           Las skills del repo del kit, que no se instalan: /kit-feedback aplica los issues de mejora.
