@@ -192,7 +192,7 @@ fi
 
 # ── Los scripts del kit ─────────────────────────────────────────────────────
 step 'staging-newapp, staging-deploy y staging-rmapp'
-install -d /usr/local/lib/staging/templates /etc/staging /etc/staging/apps
+install -d /usr/local/lib/staging/templates /etc/staging /etc/staging/apps /etc/remote-control
 for t in "$here"/templates/*; do install -m 644 "$t" /usr/local/lib/staging/templates/; done
 for s in newapp deploy rmapp; do install -m 755 "$here/staging-$s.sh" "/usr/local/bin/staging-$s"; done
 printf 'STAGING_DOMAIN=%s\nPHP_VERSION=%s\n' "$domain" "$PHP_VERSION" > /etc/staging/staging.conf
