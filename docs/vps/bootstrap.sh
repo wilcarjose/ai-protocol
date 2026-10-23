@@ -11,7 +11,7 @@
 #   - Un certificado comodín de Let's Encrypt para *.<dominio>, con DNS de DigitalOcean, y un nginx que no responde a
 #     lo que no es una app.
 #   - ufw (SSH, 80 y 443), fail2ban y 4 GB de swap.
-#   - La unidad de systemd de Remote Control, `staging-newapp`, `staging-deploy` y `staging-rmapp`.
+#   - La unidad de systemd de Remote Control, `staging-newapp`, `staging-deploy`, `staging-rmapp` y `dev-setup`.
 #   No hace el login de Claude ni el de GitHub: son interactivos y lo dice al terminar.
 #
 # ◆ USO
@@ -57,7 +57,7 @@ case "$domain" in
     *[!a-z0-9.-]* | .* | *. | *..* ) die "dominio no válido: $domain" 2 ;;
 esac
 here=$(cd "$(dirname "$0")" && pwd)
-for f in staging-newapp.sh staging-deploy.sh staging-rmapp.sh remote-control@.service templates/nginx-default.conf; do
+for f in staging-newapp.sh staging-deploy.sh staging-rmapp.sh dev-setup.sh remote-control@.service templates/nginx-default.conf; do
     [ -r "$here/$f" ] || die "falta $here/$f: lanza el script desde una copia completa del kit"
 done
 
@@ -191,10 +191,11 @@ if [ "$container" -eq 0 ]; then
 fi
 
 # ── Los scripts del kit ─────────────────────────────────────────────────────
-step 'staging-newapp, staging-deploy y staging-rmapp'
+step 'staging-newapp, staging-deploy, staging-rmapp y dev-setup'
 install -d /usr/local/lib/staging/templates /etc/staging /etc/staging/apps /etc/remote-control
 for t in "$here"/templates/*; do install -m 644 "$t" /usr/local/lib/staging/templates/; done
 for s in newapp deploy rmapp; do install -m 755 "$here/staging-$s.sh" "/usr/local/bin/staging-$s"; done
+install -m 755 "$here/dev-setup.sh" /usr/local/bin/dev-setup
 printf 'STAGING_DOMAIN=%s\nPHP_VERSION=%s\n' "$domain" "$PHP_VERSION" > /etc/staging/staging.conf
 install -m 644 "$here/remote-control@.service" /etc/systemd/system/remote-control@.service
 systemctl daemon-reload
@@ -205,6 +206,7 @@ cat <<TXT
   1. DNS (DigitalOcean): un registro A  *.$domain  hacia la IP de este VPS.
   2. Como agentes (sudo -iu agentes): claude auth login (cuenta de claude.ai), gh auth login, la identidad de git
      (git config --global user.name/user.email) y el clon del proyecto. Después, sh <kit>/docs/vps/doctor.sh.
-  3. Cada proyecto, para el desarrollo con Remote Control: docs/modos.md §Arranque.
+  3. Cada repo de desarrollo (clonado en el home de agentes): sudo dev-setup <carpeta>, y su Remote Control:
+     docs/modos.md §Un repo de desarrollo en el VPS y §Arranque.
   4. Cada app de staging: sudo staging-newapp <app> --api <org/repo> --web <org/repo>
 TXT
