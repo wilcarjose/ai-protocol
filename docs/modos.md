@@ -55,13 +55,17 @@ staging de este mismo VPS (§Staging en el mismo VPS). Se lanza desde una copia 
 está no se toca, y volver a lanzarlo actualiza los scripts de staging.
 
 ```bash
-git clone <este repo> ~/ai-protocol
-sudo DO_TOKEN=<token de DigitalOcean> sh ~/ai-protocol/docs/vps/bootstrap.sh --domain stg.ejemplo.com --email yo@ejemplo.com
+# el token, en un archivo y sin que quede en el historial ni en la lista de procesos
+umask 077; read -rs -p 'Token DO: ' T; printf '%s' "$T" > ~/do-token; unset T; echo
+sudo sh ~/ai-protocol/docs/vps/bootstrap.sh --domain stg.ejemplo.com --email yo@ejemplo.com --do-token-file ~/do-token
+shred -u ~/do-token        # certbot guarda su propia copia, para renovar
 ```
 
-Antes, un registro DNS `A` de `*.stg.ejemplo.com` hacia la IP del VPS. El token es de DigitalOcean con permiso de
-escritura en el DNS: sólo lo usa Let's Encrypt para validar el certificado comodín. Sin staging o sin dominio, sigue
-los pasos de abajo a mano. Quedan los pasos 4 y 5, que piden tu cuenta.
+Antes, un registro DNS `A` de `*.stg.ejemplo.com` hacia la IP del VPS. El token es de DigitalOcean, con alcances
+personalizados (*Custom scopes*) y el permiso **`domain`** (`create`, `read` y `delete`; ahí no hay ninguno llamado
+«DNS»): sólo lo usa Let's Encrypt para validar el certificado comodín. `DO_TOKEN=<token>` delante del `sh` también
+vale, pero el token queda en el historial. Sin staging o sin dominio, sigue los pasos de abajo a mano. Quedan los
+pasos 4 y 5, que piden tu cuenta.
 
 Lo que hace el script, por si prefieres hacerlo a mano:
 
@@ -104,6 +108,31 @@ Lo que hace el script, por si prefieres hacerlo a mano:
    `--env <ruta>` si hay staging. Repite hasta que no falte nada. Con `DB_USERNAME=agentes DB_PASSWORD=agentes`
    delante si lo lanzas a mano: el rol de la base de los tests es `agentes`, no `postgres`, y esas variables sólo
    las inyecta la unidad de systemd.
+
+### Un administrador que no es root
+
+Un VPS recién creado se entra como root, y SSH acepta contraseñas: en el log de un VPS de pocos días ya aparecen
+intentos contra `root` y `ubuntu`. [`docs/vps/admin-setup.sh`](vps/admin-setup.sh) lo cierra en dos fases, para que no
+pueda dejarte fuera. Un administrador sin contraseña y con `sudo` sin contraseña (`NOPASSWD`) no es menos seguro que
+root con clave: la barrera sigue siendo la clave SSH. La diferencia es que root deja de poder entrar, y que la
+contraseña ya no vale para nada.
+
+```bash
+# 1. como root: crea el usuario con las claves de root que contengan ese texto (su comentario)
+sudo sh docs/vps/admin-setup.sh wilcar --key tu@correo.com
+# 2. desde OTRA terminal: tiene que entrar y poder usar sudo
+ssh wilcar@<vps> sudo -n true && echo funciona
+# 3. sólo entonces: SSH deja de aceptar a root y las contraseñas
+ssh wilcar@<vps> sudo sh /root/vps/admin-setup.sh --harden wilcar
+```
+
+Sin `--key`, el usuario recibe todas las claves de root, también las que no deberían tener `sudo` (una de CI de otro
+proyecto, por ejemplo). La fase 2 se niega si el usuario no existe, no está en `sudo` o no tiene claves. Los usuarios
+`agentes` y `staging` no cambian: `agentes` nunca entra por SSH y `staging` lo hace sólo con la clave de la CI.
+
+**Cuidado al probar que root ya no entra:** con varias claves en el agente de SSH, un solo `ssh root@<vps>` las ofrece
+todas, cada una cuenta como un fallo, y a los 5 fallos **fail2ban banea tu IP durante 10 minutos** (todo SSH se
+queda sin respuesta). Pruébalo con una sola clave: `ssh -o IdentitiesOnly=yes -i ~/.ssh/<clave> root@<vps> true`.
 
 ### Un repo de desarrollo en el VPS
 

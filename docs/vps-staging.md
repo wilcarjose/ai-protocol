@@ -60,7 +60,7 @@ Un solo servidor barato que sirva a la vez de dos cosas, sin producción de por 
           PostgreSQL 17 + PostGIS · Redis      (sólo en 127.0.0.1; una base y un rol por app)
 ```
 
-**Usuarios** (ninguno tiene `sudo`; el administrador entra como root por SSH con clave):
+**Usuarios** (`agentes` y `staging` no tienen `sudo`; el administrador entra por SSH con clave, nunca como root):
 
 | Usuario | Para qué | Qué ve |
 |---|---|---|
@@ -90,6 +90,7 @@ Todas en `docs/vps/`; el procedimiento de cada una, en [`modos.md`](modos.md).
 | `staging-newapp.sh` | Alta de una app: base de datos, claves de despliegue, clones, `.env`, pool de FPM, nginx, unidades, primer despliegue y clave de CI |
 | `staging-deploy.sh` | Despliega una app; lo lanza la CI (clave restringida) o la persona |
 | `staging-rmapp.sh` | Quita una app, con su base de datos (con `--yes`) |
+| `admin-setup.sh` | Un administrador que no es root, y SSH cerrado a root y a las contraseñas, en dos fases para no dejar fuera a nadie |
 | `doctor.sh` | Dice qué falta en el VPS para ejecutar fases |
 | `templates/` | nginx, pool de PHP-FPM, unidades de systemd y el workflow `deploy-staging.yml` |
 
@@ -99,7 +100,8 @@ Todas en `docs/vps/`; el procedimiento de cada una, en [`modos.md`](modos.md).
 
 | | |
 |---|---|
-| VPS | Contabo Cloud VPS 4, Ubuntu 24.04.5, IP `157.173.103.129`, acceso `ssh root@157.173.103.129` con clave |
+| VPS | Contabo Cloud VPS 4, Ubuntu 24.04.5, IP `157.173.103.129` |
+| Acceso | `ssh wilcar@157.173.103.129`, sólo con la clave `wilcarjose@gmail.com`; `sudo` sin contraseña. **Root y las contraseñas están cerrados** (`/etc/ssh/sshd_config.d/00-hardening.conf`) |
 | Dominio | `stg.sysantech.net`, DNS en DigitalOcean; certificado comodín hasta 2027-01-21 |
 | Identidad de los commits del VPS | `Wilcar José Angulo (VPS) <9940614+wilcarjose@users.noreply.github.com>` |
 | Clones de desarrollo (`/home/agentes`) | `ai-protocol`, `base`, `base/base-api`, `base/base-web` |
@@ -128,7 +130,13 @@ Todas en `docs/vps/`; el procedimiento de cada una, en [`modos.md`](modos.md).
 8. **Despliegue automático:** secret `STAGING_SSH_KEY` y variables `STAGING_HOST` y `STAGING_HOST_KEY` en los dos
    repos; PR con `deploy-staging.yml` en `base-api` (#57) y `base-web` (#124), con `verify` firmado desde el VPS. El
    primer despliegue automático se prueba al fusionarlos.
-9. **`dev-setup`:** automatiza lo que costó dos rojos en la firma (ver §6).
+9. **`dev-setup`** (PR #165): automatiza lo que costó dos rojos en la firma (ver §6). Los dos PR de despliegue se
+   fusionaron y el primer despliegue automático salió bien en los dos repos.
+10. **Administrador que no es root** (`admin-setup.sh`): `wilcar` con `sudo`, creado en dos fases. Root tenía 5 claves
+    y se conservó sólo `wilcarjose@gmail.com`: entre ellas estaba la clave de CI de Kiniela, que habría heredado `sudo`.
+    Comprobado con conexiones nuevas antes y después de cerrar SSH: `wilcar` entra, `root` recibe
+    `Permission denied (publickey)`, SSH ya no ofrece contraseñas y la clave de CI del staging sigue entrando como
+    `staging` y rechaza cualquier orden que no sea `staging-deploy`.
 
 ## 6. Trampas encontradas
 
@@ -144,15 +152,15 @@ Todas en `docs/vps/`; el procedimiento de cada una, en [`modos.md`](modos.md).
 | `doctor.sh` fallaba a mano con «no me conecto» | El rol de la base de tests es `agentes`, no `postgres`; sólo la unidad de systemd lo inyecta | `DB_USERNAME=agentes DB_PASSWORD=agentes` delante |
 | El gate «contrato» fallaba en el `verify` del VPS | Sin `.env`, Laravel usa SQLite y no existe: `scramble:export` lee el esquema con la conexión de `.env` | `dev-setup`: base de desarrollo, `.env`, migraciones y `.worktreeinclude` |
 | El `build` de la web fallaba en la firma | `npm` se saltó el binario opcional de SWC (descarga fallida) sin avisar | `rm -rf node_modules && npm ci` |
+| Todo SSH dejó de responder justo después de cerrar root | Probar `ssh root@…` con varias claves en el agente: cada clave rechazada cuenta como un fallo y a los pocos **fail2ban baneó mi IP 10 minutos** (confirmado en `/var/log/fail2ban.log`: Ban a las 00:55:01, Unban a las 01:05:01) | Probar con una sola clave: `ssh -o IdentitiesOnly=yes -i ~/.ssh/<clave> root@<vps> true`; o desde el propio VPS, que fail2ban ignora |
+| Root tenía claves de más | Una de CI de Kiniela y otras de trabajo; copiarlas todas al administrador les daba `sudo` | `admin-setup.sh <usuario> --key <comentario>` copia sólo las que coinciden |
 | `nc` daba abiertos el 5432 y el 6379 | Falso positivo: la red local aceptaba cualquier puerto (también el 9999) | Comprobar en el servidor: `ss -ltnp` (todo en `127.0.0.1`) y `ufw status` |
 
 ## 7. Pendiente
 
 | | |
 |---|---|
-| Usuario administrador (no root), SSH sin contraseña de root | El bootstrap no lo crea; `staging-newapp` imprime órdenes con `ssh <admin>@<vps>` |
 | Backup de Contabo (Auto Backup, 1,65 €/mes) y un snapshot | Sin backups ahora mismo |
-| Fusionar `base-api#57` y `base-web#124` | Prueba del primer despliegue automático |
 | Token de GitHub de alcance limitado | El login del navegador deja en el VPS un token con `repo` sobre todos los repos |
 | Mover el portal al VPS | Estaba bloqueado por el VPS |
 | Playwright y navegadores | Una fase que ejecute E2E en local podría necesitar Chromium y sus librerías, que el bootstrap no instala; sin comprobar |

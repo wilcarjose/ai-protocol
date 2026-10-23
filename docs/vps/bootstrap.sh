@@ -15,11 +15,12 @@
 #   No hace el login de Claude ni el de GitHub: son interactivos y lo dice al terminar.
 #
 # ◆ USO
-#   sudo DO_TOKEN=<token de DigitalOcean> sh bootstrap.sh --domain stg.ejemplo.com --email yo@ejemplo.com
+#   sudo sh bootstrap.sh --domain stg.ejemplo.com --email yo@ejemplo.com --do-token-file <archivo con el token>
+#   (o DO_TOKEN=<token> delante del sh, que deja el token en el historial)
 #     --domain       el dominio de staging: cada app es <app>.<dominio> y <app>-api.<dominio>. Necesita un
 #                    registro A `*.<dominio>` hacia este VPS.
 #     --email        el correo de los avisos de Let's Encrypt.
-#     --do-token-file <ruta>   el token de DigitalOcean (con permiso de escritura en el DNS), si no va en DO_TOKEN.
+#     --do-token-file <ruta>   el token de DigitalOcean (alcance `domain`: create, read, delete), si no va en DO_TOKEN.
 #     --skip-cert    no pide el certificado ahora (staging-newapp no funcionará hasta que exista).
 #     --container    no toca ufw, fail2ban ni la swap: para probarlo en un contenedor.
 #
