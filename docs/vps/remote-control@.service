@@ -1,10 +1,18 @@
 # remote-control@.service — el servidor de Remote Control de un proyecto, como servicio de systemd (docs/modos.md
-# §VPS). %i es la carpeta del proyecto en el home del usuario de los agentes (/home/agentes/<proyecto>).
+# §VPS). %i es el nombre del servicio; por omisión, la carpeta del proyecto en el home del usuario de los agentes
+# (/home/agentes/<nombre>) y el modo `worktree`.
 #
-#   sudo cp remote-control@.service /etc/systemd/system/
+#   sudo cp remote-control@.service /etc/systemd/system/ && sudo systemctl daemon-reload
 #   sudo systemctl enable --now remote-control@mi-proyecto
 #
-# El servidor necesita un terminal: corre dentro de tmux, con un socket por proyecto. Para ver su URL y su QR:
+# Una carpeta que no cuelga directamente del home (un repo dentro de una carpeta de proyecto, ~/base/base-api) o que
+# no corre fases (la carpeta de proyecto, donde se planifica: `same-dir`, porque un worktree no lleva dentro los repos
+# anidados) se declara en /etc/remote-control/<nombre>.env:
+#
+#   DIR=/home/agentes/base/base-api
+#   SPAWN=worktree
+#
+# El servidor necesita un terminal: corre dentro de tmux, con un socket por servicio. Para ver su URL y su QR:
 #   sudo -iu agentes tmux -L mi-proyecto attach        (Ctrl+b d para salir sin pararlo)
 #
 # Antes de habilitarlo, lánzalo una vez a mano en la carpeta del proyecto para aceptar la confianza en el directorio
@@ -19,12 +27,14 @@ After=network-online.target postgresql.service
 [Service]
 Type=forking
 User=agentes
-WorkingDirectory=/home/agentes/%i
 Environment=PATH=/home/agentes/.local/bin:/usr/local/bin:/usr/bin:/bin
 # La base de datos de los tests, con el rol de los agentes (docs/modos.md §Aislamiento con staging). Ganan a los
 # valores de .env.testing.
 Environment=DB_USERNAME=agentes DB_PASSWORD=agentes
-ExecStart=/usr/bin/tmux -L %i new-session -d -s %i 'claude remote-control --spawn worktree --name %i'
+# Los valores por omisión; el archivo de abajo, si existe, los cambia.
+Environment=DIR=/home/agentes/%i SPAWN=worktree
+EnvironmentFile=-/etc/remote-control/%i.env
+ExecStart=/bin/sh -c 'cd ${DIR} && exec /usr/bin/tmux -L %i new-session -d -s %i "claude remote-control --spawn ${SPAWN} --name %i"'
 ExecStop=/usr/bin/tmux -L %i kill-server
 Restart=always
 RestartSec=30

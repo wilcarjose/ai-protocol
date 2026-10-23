@@ -116,6 +116,21 @@ de tmux, porque el servidor necesita un terminal, y lo reinicia si se cierra. La
 systemd, vale `tmux new -s mi-proyecto 'claude remote-control --spawn worktree'`, pero tendrás que relanzarlo tú si
 el VPS se reinicia.
 
+**Una carpeta de proyecto con repos dentro** (`~/base/base-api`, `~/base/base-web`) tiene un servicio por carpeta donde
+se ejecutan fases, más uno para la propia carpeta de proyecto, donde se planifica. Ese último va en `same-dir`, porque
+un worktree de la carpeta de proyecto no lleva dentro los repos que su `.gitignore` ignora. Cada servicio declara su
+carpeta y su modo en `/etc/remote-control/<nombre>.env` (el nombre del servicio es libre: sin ese archivo, es
+`/home/agentes/<nombre>` y `worktree`):
+
+```bash
+printf 'DIR=/home/agentes/base/base-api\nSPAWN=worktree\n' | sudo tee /etc/remote-control/base-api.env
+printf 'DIR=/home/agentes/base\nSPAWN=same-dir\n'          | sudo tee /etc/remote-control/base.env
+sudo systemctl enable --now remote-control@base-api remote-control@base
+```
+
+El arranque a mano de arriba, una vez por carpeta, con el modo que va a tener (`--spawn same-dir` en la carpeta de
+proyecto).
+
 **Los avisos push:** en el teléfono, la app de Claude con la misma cuenta, con permiso para notificar. En el VPS,
 `claude`, `/config` y activa **Push when actions required** (permisos y preguntas, como el visto bueno del Paso A) y
 **Push when Claude decides**.
