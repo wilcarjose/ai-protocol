@@ -101,7 +101,43 @@ Lo que hace el script, por si prefieres hacerlo a mano:
    - La identidad de git: `git config --global user.name "…"` y `git config --global user.email "…"`.
    - El repo, en su home: `git clone <url> ~/mi-proyecto`.
 5. **Comprueba**, como `agentes`, con una copia de este kit: `sh ai-protocol/docs/vps/doctor.sh`, y con
-   `--env <ruta>` si hay staging. Repite hasta que no falte nada.
+   `--env <ruta>` si hay staging. Repite hasta que no falte nada. Con `DB_USERNAME=agentes DB_PASSWORD=agentes`
+   delante si lo lanzas a mano: el rol de la base de los tests es `agentes`, no `postgres`, y esas variables sólo
+   las inyecta la unidad de systemd.
+
+### Un repo de desarrollo en el VPS
+
+Un repo en el que `agentes` ejecuta fases se clona en su home, con HTTPS (las credenciales de `gh`), y se prepara una
+vez con `dev-setup`. Una carpeta de proyecto con repos dentro se clona como es en local:
+
+```bash
+# como agentes
+git clone https://github.com/<org>/base.git ~/base
+git clone https://github.com/<org>/base-api.git ~/base/base-api
+git clone https://github.com/<org>/base-web.git ~/base/base-web
+# como administrador
+sudo dev-setup ~/base/base-api ~/base/base-web
+```
+
+**La identidad de los commits.** Para reconocer lo que sale del VPS, `agentes` firma con un nombre que lo dice y con el
+correo `noreply` de GitHub, que sigue atribuyéndolo a tu cuenta y no publica tu correo:
+`git config --global user.name "Tu Nombre (VPS)"` y `git config --global user.email "<id>+<usuario>@users.noreply.github.com"`.
+Se filtran con `git log --author='(VPS)'`. Lo que escribe Claude lleva además su `Co-Authored-By`.
+
+**Lo que hace `dev-setup`**, repetible y sobre cada carpeta que se le pase (`docs/vps/dev-setup.sh` dice los detalles):
+
+- En todo repo: ignora `.claude/worktrees/` en `.git/info/exclude` (el del clon, sin tocar el repo).
+- En un repo de Laravel, además: una **base de desarrollo propia** (dueña `agentes`, con PostGIS) distinta de `testing`, el
+  `.env` apuntando a ella, `composer install`, la `APP_KEY`, las migraciones y un `.worktreeinclude` con `.env`.
+
+**Por qué hace falta eso en Laravel.** El gate «contrato» de `bin/verify.sh` (`scramble:export`) lee el esquema de los
+modelos con la conexión de `.env`: sin `.env`, Laravel usa SQLite, que no existe, y el gate falla («Database file at
+path … does not exist»). En la CI de la API esa base es una distinta de la de los tests, creada y migrada; aquí es
+`dev-setup` quien la prepara. Y como un worktree es un checkout nuevo, sin `.env`, el `.worktreeinclude` hace que cada
+sesión de fase lo reciba. Las fases de un proyecto comparten esa base, igual que `testing`: una fase a la vez.
+
+Cada worktree arranca sin dependencias: la primera orden de una fase es `composer install` o `npm ci`
+(`/phase; antes, composer install`).
 
 ### Arranque
 
@@ -210,7 +246,7 @@ build de Next.js necesita la memoria del VPS.
 
 **El día a día:**
 
-- Los logs de los procesos, como `staging`: `journalctl --user -u staging-<app>-web -f` (o `-worker`, `-scheduler`).
+- Los logs de los procesos: `sudo -iu staging journalctl --user -u staging-<app>-web -f` (o `-worker`, `-scheduler`).
   Los de la API, en `/srv/staging/<app>/api/storage/logs/`; los de nginx, en `/var/log/nginx/`.
 - Quitar una app: `sudo staging-rmapp <app>` dice qué borraría; con `--yes` lo borra, base de datos incluida. En GitHub
   quedan la clave de despliegue y los secrets del repo.
