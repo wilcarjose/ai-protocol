@@ -942,6 +942,18 @@ test_sync() {
         ok 'una rama con commits que el PR no llevó: main al día y la rama se queda'
     else fail "sync-main borró una rama con commits sin fusionar (salida $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
 
+    # La base sacada en otro worktree (la nube): no se puede cambiar a ella; HEAD suelto en origin/main, sale 0.
+    d=$(sync_project wt) || return
+    git -C "$d" worktree add -q "$WORK/$KIT-sync-wt-main" main
+    out=$(sync "$d"); rc=$?
+    if [ "$rc" -eq 0 ] && [ "$(git -C "$d" rev-parse --abbrev-ref HEAD)" = HEAD ] \
+       && [ "$(git -C "$d" rev-parse HEAD)" = "$(git -C "$d" rev-parse origin/main)" ] \
+       && [ -z "$(git -C "$d" branch --list phase/x)" ] \
+       && printf '%s\n' "$out" | grep -qF '✓ sync-main: main en ' && printf '%s\n' "$out" | grep -qF 'está sacada en'; then
+        ok 'con la base sacada en otro worktree: HEAD suelto en origin/main, sin la rama del PR, sale 0'
+    else fail "sync-main falló con la base en otro worktree (salida $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    git -C "$d" worktree remove --force "$WORK/$KIT-sync-wt-main" 2> /dev/null
+
     # Lo que no toca nada: sin fusionar (3), la CI en rojo esperando, cerrado sin fusionar, sin PR, cambios sin
     # commitear y un main local que no avanza en línea recta (1).
     for c in open red closed none dirty diverged; do

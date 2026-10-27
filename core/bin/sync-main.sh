@@ -12,7 +12,9 @@
 #      Para si la CI falla o si el PR se cierra sin fusionar.
 #   4. Fusionado: cambia a su rama base (main o la de la épica), la avanza a la
 #      de origin sólo en línea recta (si tiene commits que origin no, para) y
-#      borra la rama local del PR si no tiene nada que el PR no llevara.
+#      borra la rama local del PR si no tiene nada que el PR no llevara. Si la
+#      base está sacada en otro worktree (sesiones de la nube), no puede
+#      cambiar a ella: deja HEAD suelto en origin/<base> y lo dice.
 #   5. Dice en qué commit queda y, si hay .ai/STATE.md, la fase activa.
 #
 # ◆ USO
@@ -24,7 +26,8 @@
 #   git, y gh autenticado con acceso al repo (sin gh, sólo en main sin PR).
 #
 # ◆ CONTRATO
-#   Sale 0 si la rama base queda activa y al día con origin; 3 si el PR sigue
+#   Sale 0 si la rama base queda activa y al día con origin (o, con la base en
+#   otro worktree, HEAD suelto en origin/<base>); 3 si el PR sigue
 #   sin fusionar (sin --wait, o se acabó la espera), sin tocar nada; 1 si hace
 #   falta la persona: cambios sin commitear, la CI en rojo, el PR cerrado sin
 #   fusionar o una rama base que no avanza en línea recta; 2 si el uso está mal.
@@ -138,10 +141,22 @@ if git rev-parse -q --verify "refs/heads/$base" > /dev/null; then
     git merge-base --is-ancestor "refs/heads/$base" "origin/$base" \
         || die "«$base» tiene commits que origin no tiene: no avanza en línea recta; para y pregunta"
 fi
+# ¿Está la base sacada en otro worktree? (sesiones de la nube: el checkout principal la tiene) Entonces no se
+# puede cambiar a ella: se queda este worktree en origin/<base>, sin rama.
+elsewhere=''
 if [ "$branch" != "$base" ]; then
-    git switch -q "$base" 2> /dev/null || die "no pude cambiar a «$base»"
+    elsewhere=$(git worktree list --porcelain | awk -v ref="refs/heads/$base" -v me="$ROOT" '
+        $1 == "worktree" { path = substr($0, 10) }
+        $1 == "branch" && $2 == ref && path != me { print path; exit }')
 fi
-git merge -q --ff-only "origin/$base" > /dev/null || die "no pude avanzar «$base» a origin/$base"
+if [ -n "$elsewhere" ]; then
+    err=$(git switch -q --detach "origin/$base" 2>&1) || die "no pude desacoplar en origin/$base: $err"
+elif [ "$branch" != "$base" ]; then
+    err=$(git switch -q "$base" 2>&1) || die "no pude cambiar a «$base»: $err"
+fi
+if [ -z "$elsewhere" ]; then
+    git merge -q --ff-only "origin/$base" > /dev/null || die "no pude avanzar «$base» a origin/$base"
+fi
 
 # La rama del PR se borra sólo si no tiene nada que el PR no llevara: su punta es la del PR o una anterior.
 gone=''
@@ -159,6 +174,7 @@ fi
 printf '✓ sync-main: %s en %s, al día con origin' "$base" "$(git rev-parse --short HEAD)"
 [ -z "$num" ] || printf ' (PR #%s fusionado)' "$num"
 printf '\n'
+[ -z "$elsewhere" ] || printf '  «%s» está sacada en %s: aquí HEAD queda suelto en origin/%s (la siguiente fase crea su rama desde ahí).\n' "$base" "$elsewhere" "$base"
 [ -z "$gone" ] || printf '  Borrada la rama local «%s».\n' "$gone"
 [ -z "$kept" ] || printf '  La rama «%s» se queda: tiene commits que el PR no llevó.\n' "$kept"
 if [ -f .ai/STATE.md ]; then

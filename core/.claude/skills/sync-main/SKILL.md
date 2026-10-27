@@ -25,6 +25,7 @@ Claude Code, `run_in_background`).
 | Última línea | Qué haces |
 |---|---|
 | `✓ sync-main: <rama> en <commit>, al día con origin` | Ya está. Si imprime la fase activa, di que la siguiente sesión es `/phase`. |
+| `✓ sync-main: <rama> en <commit>` y «está sacada en <ruta>» | También es éxito: la base la tiene otro worktree (lo normal en la nube), así que este queda con HEAD suelto en `origin/<base>`. No es un error; `/phase` crea la rama de la fase desde ahí. |
 | `… sigue sin fusionar` | No se tocó nada: dale el enlace del PR y que lo relance con `--wait`, o cuando lo fusione. |
 | `✗ … la CI … falla` | Di qué check falla. Arreglarlo es trabajo de la rama del PR, no de esta skill. |
 | `✗ … cambios sin commitear`, `se cerró sin fusionar`, `no tiene PR` o `no avanza en línea recta` | Di qué pasa y para: lo decide la persona. Nunca descartes cambios ni fuerces la rama. |

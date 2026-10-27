@@ -3,6 +3,21 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.23.0] — 2026-10-27
+
+### Corregido
+
+- `bin/sync-main.sh` (paso 4): con la rama base sacada en otro worktree (sesiones de la nube), ya no falla con «no pude
+  cambiar a main» tras un PR fusionado. Detecta el caso con `git worktree list --porcelain`, deja HEAD suelto en
+  `origin/<base>`, borra la rama del PR como siempre, sale 0 y dice dónde está sacada la base. El error de
+  `git switch` ya no se oculta (#167). `tests/run.sh` lo prueba con un worktree de `main`.
+
+### Cambiado
+
+- `phase/SKILL.md §Rama de la fase`: la rama de la fase se crea con `git switch -c phase/<NN-slug>/<FF> origin/<base>`
+  tras el `git fetch`, en vez de `git switch <base>` y `git pull --ff-only`, que fallan en un worktree enlazado (#167).
+- `sync-main/SKILL.md §2`: «base sacada en otro worktree» es un éxito, no un error de la persona (#167).
+
 ## [2.22.0] — 2026-10-22
 
 ### Añadido

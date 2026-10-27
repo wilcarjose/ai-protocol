@@ -109,12 +109,13 @@ Cada fase se ejecuta en **`phase/<NN-slug>/<FF>`**, y se resuelve antes del Paso
 código de esa rama.
 
 - **Ya estás en ella:** sigue. **Existe y estás en otra:** pregunta si cambias.
-- **No existe:** primero **trae el remoto**, siempre: la fase anterior pudo fusionarse en GitHub. `git fetch`; si la
-  rama base (la de la épica, `.claude/skills/plan-epic/SKILL.md §Rama base de la épica`, o `main`) va por detrás de
-  la suya en `origin`, `git switch <rama base>` y `git pull --ff-only`, cada orden suelta. Si no avanza en línea
-  recta (la local tiene commits que el remoto no), STOP & ASK.
-- **Después, sin preguntar si la rama base vale:** si `git show <rama base>:.ai/STATE.md` apunta ya a esta fase,
-  `git switch -c phase/<NN-slug>/<FF> <rama base>` y dilo en una línea. Si no apunta (la fase anterior sigue sin
+- **No existe:** primero **trae el remoto**, siempre: la fase anterior pudo fusionarse en GitHub. `git fetch`; la
+  rama base es la de la épica (`.claude/skills/plan-epic/SKILL.md §Rama base de la épica`) o `main`, y se parte
+  siempre de **`origin/<rama base>`**, que tras el fetch está al día y no exige cambiar de rama (en un worktree
+  enlazado, la base suele estar sacada en otro y `git switch <base>` falla). Si la local tiene commits que el remoto
+  no, STOP & ASK.
+- **Después, sin preguntar si la rama base vale:** si `git show origin/<rama base>:.ai/STATE.md` apunta ya a esta fase,
+  `git switch -c phase/<NN-slug>/<FF> origin/<rama base>` y dilo en una línea. Si no apunta (la fase anterior sigue sin
   fusionar), pregunta desde qué rama se crea, con la recomendada primero: **esperar al merge de la anterior**
   (`/sync-main --wait` y una sesión nueva), porque apilar la fase sobre una sin fusionar duplica commits o da
   conflictos al fusionar con squash; después, la de la fase anterior y la actual.
