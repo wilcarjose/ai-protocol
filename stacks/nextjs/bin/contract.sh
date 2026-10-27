@@ -20,7 +20,8 @@
 #
 # ◆ CONTRATO
 #   Sale 0 si genera, o si con --check los tipos están al día; != 0 si falta
-#   la copia, los tipos están desactualizados o openapi-typescript falla.
+#   la copia, los tipos están desactualizados o openapi-typescript falla. Nunca
+#   descarga nada: sin node_modules/ (npm ci), falla en vez de preguntar.
 # ─────────────────────────────────────────────────────────────────────────────
 cd "$(dirname "$0")/.." || exit 1
 
@@ -34,7 +35,7 @@ TYPES=${CONTRACT_TYPES:-src/shared/api/schema.d.ts}
 [ -f "$SPEC" ] || { echo "falta $SPEC: la copia del OpenAPI del backend (.ai/rules/contrato.md §Cómo se conoce el contrato)"; exit 1; }
 
 if [ "${1:-}" != "--check" ]; then
-    npx openapi-typescript "$SPEC" --output "$TYPES" || exit 1
+    npx --no-install openapi-typescript "$SPEC" --output "$TYPES" < /dev/null || exit 1
     echo "contrato: $TYPES regenerado desde $SPEC"
     exit 0
 fi
@@ -42,7 +43,7 @@ fi
 [ -f "$TYPES" ] || { echo "falta $TYPES: genéralo con «sh bin/contract.sh» y versiónalo"; exit 1; }
 TMPD=$(mktemp -d)
 trap 'rm -rf "$TMPD"' EXIT
-npx openapi-typescript "$SPEC" --output "$TMPD/schema.d.ts" > "$TMPD/gen.log" 2>&1 || { cat "$TMPD/gen.log"; exit 1; }
+npx --no-install openapi-typescript "$SPEC" --output "$TMPD/schema.d.ts" > "$TMPD/gen.log" 2>&1 < /dev/null || { cat "$TMPD/gen.log"; exit 1; }
 if ! cmp -s "$TMPD/schema.d.ts" "$TYPES"; then
     diff -u "$TYPES" "$TMPD/schema.d.ts" | head -n 30
     echo "$TYPES no es lo que sale de $SPEC: regenéralo con «sh bin/contract.sh» en el mismo commit que la copia"

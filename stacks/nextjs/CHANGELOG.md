@@ -2,6 +2,19 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## [4.3.0] — 2026-10-27
+
+Compatible con el núcleo `>=2.21.0 <3.0.0`: no cambia.
+
+### Corregido
+
+- `bin/verify.sh` y `bin/contract.sh`: en un proyecto sin `node_modules/`, el gate «contrato» ejecutaba
+  `npx openapi-typescript`, que pregunta «Ok to proceed? (y)» antes de descargarlo; como la salida del gate va a un
+  archivo, la pregunta no se veía y el verify se quedaba esperando horas (así colgó `bin/protocol-upgrade.sh` en
+  `base-web`). Ahora `verify.sh` falla al empezar con «falta node_modules/: npm ci», `contract.sh` usa
+  `npx --no-install` y los gates corren con la entrada de `/dev/null`: ninguno puede quedarse esperando una respuesta.
+  `tests/run.sh` prueba que sin `node_modules/` falla en segundos.
+
 ## [4.2.0] — 2026-10-27
 
 Compatible con el núcleo `>=2.21.0 <3.0.0`: pero `phase/SKILL.md` del núcleo 2.24.0 pide `git worktree list`.

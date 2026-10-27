@@ -902,6 +902,24 @@ test_signoff() {
     else fail 'sin status ni CI, no dice la orden que falta'; fi
 }
 
+# ── bin/verify.sh sin node_modules/: falla al empezar, no se queda esperando a un «npx» que pregunta ─────
+test_verify_deps() {
+    [ "$KIT" = nextjs ] || return 0
+    printf '  ◆ bin/verify.sh sin node_modules/\n'
+    d=$(fresh nodeps) || { fail 'verify sin node_modules: no pude preparar el proyecto'; return; }
+    rm -rf "$d/node_modules"
+    t=''; command -v timeout > /dev/null 2>&1 && t='timeout 30'
+    # shellcheck disable=SC2086  # $t es vacío o «timeout 30»
+    out=$(cd "$d" && $t bash bin/verify.sh --fast < /dev/null 2>&1); rc=$?
+    if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -qF 'falta node_modules/'; then
+        ok 'sin node_modules/, verify.sh falla al empezar y dice «npm ci»'
+    else fail "sin node_modules/, verify.sh no falló al empezar (salida $rc):"; printf '%s\n' "$out" | tail -n 5 | sed 's/^/      /'; fi
+    # shellcheck disable=SC2086
+    out=$(cd "$d" && $t sh bin/contract.sh --check < /dev/null 2>&1); rc=$?
+    if [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ]; then ok 'sin node_modules/, contract.sh --check falla sin descargar ni esperar'
+    else fail "sin node_modules/, contract.sh --check no terminó (salida $rc)"; fi
+}
+
 # ── bin/sync-main.sh, con un origin local y un gh de mentira ───────────────
 # sync_project <caso>: up_project con la rama phase/x commiteada y empujada, que es la del PR.
 sync_project() {
@@ -1309,6 +1327,7 @@ for KIT in $KITS; do
     test_installer
     test_upgrade
     test_signoff
+    test_verify_deps
     test_sync
     test_new_project
     test_protocol
