@@ -50,6 +50,9 @@ cd "$(dirname "$0")/.." || exit 1
 
 FAST=0
 [ "${1:-}" = "--fast" ] && FAST=1
+# Sin node_modules/, npx pregunta si descarga cada herramienta, y como la salida de cada gate va a un archivo, la pregunta
+# no se ve y el verify se queda esperando una respuesta: falla antes, diciendo qué falta.
+[ -d node_modules ] || { echo '✗ verify: falta node_modules/: instala las dependencias con «npm ci» y vuelve a lanzarlo'; exit 1; }
 FAIL=0
 TMPD=$(mktemp -d)
 trap 'rm -rf "$TMPD"' EXIT
@@ -60,7 +63,7 @@ run() {
     name=$1
     shift
     printf '\n▸ %s\n' "$name"
-    if "$@" > "$TMPD/gate.log" 2>&1; then
+    if "$@" > "$TMPD/gate.log" 2>&1 < /dev/null; then
         tail -n 1 "$TMPD/gate.log" | sed 's/^/  │ /'
         printf '  ✓\n'
     else
