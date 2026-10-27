@@ -141,7 +141,8 @@ cada push: `.github/workflows/verify.yml` corre cada semana sobre `main`, o cuan
 **Cada orden, suelta**: sin `&&`, `;`, tuberías ni heredocs, y escrita como aquí. Así encaja con los permisos de
 `.claude/settings.json`; una orden encadenada no encaja con ninguno y, sin preguntar, se deniega.
 
-1. `git push -u origin <rama de la fase>`. Nunca a `main` ni forzado
+1. `git push -u origin <rama de la fase>` (con su nombre, sufijo incluido si lo lleva: `phase/<NN-slug>/<FF>-<sufijo>`).
+   Nunca a `main` ni forzado
    (`.claude/skills/phase/SKILL.md §Commits durante la fase`).
 2. `sh bin/signoff.sh`: corre el verify completo sobre lo empujado y lo publica como el check `verify` del commit.
    En verde sale 0; si no pudo publicarlo, lanzó la CI en su lugar o imprime la orden que falta para el reporte.
@@ -163,6 +164,11 @@ cada push: `.github/workflows/verify.yml` corre cada semana sobre `main`, o cuan
 5. **Si una orden se deniega**, reinténtala suelta, tal como está escrita aquí, antes de nada más. Si sigue
    denegada, o no hay `gh` o acceso al remoto, dilo en el reporte con la orden exacta que falta: la rama queda
    commiteada en local.
+   **`sh bin/signoff.sh` denegada** (el clasificador del modo auto la puede tratar como autoaprobación, incluso
+   si la persona lo pide en el chat, y la orden ya está en el `allow`): no insistas, no la encadenes ni publiques el
+   status a mano. Sin el check `verify` el PR queda BLOCKED. Di en el reporte las dos salidas para la persona, que
+   puede estar en el móvil: lanzar el workflow `verify` en GitHub (Actions → Run workflow, sobre la rama) o
+   ejecutar ella `sh bin/signoff.sh` en la rama.
 6. El merge lo decide el Tech Lead: la fase nunca fusiona su PR.
 
 ## Fricciones del protocolo

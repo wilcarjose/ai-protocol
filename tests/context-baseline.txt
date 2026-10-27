@@ -17,7 +17,12 @@
 # (70 netos, el ejecutor): sin ella, nadie sabe que la épica cerrada se puede revisar. La skill en sí no se mide: la
 # lee una sesión propia. El ejecutor ya iba un 2,8 % por encima de la línea de 58588 en main.
 #
+# 2026-10-27 (core 2.24.0): el ejecutor sube a 62470 (laravel) y 64399 (nextjs). phase/SKILL.md suma la rama de la fase
+# sacada en otro worktree (#171) y cierre.md §Entrega qué hacer si se deniega signoff.sh (#168): ~1300 caracteres que
+# el ejecutor necesita en las sesiones de la nube, donde los worktrees son lo normal. La línea de nextjs ya iba un
+# 2,6 % por encima en main.
+#
 # <stack> <sesión> <caracteres>
 laravel cualquiera 4572
-laravel ejecutor 60377
-nextjs ejecutor 62306
+laravel ejecutor 62470
+nextjs ejecutor 64399

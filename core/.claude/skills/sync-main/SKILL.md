@@ -26,9 +26,13 @@ Claude Code, `run_in_background`).
 |---|---|
 | `✓ sync-main: <rama> en <commit>, al día con origin` | Ya está. Si imprime la fase activa, di que la siguiente sesión es `/phase`. |
 | `✓ sync-main: <rama> en <commit>` y «está sacada en <ruta>» | También es éxito: la base la tiene otro worktree (lo normal en la nube), así que este queda con HEAD suelto en `origin/<base>`. No es un error; `/phase` crea la rama de la fase desde ahí. |
+| `✓ sync-main: <rama> en <commit>, al día con origin/main (sin PR …)` | También es éxito: la rama del worktree no tenía PR ni commits propios y se adelantó a `origin/main`. |
 | `… sigue sin fusionar` | No se tocó nada: dale el enlace del PR y que lo relance con `--wait`, o cuando lo fusione. |
 | `✗ … la CI … falla` | Di qué check falla. Arreglarlo es trabajo de la rama del PR, no de esta skill. |
 | `✗ … cambios sin commitear`, `se cerró sin fusionar`, `no tiene PR` o `no avanza en línea recta` | Di qué pasa y para: lo decide la persona. Nunca descartes cambios ni fuerces la rama. |
+
+En un worktree de sesión, `git switch main` puede fallar («main is already used by worktree»): no lo propongas
+como rodeo; el script ya cubre ese caso.
 
 Si avisa de que una rama local «se queda» porque tiene commits que el PR no llevó, dilo: esos commits no están en
 la rama base.

@@ -109,6 +109,10 @@ Cada fase se ejecuta en **`phase/<NN-slug>/<FF>`**, y se resuelve antes del Paso
 código de esa rama.
 
 - **Ya estás en ella:** sigue. **Existe y estás en otra:** pregunta si cambias.
+- **Está sacada en otro worktree** (`git worktree list --porcelain`; cambiar a ella falla con «already used by
+  worktree»): no la uses ni la fuerces. Crea `phase/<NN-slug>/<FF>-<sufijo>` (el sufijo, una palabra: `b`, `cloud`)
+  desde `origin/<rama base>`, dilo en una línea y trabaja en ella; o pide que liberen la otra. La entrega empuja
+  esa rama, con su nombre (`cierre.md §Entrega`): nunca empujándola con otro nombre, que el `deny` bloquea.
 - **No existe:** primero **trae el remoto**, siempre: la fase anterior pudo fusionarse en GitHub. `git fetch`; la
   rama base es la de la épica (`.claude/skills/plan-epic/SKILL.md §Rama base de la épica`) o `main`, y se parte
   siempre de **`origin/<rama base>`**, que tras el fetch está al día y no exige cambiar de rama (en un worktree

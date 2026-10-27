@@ -15,6 +15,8 @@
 #      borra la rama local del PR si no tiene nada que el PR no llevara. Si la
 #      base está sacada en otro worktree (sesiones de la nube), no puede
 #      cambiar a ella: deja HEAD suelto en origin/<base> y lo dice.
+#      Una rama sin PR (la de un worktree de sesión) que está limpia y es
+#      ancestro de origin/main se adelanta con --ff-only, sin cambiar de rama.
 #   5. Dice en qué commit queda y, si hay .ai/STATE.md, la fase activa.
 #
 # ◆ USO
@@ -78,6 +80,7 @@ pr_read() {
 }
 
 has_gh=0
+nopr=''
 command -v gh > /dev/null 2>&1 && has_gh=1
 if [ -n "$PR" ]; then
     [ "$has_gh" -eq 1 ] || die 'falta gh para leer el PR'
@@ -87,7 +90,14 @@ elif [ "$branch" = main ]; then
     : > "$INFO"
 else
     [ "$has_gh" -eq 1 ] || die "falta gh para saber si se fusionó el PR de «$branch»"
-    pr_read "$branch" || die "«$branch» no tiene PR: no sé a qué rama volver (git switch main)"
+    if ! pr_read "$branch"; then
+        # Sin PR: sólo vale una rama de worktree sin nada propio (limpia y ancestro de origin/<base>), que se adelanta.
+        : > "$INFO"
+        git rev-parse -q --verify origin/main > /dev/null \
+            && git merge-base --is-ancestor HEAD origin/main \
+            || die "«$branch» no tiene PR y tiene commits que origin/main no tiene: no sé a qué rama volver (git switch main)"
+        nopr=1
+    fi
 fi
 num=$(pr_field number)
 
@@ -132,6 +142,16 @@ if [ -n "$num" ]; then
     git fetch -q --prune origin || die 'no pude traer origin (git fetch)'
 else
     base=main
+fi
+if [ -n "$nopr" ]; then
+    # La rama no es la de ningún PR: se queda donde está y avanza (ff) a origin/<base>, sin cambiar de rama.
+    git merge -q --ff-only origin/main > /dev/null || die "no pude avanzar «$branch» a origin/main"
+    printf '✓ sync-main: %s en %s, al día con origin/main (sin PR: avanzada, no cambié de rama)\n' "$branch" "$(git rev-parse --short HEAD)"
+    if [ -f .ai/STATE.md ]; then
+        active=$(sed -n 's/^- \*\*Fase activa:\*\* //p' .ai/STATE.md | head -n 1)
+        case $active in ''|—*) ;; *) printf '  Fase activa: %s (/phase)\n' "$active" ;; esac
+    fi
+    exit 0
 fi
 
 # ── 4. La rama base, al día ─────────────────────────────────────────────────

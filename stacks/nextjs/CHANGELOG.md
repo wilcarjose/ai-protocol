@@ -2,6 +2,15 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## [4.2.0] — 2026-10-27
+
+Compatible con el núcleo `>=2.21.0 <3.0.0`: pero `phase/SKILL.md` del núcleo 2.24.0 pide `git worktree list`.
+
+### Añadido
+
+- `.claude/settings.json` permite `git worktree list*`, que el núcleo 2.24.0 usa para saber si la rama de la fase está
+  sacada en otro worktree (#171).
+
 ## [4.1.0] — 2026-10-22
 
 Compatible con el núcleo `>=2.21.0 <3.0.0`: no cambia.

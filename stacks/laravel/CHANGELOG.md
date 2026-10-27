@@ -3,6 +3,17 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.1.0] — 2026-10-27
+
+Compatible con el núcleo `>=2.21.0 <3.0.0`.
+
+### Añadido
+
+- `.claude/settings.json` permite `git worktree list*`, que el núcleo 2.24.0 usa para saber si la rama de la fase está
+  sacada en otro worktree (#171).
+- `.ai/rules/tests.md`: qué hacer si el worktree de una sesión no trae `vendor/` (copiarlo y `composer dump-autoload`,
+  nunca enlazarlo) y `.claude/settings.json` permite `cp -r */vendor vendor` (#170).
+
 ## [3.0.1] — 2026-10-21
 
 Compatible con el núcleo `>=2.21.0 <3.0.0`: el comentario de la plantilla remite a §Fricciones del protocolo.
