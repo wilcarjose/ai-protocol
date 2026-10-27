@@ -3,6 +3,24 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.24.0] — 2026-10-27
+
+### Corregido
+
+- `bin/sync-main.sh`: una rama sin PR (la de un worktree de sesión) que está limpia y es ancestro de `origin/main` se
+  adelanta con `--ff-only`, sin cambiar de rama y saliendo 0; con commits propios sigue parando. `tests/run.sh` prueba
+  los dos casos (#169).
+
+### Cambiado
+
+- `sync-main/SKILL.md`: la fila de la salida «sin PR: avanzada» y el aviso de que `git switch main` puede fallar en un
+  worktree (#169).
+- `phase/SKILL.md §Rama de la fase`: si la rama de la fase está sacada en otro worktree, se crea
+  `phase/<NN-slug>/<FF>-<sufijo>` desde `origin/<base>` en vez de forzarla o empujar con `<rama>:<otra>` (#171).
+- `phase/cierre.md §Entrega`: el push usa la rama con su nombre (sufijo incluido) y, si `sh bin/signoff.sh` se
+  deniega, no se insiste ni se publica el status a mano: el reporte da a la persona el workflow `verify` o la orden
+  (#168). La propuesta de meter `signoff.sh` en el `allow` ya estaba hecha en los stacks.
+
 ## [2.23.0] — 2026-10-27
 
 ### Corregido

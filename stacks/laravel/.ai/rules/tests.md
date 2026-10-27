@@ -48,6 +48,13 @@
 
 ---
 
+### Worktree de una sesión nueva sin `vendor/`
+
+Un worktree no trae `vendor/` y `./vendor/bin/pest` falla con «No such file or directory». **No lo enlaces** con
+`ln -s` al del checkout principal: el autoload cargaría las clases de *ese* checkout y los tests fallarían con
+«A facade root has not been set». Cópialo y regenera el autoload, cada orden suelta:
+`cp -r <checkout principal>/vendor vendor` y `composer dump-autoload`.
+
 ## 2. Exploración local
 
 1. **Nunca imprimas volcados masivos.** Consultas a la base de datos con `LIMIT 3` o `take(3)`.

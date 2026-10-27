@@ -954,6 +954,17 @@ test_sync() {
     else fail "sync-main falló con la base en otro worktree (salida $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
     git -C "$d" worktree remove --force "$WORK/$KIT-sync-wt-main" 2> /dev/null
 
+    # Una rama de worktree sin PR, limpia y ancestro de origin/main: se adelanta, sin cambiar de rama; sale 0.
+    d=$(sync_project nopr) || return
+    up_git "$d" switch -q main && up_git "$d" switch -q -c worktree-s
+    up_git "$d" push -q origin phase/x:refs/heads/main 2> /dev/null
+    out=$(GH_PR=none sync "$d"); rc=$?; unset GH_PR
+    if [ "$rc" -eq 0 ] && [ "$(git -C "$d" rev-parse --abbrev-ref HEAD)" = worktree-s ] \
+       && [ "$(git -C "$d" rev-parse HEAD)" = "$(git -C "$d" rev-parse origin/main)" ] \
+       && printf '%s\n' "$out" | grep -qF 'sin PR: avanzada'; then
+        ok 'una rama de worktree sin PR y limpia: se adelanta a origin/main, no cambia de rama, sale 0'
+    else fail "sync-main no adelantó la rama de worktree sin PR (salida $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+
     # Lo que no toca nada: sin fusionar (3), la CI en rojo esperando, cerrado sin fusionar, sin PR, cambios sin
     # commitear y un main local que no avanza en línea recta (1).
     for c in open red closed none dirty diverged; do
@@ -998,7 +1009,7 @@ breaks() {
             stacks)    printf '\nVer `phpstan.neon`.\n' >> stacks/nextjs/.ai/RULES.md ;;
             nucleo)    printf '\nVer `docs/vendor/INDEX.md`.\n' >> core/CLAUDE.md ;;
             permisos)  edit stacks/nextjs/.claude/settings.json 's/"Bash(gh pr edit \*)", //' ;;
-            pull)      edit stacks/laravel/.claude/settings.json 's/"Bash(git pull --ff-only\*)", //' ;;
+            worktree)  edit stacks/laravel/.claude/settings.json 's/"Bash(git worktree list\*)", //' ;;
             feedback)  edit stacks/laravel/.claude/settings.json 's/"Bash(sh bin\/protocol-feedback.sh\*)", //' ;;
             e2e)       edit stacks/nextjs/.claude/settings.json 's/"Bash(sh bin\/e2e-services.sh\*)", //' ;;
             signoff)   edit stacks/laravel/.claude/settings.json 's/"Bash(sh bin\/signoff.sh)", //' ;;
@@ -1020,7 +1031,7 @@ test_structure() {
     breaks stacks  'cita «phpstan.neon», que es de otro stack'
     breaks nucleo  'cita «docs/vendor/INDEX.md», que no traen todos los stacks'
     breaks permisos 'stacks/nextjs/.claude/settings.json no permite «gh pr edit --body-file'
-    breaks pull     'stacks/laravel/.claude/settings.json no permite «git pull --ff-only», que pide core/.claude/skills/phase/SKILL.md'
+    breaks worktree 'stacks/laravel/.claude/settings.json no permite «git worktree list --porcelain», que pide core/.claude/skills/phase/SKILL.md'
     breaks feedback 'stacks/laravel/.claude/settings.json no permite «sh bin/protocol-feedback.sh», que pide core/.claude/skills/phase/cierre.md'
     breaks e2e      'stacks/nextjs/.claude/settings.json no permite «sh bin/e2e-services.sh up», que pide stacks/nextjs/.ai/rules/tests.md'
     breaks signoff  'stacks/laravel/.claude/settings.json no permite «sh bin/signoff.sh», que pide core/.claude/skills/phase/cierre.md'
