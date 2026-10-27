@@ -255,8 +255,9 @@ git push -q -u origin "$B" > "$TMPD/push.log" 2>&1 \
     || { sed 's/^/  │ /' "$TMPD/push.log"; die "no pude empujar $B; el commit queda en local"; }
 # El check «verify» del PR sale del verify local (bin/signoff.sh, que trae el kit nuevo). Si falla o no se puede
 # publicar, la espera de §6 lo encuentra en rojo o sin CI, y el PR queda para la persona.
-echo "◆ firmando $B (bin/signoff.sh)"
-sh bin/signoff.sh > "$TMPD/signoff.log" 2>&1 || tail -n 20 "$TMPD/signoff.log" | sed 's/^/  │ /'
+# Con --fast: el upgrade sólo toca archivos del protocolo, no el código del proyecto; el build y los E2E no prueban nada.
+echo "◆ firmando $B (bin/signoff.sh --fast)"
+sh bin/signoff.sh --fast > "$TMPD/signoff.log" 2>&1 || tail -n 20 "$TMPD/signoff.log" | sed 's/^/  │ /'
 
 # El cuerpo del PR: las versiones, lo que cambia, las filas archivadas y la fusión.
 # shellcheck disable=SC2016  # las comillas invertidas son las del Markdown

@@ -682,7 +682,7 @@ up_git() { d=$1; shift; git -C "$d" -c user.name=kit -c user.email=kit@example.i
 # shellcheck disable=SC2016  # los $ del stub son literales
 stub_bash() {
     printf '%s\n' '#!/bin/sh' \
-        '[ "${1:-}" = bin/verify.sh ] && { echo "verify de mentira: ${VERIFY_RC:-0}"; exit "${VERIFY_RC:-0}"; }' \
+        '[ "${1:-}" = bin/verify.sh ] && { echo "verify de mentira ${2:-}: ${VERIFY_RC:-0}"; exit "${VERIFY_RC:-0}"; }' \
         'exec sh "$@"' > "$1/bash"
     chmod +x "$1/bash"
 }
@@ -821,7 +821,8 @@ test_upgrade() {
 # «workflow run» con GH_RUN=fail. El proyecto es up_project con la rama phase/x commiteada y empujada.
 # signoff <dir>: bin/signoff.sh en ese proyecto, con los stubs.
 signoff() {
-    (cd "$1" && PATH="$WORK/$KIT-sogh:$PATH" GH_LOG="$WORK/$KIT-sogh.log" sh bin/signoff.sh 2>&1)
+    d=$1; shift
+    (cd "$d" && PATH="$WORK/$KIT-sogh:$PATH" GH_LOG="$WORK/$KIT-sogh.log" sh bin/signoff.sh "$@" 2>&1)
 }
 
 # shellcheck disable=SC2016  # los $ del stub son literales
@@ -872,6 +873,12 @@ test_signoff() {
     }
     caso 0 ok ok 0 "api -X POST repos/x/demo/statuses/$sha -f state=success -f context=verify" \
         'verify en verde: publica «verify» success en el commit empujado'
+    : > "$log"; out=$(signoff "$d" --fast); rc=$?
+    if [ "$rc" -eq 0 ] && grep -qF -- "statuses/$sha -f state=success -f context=verify -f description=bin/verify.sh --fast local" "$log"; then
+        ok '--fast: firma el verify barato y lo dice en el status'
+    else fail "--fast: no firmó como se espera (salida $rc):"; { printf '%s\n' "$out"; cat "$log"; } | sed 's/^/      /'; fi
+    out=$(signoff "$d" --otra); rc=$?
+    if [ "$rc" -eq 2 ]; then ok 'un argumento desconocido: sale 2'; else fail "un argumento desconocido salió $rc"; fi
     caso 1 ok ok 1 "api -X POST repos/x/demo/statuses/$sha -f state=failure -f context=verify" \
         'verify en rojo: publica «verify» failure y sale 1'
     caso 0 fail ok 0 'workflow run verify.yml --ref phase/x' \

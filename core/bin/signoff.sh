@@ -7,7 +7,10 @@
 #      (bin/verify.sh lee lo que hay en disco, no lo commiteado), y HEAD en
 #      origin tal cual (git fetch; HEAD es su upstream): firma el commit que
 #      verá el PR.
-#   2. `bash bin/verify.sh` completo.
+#   2. `bash bin/verify.sh` completo; con --fast, `bash bin/verify.sh --fast`
+#      (sólo los gates baratos, sin auditoría, tests, E2E ni build). --fast es
+#      para lo que no toca el código del proyecto, como el upgrade del
+#      protocolo (bin/protocol-upgrade.sh); el cierre de una fase firma sin él.
 #   3. Publica el resultado en ese commit como el status «verify» (gh api
 #      …/statuses/<sha>): success o failure, con el host y la duración. Es el
 #      check que exige el ruleset de main y el nombre del job de
@@ -19,11 +22,12 @@
 #      imprime esa orden, para lanzarla desde otra máquina.
 #
 #   Lo corre la entrega de una fase (.claude/skills/phase/cierre.md §Entrega)
-#   después del push, y bin/protocol-upgrade.sh. Un status no se publica a
+#   después del push, y bin/protocol-upgrade.sh (con --fast). Un status no se publica a
 #   mano: sólo éste, que antes corre el verify.
 #
 # ◆ USO
 #   sh bin/signoff.sh
+#   sh bin/signoff.sh --fast     sólo el verify barato; lo dice en el status
 #
 # ◆ HERRAMIENTAS
 #   git, y gh autenticado con permiso de escribir los statuses del repo.
@@ -39,7 +43,12 @@ export LC_ALL=C
 
 die() { printf '✗ signoff: %s\n' "$1" >&2; exit 1; }
 
-[ $# -eq 0 ] || { echo 'uso: sh bin/signoff.sh' >&2; exit 2; }
+FAST=''
+case "${1:-}" in
+    '') ;;
+    --fast) [ $# -eq 1 ] || { echo 'uso: sh bin/signoff.sh [--fast]' >&2; exit 2; }; FAST=--fast ;;
+    *) echo 'uso: sh bin/signoff.sh [--fast]' >&2; exit 2 ;;
+esac
 command -v git > /dev/null 2>&1 || die 'falta git'
 ROOT=$(git rev-parse --show-toplevel 2> /dev/null) || die 'no estás en un repo git'
 cd "$ROOT" || exit 1
@@ -57,12 +66,13 @@ sha=$(git rev-parse HEAD)
 
 # ── 2. El verify ────────────────────────────────────────────────────────────
 start=$(date +%s)
-bash bin/verify.sh
+# shellcheck disable=SC2086  # FAST es vacío o --fast
+bash bin/verify.sh $FAST
 rc=$?
 secs=$(($(date +%s) - start))
 if [ "$rc" -eq 0 ]; then state=success; else state=failure; fi
 host=$(hostname 2> /dev/null || uname -n)
-desc="bin/verify.sh local · $host · $((secs / 60))m$((secs % 60))s"
+desc="bin/verify.sh${FAST:+ $FAST} local · $host · $((secs / 60))m$((secs % 60))s"
 
 # ── 3. El status, en el commit ──────────────────────────────────────────────
 repo=''
