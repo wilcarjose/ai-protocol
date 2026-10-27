@@ -3,6 +3,19 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.25.0] — 2026-10-27
+
+### Añadido
+
+- `bin/signoff.sh --fast`: firma el check «verify» con `bash bin/verify.sh --fast` (sólo los gates baratos) y lo dice
+  en la descripción del status. `tests/run.sh` prueba el caso y el argumento desconocido (sale 2).
+
+### Cambiado
+
+- `bin/protocol-upgrade.sh` firma con `--fast`: el upgrade sólo toca archivos del protocolo, y el verify completo
+  (instalar, tests, build y E2E del proyecto) tardaba minutos sin probar nada del upgrade. El cierre de una fase sigue
+  firmando el verify completo.
+
 ## [2.24.0] — 2026-10-27
 
 ### Corregido
