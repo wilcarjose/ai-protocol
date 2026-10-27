@@ -238,6 +238,18 @@ if [ -n "$ids" ]; then
     echo "  Filas de .ai/PROTOCOL.md archivadas como «$mark»: #$(printf '%s' "${ids% }" | sed 's/ /, #/g')"
 fi
 
+# core 2.22.0 exige la evidencia de verify.sh a las fases cerradas desde una fecha. Un proyecto que viene de antes no
+# la tenía: lo cerrado hasta hoy es historia, y la regla vale desde el upgrade (EVIDENCE_FROM en .ai/project/verify.conf).
+if [ "$(level "$was_core" 2.22.0)" != older ] && [ "$(level "$was_core" 2.22.0)" != same ] \
+   && [ -f .ai/project/verify.conf ] && ! grep -q '^EVIDENCE_FROM=' .ai/project/verify.conf; then
+    {
+        printf '\n# EVIDENCE_FROM — core 2.22.0 exige que una fase HECHA enlace la salida entera de bin/verify.sh en evidence/. Vale\n'
+        printf '# para las cerradas desde esta fecha, la del upgrade que trajo la regla; las anteriores son historia.\n'
+        printf 'EVIDENCE_FROM=%s\n' "$(date +%Y-%m-%d)"
+    } >> .ai/project/verify.conf
+    echo "  .ai/project/verify.conf: EVIDENCE_FROM=$(date +%Y-%m-%d) (la regla de la evidencia vale desde hoy)"
+fi
+
 sh bin/check-docs.sh --strict > "$TMPD/docs.log" 2>&1 \
     || { tail -n 30 "$TMPD/docs.log" | sed 's/^/  │ /'; die "el guardián falla tras el upgrade: la rama $B queda sin commitear para arreglarlo"; }
 
