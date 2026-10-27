@@ -770,6 +770,19 @@ test_upgrade() {
     if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -qF '✓ al día: core 2.99.0'; then ok 'otra vez: al día, sin hacer nada'
     else fail "una segunda vuelta no dice «al día» (salida $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
 
+    # Un proyecto que viene de antes de core 2.22.0: el upgrade fija EVIDENCE_FROM en su verify.conf (la regla de la
+    # evidencia vale desde hoy), y uno que ya la tenía no lo recibe.
+    if ! grep -q '^EVIDENCE_FROM=' "$d/.ai/project/verify.conf"; then ok 'un proyecto que ya traía core 2.22.0 no recibe EVIDENCE_FROM'
+    else fail 'un proyecto que ya traía core 2.22.0 recibió EVIDENCE_FROM'; fi
+    d=$(up_project evidence) || return
+    edit "$d/.ai/protocol.lock" 's/^package core .*/package core 2.21.0/'; up_git "$d" commit -qam old-core; up_git "$d" push -q
+    : > "$WORK/$KIT-upgh.log"
+    out=$(upgrade "$d" "$k2"); rc=$?
+    if [ "$rc" -eq 0 ] && grep -q "^EVIDENCE_FROM=$(date +%Y-%m-%d)\$" "$d/.ai/project/verify.conf" \
+       && printf '%s\n' "$out" | grep -qF 'EVIDENCE_FROM='; then
+        ok 'desde antes de core 2.22.0: el upgrade fija EVIDENCE_FROM en .ai/project/verify.conf'
+    else fail "el upgrade no fijó EVIDENCE_FROM en un proyecto anterior a core 2.22.0 (salida $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+
     # Una versión mayor: el PR queda para la persona.
     d=$(up_project major) || return
     : > "$WORK/$KIT-upgh.log"

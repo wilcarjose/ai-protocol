@@ -3,6 +3,18 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.26.0] — 2026-10-27
+
+### Cambiado
+
+- `bin/check-docs.sh` (chequeo «fases»): el corte de la evidencia de `bin/verify.sh` lo puede fijar el proyecto con
+  `EVIDENCE_FROM=AAAA-MM-DD` en `.ai/project/verify.conf`; sin esa línea vale el del kit (2026-10-23). `tests/lib.sh`
+  lo prueba con el caso 2ec (#176).
+- `bin/protocol-upgrade.sh`: un proyecto que viene de antes de core 2.22.0 recibe `EVIDENCE_FROM=<día del upgrade>` en su
+  `.ai/project/verify.conf`, y lo cerrado hasta entonces es historia: antes, el upgrade dejaba el guardián en rojo en
+  un proyecto con fases `HECHA` cerradas tras el 2026-10-23, que habían resumido la salida de `verify.sh` en una línea
+  (#176). `tests/run.sh` prueba los dos casos (con y sin la línea).
+
 ## [2.25.0] — 2026-10-27
 
 ### Añadido

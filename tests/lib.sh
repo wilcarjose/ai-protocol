@@ -226,8 +226,9 @@ estropea() {
         2e|2f) awk_edit .ai/epics/01-demo/phase-02.md '{ print } /^### Verificación$/ { print ""; print "Salida en `.ai/epics/01-demo/evidence/02-verify.txt`." }'
             if [ "$1" = 2f ]; then mkdir -p .ai/epics/01-demo/evidence && echo ok > .ai/epics/01-demo/evidence/02-verify.txt; fi ;;
         # La salida de bin/verify.sh sin archivo de evidence/ (2ev), con él (2ek) y en una fase cerrada antes del corte (2eh).
-        2ev|2ek|2eh) edit .ai/epics/01-demo/phase-02.md 's/^\*\*Fecha:\*\* .*/**Fecha:** 2099-01-01/'
+        2ev|2ek|2eh|2ec) edit .ai/epics/01-demo/phase-02.md 's/^\*\*Fecha:\*\* .*/**Fecha:** 2099-01-01/'
             [ "$1" = 2eh ] && edit .ai/epics/01-demo/phase-02.md 's/^\*\*Fecha:\*\* .*/**Fecha:** 2026-10-01/'
+            [ "$1" = 2ec ] && printf 'EVIDENCE_FROM=2100-01-01\n' >> .ai/project/verify.conf
             awk_edit .ai/epics/01-demo/phase-02.md '{ print } /^### Verificación$/ { print ""; print "- [x] `bash bin/verify.sh`: VERDE." }'
             if [ "$1" = 2ek ]; then
                 awk_edit .ai/epics/01-demo/phase-02.md '{ print } /^- \[x\] `bash bin\/verify.sh`/ { print "  Salida en `.ai/epics/01-demo/evidence/02-verify.txt`." }'
@@ -362,6 +363,7 @@ guardian_cases() {
     provoke 2ev 'fases: bin/verify.sh marcado sin archivo de evidence/'  '«Verificación» marca bin/verify.sh y no enlaza ningún archivo'
     accept  2ek 'fases: bin/verify.sh marcado con su archivo de evidence/'
     accept  2eh 'fases: bin/verify.sh sin evidence/ en una fase anterior al corte'
+    accept  2ec 'fases: bin/verify.sh sin evidence/ en una fase anterior al corte que fija el proyecto (EVIDENCE_FROM)'
     provoke 3  'épicas: una CERRADA con su cierre sin marcar'        'casilla(s) del «Criterio de cierre» sin marcar'
     provoke 3n 'épicas: cita una decisión que no existe'             'cita D9, que no existe'
     accept  3a 'épicas: cita una decisión archivada en .ai/archive/DOMAIN.md'

@@ -156,8 +156,12 @@ BACKLOG="$AI/BACKLOG.md"
 ARCHIVE="$AI/archive"
 STAGES="$AI/stages"
 TPL_PHASE="$AI/templates/phase.template.md"
-# La evidencia de bin/verify.sh se exige a las fases cerradas desde esta fecha (la de core 2.22.0).
+# La evidencia de bin/verify.sh se exige a las fases cerradas desde esta fecha (la de core 2.22.0), salvo que el
+# proyecto fije la suya con EVIDENCE_FROM=AAAA-MM-DD en .ai/project/verify.conf: bin/protocol-upgrade.sh la escribe
+# al cruzar core 2.22.0, para no exigir la regla a lo que se cerró antes de que el proyecto la adoptara.
 EVIDENCE_FROM=2026-10-23
+conf_from=$(sed -n 's/^EVIDENCE_FROM=\([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\).*/\1/p' "$AI/project/verify.conf" 2> /dev/null | tail -n 1)
+[ -z "$conf_from" ] || EVIDENCE_FROM=$conf_from
 MANIFEST="$ROOT/docs/runbooks/release.md"
 TAB=$(printf '\t')
 
