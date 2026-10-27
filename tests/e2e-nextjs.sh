@@ -52,7 +52,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 . "$ROOT/tests/lib.sh"
 
 NEXT_VERSION=16.4.2
-DEPS='openapi-fetch@0.17.0 zod@4.6.5 @tanstack/react-query@5.104.1 zustand@5.0.15 next-intl@4.14.9'
+DEPS='openapi-fetch@0.17.0 zod@4.6.7 @tanstack/react-query@5.104.1 zustand@5.0.15 next-intl@4.14.9'
 # Vitest, en el último parche de su versión mayor, como pide .ai/rules/tests.md §Tests: sus peers opcionales traen
 # @vitest/browser-playwright en su última versión, que exige esa misma de vitest, y con un parche fijo npm 10 revienta
 # («reading 'edgesOut'») el día que sale el siguiente. «npm view» da una línea «vitest@X 'X'» por versión, o sólo «X».
