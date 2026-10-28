@@ -127,6 +127,7 @@
 #   todos los fallos provocados se detectan; != 0 si no. No toca el repo:
 #   trabaja en un directorio temporal.
 # ─────────────────────────────────────────────────────────────────────────────
+# shellcheck disable=SC2329  # los bloques y los casos se lanzan por su nombre (group, case_job): no se ven llamados
 set -u
 export LC_ALL=C
 
@@ -1050,8 +1051,8 @@ test_sync() {
 
 # ── tests/structure.sh, frente a un fallo de cada chequeo ───────────────────
 # breaks <caso> <texto que structure.sh tiene que imprimir>: en una copia limpia del repo, mete el defecto.
-# shellcheck disable=SC2016  # las comillas invertidas son literales
 breaks() { case_job breaks_now "$@"; }
+# shellcheck disable=SC2016  # las comillas invertidas son literales
 breaks_now() {
     d="$WORK/structure-$1"
     kit_copy "$d"
@@ -1079,10 +1080,12 @@ breaks_now() {
 }
 
 # ── Los workflows que firman un PR publican su status: un workflow_dispatch no deja nada en el PR ─────────
+# shellcheck disable=SC2016  # el ${{ }} es el de GitHub Actions, literal
 test_ci_status() {
     printf '◆ workflows que dejan el check del PR\n'
     for pair in 'stacks/nextjs/.github/workflows/verify.yml verify' 'stacks/laravel/.github/workflows/verify.yml verify' \
                 '.github/workflows/kit.yml kit'; do
+        # shellcheck disable=SC2086  # «archivo contexto», partido a propósito
         set -- $pair
         if grep -q '^  statuses: write$' "$ROOT/$1" && grep -qF "github.event_name == 'workflow_dispatch'" "$ROOT/$1" \
            && grep -qF "context=$2" "$ROOT/$1" && grep -q 'if: \${{ always()' "$ROOT/$1"; then
@@ -1379,9 +1382,11 @@ run_kit() {
 group() {
     GROUP_N=$((GROUP_N + 1))
     g="$PARDIR/group-$GROUP_N"
+    # shellcheck disable=SC2030  # el bloque cuenta aparte; flush_groups suma lo que deja en $g.rc
     ( trap - EXIT; rcf=$g.rc; PARDIR=$g.par; mkdir -p "$PARDIR"; GROUP_N=0; CASE_N=0; CASE_RUNNING=0; FAIL=0
       t0=$(date +%s); "$@"; [ -z "${TESTS_TIMING:-}" ] || printf '  ⏱ %s: %ss\n' "$*" "$(($(date +%s) - t0))"; echo "$FAIL" > "$rcf" ) > "$g.out" 2>&1 &
 }
+# shellcheck disable=SC2031  # PARDIR y GROUP_N son los de este nivel, no los del bloque
 flush_groups() {
     wait
     i=1
