@@ -55,7 +55,7 @@ Un solo servidor barato que sirva a la vez de dos cosas, sin producción de por 
    <app>-api.stg…     <app>.stg…          (otras apps)
         │                │
    PHP-FPM (un pool    Next.js (puerto local   ← unidades de systemd del usuario «staging»
-   por app, socket)    3001, 3002…)               web · worker de colas · scheduler
+   por app, socket)    4101, 4102…)               web · worker de colas · scheduler
         └──────┬─────────┘
           PostgreSQL 17 + PostGIS · Redis      (sólo en 127.0.0.1; una base y un rol por app)
 ```
@@ -154,6 +154,8 @@ Todas en `docs/vps/`; el procedimiento de cada una, en [`modos.md`](modos.md).
 | El `build` de la web fallaba en la firma | `npm` se saltó el binario opcional de SWC (descarga fallida) sin avisar | `rm -rf node_modules && npm ci` |
 | Todo SSH dejó de responder justo después de cerrar root | Probar `ssh root@…` con varias claves en el agente: cada clave rechazada cuenta como un fallo y a los pocos **fail2ban baneó mi IP 10 minutos** (confirmado en `/var/log/fail2ban.log`: Ban a las 00:55:01, Unban a las 01:05:01) | Probar con una sola clave: `ssh -o IdentitiesOnly=yes -i ~/.ssh/<clave> root@<vps> true`; o desde el propio VPS, que fail2ban ignora |
 | Root tenía claves de más | Una de CI de Kiniela y otras de trabajo; copiarlas todas al administrador les daba `sudo` | `admin-setup.sh <usuario> --key <comentario>` copia sólo las que coinciden |
+| Los E2E de `base-web` fallaban en el VPS, también sobre `main` | `staging-newapp` repartía puertos desde el 3001, el mismo del servidor `broken-api` del E2E, que reutilizó el staging | Los puertos de staging empiezan en el **4101** (`STAGING_PORT_BASE`); la app `base` se migró cambiando `PORT=` y repitiendo `staging-newapp` |
+| `gh pr edit --body-file` fallaba («Projects (classic) is being deprecated») | El VPS tenía `gh 2.45`, el del repositorio de Ubuntu | `bootstrap.sh` instala `gh` del repositorio oficial de GitHub (2.103 al migrar) |
 | `nc` daba abiertos el 5432 y el 6379 | Falso positivo: la red local aceptaba cualquier puerto (también el 9999) | Comprobar en el servidor: `ss -ltnp` (todo en `127.0.0.1`) y `ufw status` |
 
 ## 7. Pendiente
