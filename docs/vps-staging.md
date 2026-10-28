@@ -72,7 +72,7 @@ nginx (`www-data`) va en el grupo `staging` para llegar a `public/` de cada API;
 **Dos flujos:**
 
 1. **Desarrollo.** Móvil o claude.ai/code → servidor de Remote Control (un servicio de systemd por carpeta de
-   `agentes`, cada sesión en su worktree) → rama `phase/…` → PR → `verify` firmado con `sh bin/signoff.sh` desde el
+   `agentes`, cada sesión en la carpeta del repo) → rama `phase/…` → PR → `verify` firmado con `sh bin/signoff.sh` desde el
    propio VPS → la persona fusiona.
 2. **Despliegue.** Push a `main` → workflow `deploy-staging.yml` → SSH a `staging@VPS` con una clave **fijada a una app y
    a una sola orden** (`command="staging-deploy <app>",restrict`) → `git reset --hard origin/main`, dependencias,
@@ -86,7 +86,7 @@ Todas en `docs/vps/`; el procedimiento de cada una, en [`modos.md`](modos.md).
 |---|---|
 | `bootstrap.sh` | Una vez por VPS y repetible: herramientas, usuarios, PostgreSQL, certificado comodín, nginx, ufw, fail2ban, swap, y los scripts de abajo. Volver a lanzarlo los actualiza |
 | `dev-setup.sh` | Prepara un repo clonado en el home de `agentes`: `.claude/worktrees/` ignorado y, en Laravel, base de desarrollo, `.env`, dependencias, migraciones y `.worktreeinclude` |
-| `remote-control@.service` | Un servidor de Remote Control por carpeta, en tmux; `/etc/remote-control/<nombre>.env` fija la carpeta y el modo (`worktree`, o `same-dir` en la carpeta de proyecto) |
+| `remote-control@.service` | Un servidor de Remote Control por carpeta, en tmux; `/etc/remote-control/<nombre>.env` fija la carpeta y, si hace falta, el modo (`same-dir` por omisión, o `worktree`) |
 | `staging-newapp.sh` | Alta de una app: base de datos, claves de despliegue, clones, `.env`, pool de FPM, nginx, unidades, primer despliegue y clave de CI |
 | `staging-deploy.sh` | Despliega una app; lo lanza la CI (clave restringida) o la persona |
 | `staging-rmapp.sh` | Quita una app, con su base de datos (con `--yes`) |
@@ -105,7 +105,7 @@ Todas en `docs/vps/`; el procedimiento de cada una, en [`modos.md`](modos.md).
 | Dominio | `stg.sysantech.net`, DNS en DigitalOcean; certificado comodín hasta 2027-01-21 |
 | Identidad de los commits del VPS | `Wilcar José Angulo (VPS) <9940614+wilcarjose@users.noreply.github.com>` |
 | Clones de desarrollo (`/home/agentes`) | `ai-protocol`, `base`, `base/base-api`, `base/base-web` |
-| Remote Control | `remote-control@ai-protocol`, `@base-api`, `@base-web` (worktree) y `@base` (`same-dir`, donde se planifica) |
+| Remote Control | `remote-control@ai-protocol`, `@base-api`, `@base-web` y `@base` (donde se planifica), todos en `same-dir` (2026-10-28; antes, todos en `worktree` salvo `@base`) |
 | Staging | App `base`: `https://base.stg.sysantech.net` y `https://base-api.stg.sysantech.net` |
 
 **Cronología:**
