@@ -7,7 +7,7 @@
 #   - cada lunes sobre main, para ver lo que sólo pasa fuera de la máquina de quien firma (una dependencia que no
 #     está en el lock, una herramienta distinta) y medir Lighthouse;
 #   - a mano (workflow_dispatch) sobre una rama: es lo que lanza bin/signoff.sh cuando no puede publicar el status,
-#     y deja el check «verify» en el commit de esa rama.
+#     y deja el check «verify» en el commit de esa rama (el último paso publica el status, que es lo que ve el PR).
 #
 # La versión de Node sale de «engines.node» de package.json, como la lee actions/setup-node. gitleaks y Lighthouse CI
 # van en su versión fijada para que los gates no cambien con el runner. Lighthouse mide el build que deja verify.sh
@@ -21,6 +21,7 @@ on:
 
 permissions:
   contents: read
+  statuses: write
 
 concurrency:
   group: verify-${{ github.ref }}
@@ -58,3 +59,18 @@ jobs:
 
       - name: lighthouse
         run: npx --yes "@lhci/cli@${LHCI_VERSION}" autorun --config=.ai/project/lighthouse.json
+
+      # Un workflow_dispatch no deja nada en el PR: su check-run es de otro evento. Un status sí es del commit, y es lo
+      # que exige el ruleset de main. Sólo cuando lo lanza la firma (a mano), con el resultado del job: la ejecución
+      # semanal sobre main no firma ningún PR.
+      - name: status
+        if: ${{ always() && github.event_name == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          state=failure
+          [ "$JOB_STATUS" = success ] && state=success
+          gh api -X POST "repos/${{ github.repository }}/statuses/${{ github.sha }}" -f state="$state" -f context=verify \
+            -f description="bin/verify.sh en la CI" \
+            -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

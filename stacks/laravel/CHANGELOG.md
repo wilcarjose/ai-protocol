@@ -3,6 +3,17 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.2.0] — 2026-10-28
+
+Compatible con el núcleo `>=2.21.0 <3.0.0`: no cambia.
+
+### Corregido
+
+- `.github/workflows/verify.yml`: lo lanzado a mano (`workflow_dispatch`, que es el plan B de `bin/signoff.sh`) acababa
+  en verde y el PR seguía BLOCKED sin checks, porque el resultado de un `workflow_dispatch` no es del commit. Ahora
+  el último paso publica el status `verify` en `github.sha` (`permissions: statuses: write`), también en rojo, sólo
+  en esa ejecución a mano: la semanal sobre `main` no firma ningún PR (#179).
+
 ## [3.1.0] — 2026-10-27
 
 Compatible con el núcleo `>=2.21.0 <3.0.0`.

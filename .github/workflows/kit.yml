@@ -20,6 +20,7 @@ concurrency:
 
 permissions:
   contents: read
+  statuses: write
 
 jobs:
   kit:
@@ -37,3 +38,18 @@ jobs:
       # Sobre main no hay diff que mirar: el lunes, todo. A mano sobre una rama, lo que pide la rama.
       - name: verify
         run: sh .github/verify.sh ${{ github.event_name == 'schedule' && '--alpine' || '' }}
+
+      # Un workflow_dispatch no deja nada en el PR: su check-run es de otro evento. Un status sí es del commit, y es lo
+      # que exige el ruleset de main. Sólo cuando lo lanza la firma (a mano), con el resultado del job: la ejecución
+      # semanal sobre main no firma ningún PR.
+      - name: status
+        if: ${{ always() && github.event_name == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          state=failure
+          [ "$JOB_STATUS" = success ] && state=success
+          gh api -X POST "repos/${{ github.repository }}/statuses/${{ github.sha }}" -f state="$state" -f context=kit \
+            -f description=".github/verify.sh en la CI" \
+            -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
