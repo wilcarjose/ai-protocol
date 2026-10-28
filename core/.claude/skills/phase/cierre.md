@@ -21,8 +21,8 @@
    con el código de salida y las líneas que deciden. **La de `bash bin/verify.sh` va siempre a su archivo**
    (`<FF>-verify.txt`), sin contar líneas: «`✅ VERDE`, con `tests: 233`» resume en una línea lo que hay que revisar.
    `bin/check-docs.sh` comprueba que cada evidencia enlazada existe y que una fase `HECHA` cuya «Verificación» marca
-   `bin/verify.sh` enlaza una (las cerradas desde el 2026-10-23). Una casilla `[humano]` no la marca la IA: la evidencia la aporta la persona
-   (§Evidencia humana).
+   `bin/verify.sh` enlaza una (las cerradas desde el 2026-10-23). Una casilla `[humano]` o `[entorno]` no la marca la IA: la evidencia la aporta la
+   persona (§Evidencia humana).
 4. Decisiones de negocio nuevas a `.ai/DOMAIN.md §Decisiones tomadas`, con fecha y fase.
 5. Hallazgos fuera de alcance a `.ai/BACKLOG.md`, sin arreglarlos (`CLAUDE.md §Alcance`). **Lo que el RESULTADO deja
    para más adelante** (una comprobación, una extracción, un arreglo que espera a una condición: «para la siguiente
@@ -48,7 +48,7 @@
     `bin/check-docs.sh` falla si no cuadran con `.ai/DOMAIN.md` y `.ai/BACKLOG.md`.
 12. **Estado final** en la fase y en el mapa, con la fecha en `Cerrada`, y el puntero de `.ai/STATE.md`
     (`.claude/skills/phase/SKILL.md §Estado de una fase`), después del último `bash bin/verify.sh`: es lo que la
-    siguiente sesión ejecutará sin preguntar. `ESPERA_EVIDENCIA` si sólo quedan casillas `[humano]` abiertas. Añade
+    siguiente sesión ejecutará sin preguntar. `ESPERA_EVIDENCIA` si sólo quedan casillas `[humano]` o `[entorno]` abiertas. Añade
     el cierre, en una línea, arriba de `§Últimos movimientos`.
 13. **Si la fase queda `HECHA` y era la última sin `HECHA` de su épica**, §Cierre de épica.
 14. **Enviar las fricciones**, siempre y sin preguntar: `sh bin/protocol-feedback.sh` (§Fricciones del protocolo), y
@@ -82,6 +82,14 @@ bloqueantes. El puntero la salta (`.claude/skills/phase/SKILL.md §Estado de una
    `§Esperando evidencia`, una línea en `§Últimos movimientos` y, si era la última sin `HECHA` de su épica,
    §Cierre de épica.
 4. `sh bin/check-docs.sh --strict` en verde, commit `chore(phase-<NN>-<FF>): evidence`, §Entrega y §Reporte final.
+
+**Una casilla `[entorno]`** es un criterio que se puede ejecutar tal como está escrito, pero no en el entorno donde corre
+la fase: una herramienta que ese entorno no tiene (Docker en un VPS), un servicio al que no llega. Vale en una fase de
+cualquier tipo, también de código, y **no la pone la IA**: la pone la persona, cuando el Paso A (o el cierre) descubre
+el bloqueo y le pregunta (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`); el criterio no cambia, sólo su
+tipo de casilla. La fase hace todo lo demás, cierra `ESPERA_EVIDENCIA` y se completa como arriba: la persona (o una
+sesión en un entorno que sí lo tiene) ejecuta el criterio tal como está escrito y pega su salida. Una casilla `[humano]`
+sigue siendo sólo de operación y de validación externa.
 
 ## Archivo de la memoria
 

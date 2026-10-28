@@ -141,7 +141,7 @@ escriben siempre juntas.
 - **Al bloquear** (desde `EN_CURSO`): `BLOQUEADA` sólo si la pregunta queda sin respuesta al terminar el turno;
   con la respuesta, vuelve a `EN_CURSO`. La que se responde en el acto (en Claude Code, `AskUserQuestion`) no cambia
   el estado: la pregunta y la respuesta van a las «Preguntas abiertas» de la fase.
-- **Al cerrar:** `HECHA`, `ESPERA_EVIDENCIA` (sólo quedan casillas `[humano]`), `BLOQUEADA` o `VERIFICACION_ROJA`,
+- **Al cerrar:** `HECHA`, `ESPERA_EVIDENCIA` (sólo quedan casillas `[humano]` o `[entorno]`), `BLOQUEADA` o `VERIFICACION_ROJA`,
   con la fecha en `Cerrada`.
 - **Al posponer** (la persona decide no hacerla todavía; sólo desde `LISTA_PARA_EJECUTAR`, que ya tiene archivo):
   `POSPUESTA`, la línea `> **Pospuesta:** AAAA-MM-DD — <motivo>` en la cabecera tras `Estado:`, su fila del mapa y

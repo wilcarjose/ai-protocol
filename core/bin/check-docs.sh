@@ -21,8 +21,9 @@
 #                    no empezó, relleno si se cerró y con los encabezados de la
 #                    plantilla; una HECHA, con todas las casillas de «Criterios
 #                    de éxito» marcadas; casillas «[humano]» sólo fuera del tipo
-#                    código; una ESPERA_EVIDENCIA, de operación o validación
-#                    externa, con sólo casillas «[humano]» abiertas; una POSPUESTA,
+#                    código; una ESPERA_EVIDENCIA con sólo casillas «[humano]»
+#                    (operación o validación externa) o «[entorno]» (cualquier
+#                    tipo) abiertas; una POSPUESTA,
 #                    con «> **Pospuesta:** AAAA-MM-DD — <motivo>» (y sólo ella);
 #                    una HECHA o
 #                    ESPERA_EVIDENCIA con «Revisión», revisada y sin bloqueantes
@@ -428,19 +429,21 @@ for f in "$AI"/epics/*/phase-*.md; do
             ;;
     esac
 
-    # La evidencia que sólo puede dar la persona («- [ ] [humano] …») es de operación o de validación externa, y
-    # es lo único que una ESPERA_EVIDENCIA deja abierto (.claude/skills/phase/cierre.md §Evidencia humana).
+    # La evidencia que sólo puede dar la persona («- [ ] [humano] …») es de operación o de validación externa. La de un
+    # criterio que se puede ejecutar tal como está escrito pero no donde corre la fase («- [ ] [entorno] …»: un VPS sin
+    # Docker) vale en cualquier tipo, también en el de código. Es lo único que una ESPERA_EVIDENCIA deja abierto
+    # (.claude/skills/phase/cierre.md §Evidencia humana).
     phase_section "$f" 'Criterios de éxito' | strip_comments - > "$TMPD/crit"
     # shellcheck disable=SC2046  # tres números, partidos a propósito
-    set -- $(awk '/^- \[[ x]\] \[humano\]/ { h++ } /^- \[ \] \[humano\]/ { ho++ } /^- \[ \]/ && !/^- \[ \] \[humano\]/ { a++ }
-        END { print h + 0, ho + 0, a + 0 }' "$TMPD/crit")
-    hum=$1; hum_open=$2; auto_open=$3
+    set -- $(awk '/^- \[[ x]\] \[humano\]/ { h++ } /^- \[ \] \[humano\]/ { ho++ } /^- \[ \] \[entorno\]/ { eo++ }
+        /^- \[ \]/ && !/^- \[ \] \[humano\]/ && !/^- \[ \] \[entorno\]/ { a++ }
+        END { print h + 0, ho + 0, a + 0, eo + 0 }' "$TMPD/crit")
+    hum=$1; hum_open=$2; auto_open=$3; ent_open=$4
     [ "$tipo" != código ] || [ "$hum" -eq 0 ] \
         || bad "$r: tiene casillas [humano] y es de tipo código; la evidencia humana es de operación o validación externa"
     if [ "$fs" = ESPERA_EVIDENCIA ]; then
-        [ "$tipo" != código ] || bad "$r: ESPERA_EVIDENCIA es de operación o validación externa, y esta fase es de tipo código"
-        [ "$hum_open" -gt 0 ] || bad "$r (ESPERA_EVIDENCIA): no tiene ninguna casilla [humano] abierta; sin evidencia que esperar, se cierra HECHA"
-        [ "$auto_open" -eq 0 ] || bad "$r (ESPERA_EVIDENCIA): $auto_open casilla(s) sin [humano] sin marcar; sólo se espera la evidencia de la persona"
+        [ $((hum_open + ent_open)) -gt 0 ] || bad "$r (ESPERA_EVIDENCIA): no tiene ninguna casilla [humano] ni [entorno] abierta; sin evidencia que esperar, se cierra HECHA"
+        [ "$auto_open" -eq 0 ] || bad "$r (ESPERA_EVIDENCIA): $auto_open casilla(s) sin [humano] ni [entorno] sin marcar; sólo se espera la evidencia de fuera"
     fi
 
     # La revisión (.claude/skills/review/SKILL.md): una fase que la IA dio por terminada pasó por /review y no deja

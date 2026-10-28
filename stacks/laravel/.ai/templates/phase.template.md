@@ -61,7 +61,8 @@
 
 <!-- Cada uno es un comando, y todos se pueden cumplir a la vez; se ejecutan contra el árbol de hoy al escribirlos.
      Al cerrar, cada casilla se ejecuta tal como está escrita, su salida va a «Verificación» y se marca. Lo que sólo
-     puede comprobar la persona lleva «[humano]» tras la casilla. -->
+     puede comprobar la persona lleva «[humano]» tras la casilla, y lo que no se puede ejecutar en este entorno,
+     «[entorno]» (lo decide la persona). -->
 
 - [ ] `bash bin/verify.sh` en verde
 - [ ] `./vendor/bin/pest --filter=<Test>` cubre <comportamiento concreto>
