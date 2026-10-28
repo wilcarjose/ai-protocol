@@ -3,6 +3,14 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.27.1] — 2026-10-28
+
+### Corregido
+
+- `bin/check-docs.sh` y `bin/sync-main.sh` vuelven a pasar `shellcheck`: fuera `has_phase`, que nadie llama desde que
+  las referencias a fases se comprueban en una pasada de `awk` (2.27.0), y las directivas de lo que se parte o se
+  escribe tal cual a propósito. Mismo comportamiento.
+
 ## [2.27.0] — 2026-10-28
 
 ### Cambiado
