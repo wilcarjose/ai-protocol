@@ -36,10 +36,7 @@ jobs:
         run: pip install --quiet shellcheck-py==0.11.0.1 actionlint-py==1.7.12.25
 
       # Sobre main no hay diff que mirar: el lunes, todo. A mano sobre una rama, lo que pide la rama.
-      # En UTF-8: sin eso, shellcheck se corta al citar una línea con «✓» («cannot encode character») y calla el resto.
       - name: verify
-        env:
-          LC_ALL: C.UTF-8
         run: sh .github/verify.sh ${{ github.event_name == 'schedule' && '--alpine' || '' }}
 
       # Un workflow_dispatch no deja nada en el PR: su check-run es de otro evento. Un status sí es del commit, y es lo
