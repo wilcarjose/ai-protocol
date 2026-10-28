@@ -7,6 +7,8 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 
 ### Cambiado
 
+- `review/SKILL.md` (paso 1): la base de la revisión es el merge-base de la rama de la fase con su rama base, no el padre
+  del commit de arranque: un commit de la fase hecho antes del de arranque quedaba fuera del diff revisado (#187).
 - `phase/cierre.md §Cierre de fase` (paso 5): lo que el RESULTADO deja para una condición futura lleva su fila
   `diferido — <condición observable>` en `.ai/BACKLOG.md`, y el RESULTADO la cita por su número. Tres fases dejaron «para
   R3» o «si aparece un cuarto» sólo en su prosa, y no llegó al BACKLOG hasta la revisión de la épica (#184).

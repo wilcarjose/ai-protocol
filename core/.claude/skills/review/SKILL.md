@@ -10,10 +10,13 @@ Argumentos: `$ARGUMENTS`. Sin argumentos, la fase activa de `.ai/STATE.md`; con 
 ejecuta en la rama de la fase, sin nada por commitear fuera de `.ai/`: lo que no está commiteado no se revisa, y
 la memoria que el cierre ya escribió (o una revisión anterior) no es parte del diff.
 
-1. **La base** es el padre del commit de arranque, **resuelta a un hash corto** antes de seguir:
-   `git log --format=%h --grep='^chore(phase-<NN>-<FF>): start' | tail -n 1` da el arranque `<a>`, y
-   `git rev-parse --short <a>^` la base. Es esa, y no la expresión `<a>^`, la que se pasa al revisor y la que va en
-   el rango que se escribe. Sin commit de arranque no hay nada que revisar: dilo y para.
+1. **La base** es el punto donde la rama de la fase sale de su rama base (`epic/<NN-slug>` si la épica la declara,
+   `main` si no; `.claude/skills/phase/SKILL.md §Rama de la fase`), **resuelta a un hash corto** antes de seguir:
+   `git fetch`, y `git rev-parse --short $(git merge-base HEAD origin/<rama base>)`. Es ese hash, y no la expresión,
+   el que se pasa al revisor y el que va en el rango que se escribe. No el padre del commit de arranque: un commit de
+   la fase anterior a ese (un refactor previo, por ejemplo) quedaría fuera del diff y el revisor no lo vería. Sin
+   commit de arranque
+   (`git log --format=%h --grep='^chore(phase-<NN>-<FF>): start'` no da nada) no hay nada que revisar: dilo y para.
 2. **Primera revisión o seguimiento.** Si «Revisión» ya tiene alguna, esta es un **seguimiento** y el revisor sólo
    lee lo que entró después: `desde` es el HEAD de la cabecera de la última (`` `<base>..<head>` ``, el segundo
    hash). Si ese commit ya no está en la historia (un rebase, un amend), no hay desde donde seguir: revisión
