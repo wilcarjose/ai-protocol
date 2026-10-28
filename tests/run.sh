@@ -928,7 +928,7 @@ test_verify_deps() {
     rm -rf "$d/node_modules"
     t=''; command -v timeout > /dev/null 2>&1 && t='timeout 30'
     # shellcheck disable=SC2086  # $t es vacío o «timeout 30»
-    out=$(cd "$d" && $t bash bin/verify.sh --fast < /dev/null 2>&1); rc=$?
+    out=$(cd "$d" && $t sh bin/verify.sh --fast < /dev/null 2>&1); rc=$?
     if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -qF 'falta node_modules/'; then
         ok 'sin node_modules/, verify.sh falla al empezar y dice «npm ci»'
     else fail "sin node_modules/, verify.sh no falló al empezar (salida $rc):"; printf '%s\n' "$out" | tail -n 5 | sed 's/^/      /'; fi
