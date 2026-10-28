@@ -3,6 +3,21 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.27.0] — 2026-10-28
+
+### Cambiado
+
+- `bin/signoff.sh` (paso 4, la CI en su lugar): cuando lanza `verify.yml`, dice que el PR sigue BLOCKED hasta que la
+  CI publique el status, en vez de dar a entender que quedó firmado. Lo publica el último paso de `verify.yml`
+  de cada stack (#179).
+- `bin/check-docs.sh` lanza la mitad de procesos (de ~1.900 a ~550 por ejecución, de unos 3 s a 1,7 s en un proyecto
+  de prueba): las referencias a secciones y a fases se comprueban en una pasada de `awk` y no con tres procesos por
+  referencia, y el bucle por fase lee sus campos con un `sed` que para en la primera coincidencia, en vez de
+  `sed | head`, y consulta el archivo de la fase sin comentarios en vez de pasarlo por una tubería cada vez. Mismos
+  mensajes y mismos casos de `tests/lib.sh`. En un proyecto con muchas fases (70) pasaba de varios segundos a decenas.
+- `install.sh`: `put` crea la carpeta de cada archivo sólo si falta y sin `dirname`, y `sha` no pasa por `cut`: ~200
+  procesos menos por instalación.
+
 ## [2.26.0] — 2026-10-27
 
 ### Cambiado

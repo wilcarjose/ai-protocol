@@ -218,7 +218,7 @@ phase_section() {
 state_field() { sed -n "s/^- \*\*$1:\*\* *//p" "$STATE" | head -n 1; }
 
 # Estado de la cabecera de un archivo de fase.
-phase_state() { sed -n 's/^> \*\*Estado:\*\* *\([A-Z_]*\).*/\1/p' "$1" | head -n 1; }
+phase_state() { sed -n '/^> \*\*Estado:\*\*/{s/^> \*\*Estado:\*\* *\([A-Z_]*\).*/\1/;p;q;}' "$1"; }
 
 # Quita los comentarios HTML (de una línea o de varias): son guía, no contenido. «-» lee la entrada estándar.
 strip_comments() {
@@ -340,9 +340,9 @@ awk '/^## RESULTADO DE LA EJECUCI/ { f = 1; next } f && /^### / { print }' "$TPL
 
 for f in "$AI"/epics/*/phase-*.md; do
     [ -f "$f" ] || continue
-    r=$(rel "$f")
-    e=$(basename "$(dirname "$f")")
-    p=$(basename "$f" .md); p=${p#phase-}
+    r=${f#"$ROOT"/}
+    e=${f%/*}; e=${e##*/}
+    p=${f##*/}; p=${p%.md}; p=${p#phase-}
     fs=$(phase_state "$f")
     case "$fs" in
         SIN_PLANIFICAR|LISTA_PARA_EJECUTAR|EN_CURSO|BLOQUEADA|VERIFICACION_ROJA|ESPERA_EVIDENCIA|POSPUESTA|HECHA) ;;
@@ -352,7 +352,7 @@ for f in "$AI"/epics/*/phase-*.md; do
 
     # Una POSPUESTA dice desde cuándo y por qué (.claude/skills/phase/SKILL.md §Estado de una fase); la línea se
     # quita al reactivarla, así que ninguna otra la lleva.
-    pl=$(sed -n 's/^> \*\*Pospuesta:\*\* *//p' "$f" | head -n 1)
+    pl=$(sed -n '/^> \*\*Pospuesta:\*\*/{s/^> \*\*Pospuesta:\*\* *//;p;q;}' "$f")
     if [ "$fs" = POSPUESTA ]; then
         printf '%s\n' "$pl" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2} — .+' \
             || bad "$r (POSPUESTA): la cabecera no tiene «> **Pospuesta:** AAAA-MM-DD — <motivo>»"
@@ -374,13 +374,13 @@ for f in "$AI"/epics/*/phase-*.md; do
     fi
 
     # «Tipo» y «Modo» son opcionales: sin ellos, código y modo normal (las fases escritas antes de que existieran).
-    tipo=$(sed -n 's/^> \*\*Tipo:\*\* *//p' "$f" | head -n 1 | sed 's/ *$//')
+    tipo=$(sed -n '/^> \*\*Tipo:\*\*/{s/^> \*\*Tipo:\*\* *//;s/ *$//;p;q;}' "$f")
     case "$tipo" in
         ''|código|operación|'validación externa') ;;
         *) bad "$r: «Tipo:» es «$tipo»; tiene que ser código, operación o validación externa" ;;
     esac
     [ -n "$tipo" ] || tipo=código
-    modo=$(sed -n 's/^> \*\*Modo:\*\* *//p' "$f" | head -n 1 | sed 's/ *$//')
+    modo=$(sed -n '/^> \*\*Modo:\*\*/{s/^> \*\*Modo:\*\* *//;s/ *$//;p;q;}' "$f")
     case "$modo" in
         '') ;;
         ligero)
@@ -401,32 +401,35 @@ for f in "$AI"/epics/*/phase-*.md; do
     phase_section "$f" 'Plan de commits' | grep -qE '^\| *[0-9]+[a-z]? *\|' || bad "$r: «Plan de commits» sin filas"
 
     # «Depende de» sólo cita fases anteriores de su épica; las de otra épica («NN/FF») no se comparan.
-    for dep in $(sed -n 's/.*\*\*Depende de:\*\* *//p' "$f" | head -n 1 \
-                 | sed 's#[0-9][0-9]/[0-9][0-9][a-z]*##g' | grep -oE '[0-9][0-9][a-z]?'); do
+    for dep in $(sed -n '/\*\*Depende de:\*\*/{s/.*\*\*Depende de:\*\* *//;s#[0-9][0-9]/[0-9][0-9][a-z]*##g;p;q;}' "$f" \
+                 | grep -oE '[0-9][0-9][a-z]?'); do
         first=$(printf '%s\n%s\n' "$dep" "$p" | sort | head -n 1)
         { [ "$dep" != "$p" ] && [ "$first" = "$dep" ]; } \
             || bad "$r: «Depende de» cita la fase $dep, que no es anterior a la $p"
     done
 
-    body=$(strip_comments "$f")
+    # La fase sin comentarios, en un archivo: cada consulta lee el archivo en vez de pasarle $body por una tubería.
+    strip_comments "$f" > "$TMPD/body"
     # shellcheck disable=SC2016  # las comillas invertidas son literales
-    printf '%s\n' "$body" | grep -oE '`\.ai/epics/[^`]+/evidence/[^`]+`' | tr -d '`' | sort -u | while read -r ev; do
+    grep -oE '`\.ai/epics/[^`]+/evidence/[^`]+`' "$TMPD/body" | tr -d '`' | sort -u | while read -r ev; do
         [ -f "$ROOT/$ev" ] || bad "$r: enlaza la evidencia $ev, que no existe (.claude/skills/phase/cierre.md §Cierre de fase)"
     done
-    fecha=$(printf '%s\n' "$body" | sed -n 's/^\*\*Fecha:\*\* *//p' | head -n 1)
+    fecha=$(sed -n '/^\*\*Fecha:\*\*/{s/^\*\*Fecha:\*\* *//;p;q;}' "$TMPD/body")
     case "$fs" in
         SIN_PLANIFICAR|LISTA_PARA_EJECUTAR|POSPUESTA)
             [ -z "$fecha" ] || bad "$r ($fs): el RESULTADO tiene «Fecha:»; una fase que no ha empezado lo deja vacío"
-            txt=$(printf '%s\n' "$body" | awk '/^## RESULTADO DE LA EJECUCI/ { s = 1; next }
-                s && /^### / { h = 1; next } s && h && NF > 0 { print; exit }')
+            txt=$(awk '/^## RESULTADO DE LA EJECUCI/ { s = 1; next }
+                s && /^### / { h = 1; next } s && h && NF > 0 { print; exit }' "$TMPD/body")
             [ -z "$txt" ] || bad "$r ($fs): el RESULTADO tiene contenido («$txt»); una fase que no ha empezado lo deja vacío"
             ;;
         HECHA|ESPERA_EVIDENCIA|BLOQUEADA|VERIFICACION_ROJA)
-            printf '%s' "$fecha" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}' \
-                || bad "$r ($fs): el RESULTADO no tiene «Fecha:» (AAAA-MM-DD); el cierre la rellena siempre"
+            case "$fecha" in
+                [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*) ;;
+                *) bad "$r ($fs): el RESULTADO no tiene «Fecha:» (AAAA-MM-DD); el cierre la rellena siempre" ;;
+            esac
             for h in 'Qué se hizo' 'Lo que la siguiente fase necesita saber'; do
-                txt=$(printf '%s\n' "$body" | awk -v h="### $h" 'index($0, h) == 1 { s = 1; next }
-                    s && /^#/ { exit } s && NF > 0 { print; exit }')
+                txt=$(awk -v h="### $h" 'index($0, h) == 1 { s = 1; next }
+                    s && /^#/ { exit } s && NF > 0 { print; exit }' "$TMPD/body")
                 [ -n "$txt" ] || bad "$r ($fs): «$h» está vacío"
             done
             ;;
@@ -434,10 +437,10 @@ for f in "$AI"/epics/*/phase-*.md; do
 
     # La evidencia que sólo puede dar la persona («- [ ] [humano] …») es de operación o de validación externa, y
     # es lo único que una ESPERA_EVIDENCIA deja abierto (.claude/skills/phase/cierre.md §Evidencia humana).
-    crit=$(phase_section "$f" 'Criterios de éxito' | strip_comments -)
-    hum=$(printf '%s\n' "$crit" | grep -c '^- \[[ x]\] \[humano\]')
-    hum_open=$(printf '%s\n' "$crit" | grep -c '^- \[ \] \[humano\]')
-    auto_open=$(printf '%s\n' "$crit" | grep '^- \[ \]' | grep -vc '^- \[ \] \[humano\]')
+    phase_section "$f" 'Criterios de éxito' | strip_comments - > "$TMPD/crit"
+    set -- $(awk '/^- \[[ x]\] \[humano\]/ { h++ } /^- \[ \] \[humano\]/ { ho++ } /^- \[ \]/ && !/^- \[ \] \[humano\]/ { a++ }
+        END { print h + 0, ho + 0, a + 0 }' "$TMPD/crit")
+    hum=$1; hum_open=$2; auto_open=$3
     [ "$tipo" != código ] || [ "$hum" -eq 0 ] \
         || bad "$r: tiene casillas [humano] y es de tipo código; la evidencia humana es de operación o validación externa"
     if [ "$fs" = ESPERA_EVIDENCIA ]; then
@@ -485,7 +488,7 @@ for f in "$AI"/epics/*/phase-*.md; do
     # líneas (.claude/skills/phase/cierre.md §Cierre de fase, paso 3): resumirla en una línea («VERDE, 233 tests»)
     # no la deja revisable. Las fases cerradas antes de $EVIDENCE_FROM son historia y no se exigen.
     if [ "$fs" = HECHA ]; then
-        ver=$(printf '%s\n' "$body" | awk '/^### Verificación/ { s = 1; next } s && /^#+ / { exit } s')
+        ver=$(awk '/^### Verificación/ { s = 1; next } s && /^#+ / { exit } s' "$TMPD/body")
         if printf '%s\n' "$ver" | grep -q 'bin/verify\.sh' && ! printf '%s\n' "$ver" | grep -q '\.ai/epics/[^`]*/evidence/' \
            && [ "$(printf '%s\n%s\n' "$EVIDENCE_FROM" "$(printf '%.10s' "$fecha")" | sort | head -n 1)" = "$EVIDENCE_FROM" ]; then
             bad "$r (HECHA): «Verificación» marca bin/verify.sh y no enlaza ningún archivo de .ai/epics/$e/evidence/ con su salida entera (.claude/skills/phase/cierre.md §Cierre de fase, paso 3)"
@@ -569,32 +572,54 @@ report warn 'ninguna fase pendiente depende de una pospuesta' 'fases pendientes 
 # ── 4. Referencias a fases ──────────────────────────────────────────────────
 printf '◆ referencias a fases (existen en la tabla de su épica; las fases no se renumeran)\n'
 
-check_ref() { has_phase "${2%%/*}" "${2#*/}" || bad "$(rel "$1"): cita la fase $2, que no está en la tabla «Fases» de la épica ${2%%/*}"; }
-
-for f in "$DOMAIN" "$STATE" "$BACKLOG" "$MANIFEST" "$AI"/epics/*/*.md "$ARCHIVE"/*.md; do
-    [ -f "$f" ] || continue
-    grep -oE '[Ff]ases? [0-9][0-9]/[0-9][0-9][a-z]?' "$f" | sed 's/^[Ff]ases* //' | sort -u | while read -r x; do
-        check_ref "$f" "$x"
-    done
+# Las fases que tiene cada épica en su tabla «Fases», «NN/FF» por línea, y las que cita cada archivo, «archivo<TAB>
+# NN/FF» (o «archivo<TAB>FF» para «fase FF» dentro de los archivos de una épica): una pasada por cada cosa, no varios
+# procesos por referencia.
+PH="$TMPD/phases"
+: > "$PH"
+for plan in "$AI"/epics/*/epic-plan.md; do
+    [ -f "$plan" ] || continue
+    nn=${plan#"$AI"/epics/}; nn=${nn%%-*}
+    epic_table "$plan" | awk -v n="$nn" '{ print n "/" $0 }' >> "$PH"
 done
-awk -F'|' '/^\| *D[0-9]+ *\|/ { print $(NF-4) }' "$DOMAIN" | grep -oE '[0-9][0-9]/[0-9][0-9][a-z]?' | sort -u | while read -r x; do
-    check_ref "$DOMAIN" "$x"
-done
-if [ -f "$MANIFEST" ]; then
-    awk -F'|' '/^\| *[0-9][0-9]\/[0-9][0-9][a-z]? *\|/ { x = $2; gsub(/[ \t]/, "", x); print x }' "$MANIFEST" | sort -u | while read -r x; do
-        check_ref "$MANIFEST" "$x"
+REFS="$TMPD/phase-refs"
+{
+    for f in "$DOMAIN" "$STATE" "$BACKLOG" "$MANIFEST" "$AI"/epics/*/*.md "$ARCHIVE"/*.md; do
+        [ -f "$f" ] && printf '%s\n' "$f"
     done
-fi
-# «fase FF» dentro de los archivos de una épica es una fase de esa épica; «fase NN/FF» ya se miró arriba.
-for d in "$AI"/epics/*/; do
-    [ -d "$d" ] || continue
-    e=$(basename "$d")
-    for f in "$d"*.md; do
-        [ -f "$f" ] || continue
-        grep -oE '[Ff]ases? [0-9][0-9][a-z]?/?' "$f" | grep -v '/$' | sed 's/^[Ff]ases* //' | sort -u | while read -r x; do
-            has_phase "${e%%-*}" "$x" || bad "$(rel "$f"): cita la fase $x, que no está en la tabla «Fases» de su épica"
-        done
-    done
+} | xargs awk '
+    function refs(line, f,    s, m) {
+        while (match(line, /[Ff]ases? [0-9][0-9]\/[0-9][0-9][a-z]?/)) {
+            m = substr(line, RSTART, RLENGTH); sub(/^[Ff]ases? /, "", m); print f "\t" m
+            line = substr(line, RSTART + RLENGTH)
+        }
+    }
+    function local(line, f,    m) {
+        while (match(line, /[Ff]ases? [0-9][0-9][a-z]?\/?/)) {
+            m = substr(line, RSTART, RLENGTH); line = substr(line, RSTART + RLENGTH)
+            if (m ~ /\/$/) continue
+            sub(/^[Ff]ases? /, "", m); print f "\tlocal\t" m
+        }
+    }
+    { refs($0, FILENAME) }
+    FILENAME ~ /\/epics\/[0-9][0-9]-[^\/]*\/[^\/]*\.md$/ { local($0, FILENAME) }' > "$REFS"
+# La columna de fases de las decisiones de DOMAIN.md y la primera columna del manifiesto de despliegue.
+{
+    awk -F'|' '/^\| *D[0-9]+ *\|/ { print $(NF-4) }' "$DOMAIN" | awk -v f="$DOMAIN" '{ while (match($0, /[0-9][0-9]\/[0-9][0-9][a-z]?/)) { print f "\t" substr($0, RSTART, RLENGTH); $0 = substr($0, RSTART + RLENGTH) } }'
+    if [ -f "$MANIFEST" ]; then
+        awk -F'|' -v f="$MANIFEST" '/^\| *[0-9][0-9]\/[0-9][0-9][a-z]? *\|/ { x = $2; gsub(/[ \t]/, "", x); print f "\t" x }' "$MANIFEST"
+    fi
+} >> "$REFS"
+awk -F'\t' -v root="$ROOT/" '
+    NR == FNR { have[$1] = 1; next }
+    { f = $1; if (index(f, root) == 1) f = substr(f, length(root) + 1) }
+    $2 == "local" {
+        e = $1; sub(/.*\/epics\//, "", e); sub(/-.*/, "", e)
+        k = e "/" $3; if (!(k in have) && !(("L" f SUBSEP k) in seen)) { seen["L" f SUBSEP k] = 1; print f ": cita la fase " $3 ", que no está en la tabla «Fases» de su épica" }
+        next
+    }
+    { split($2, a, "/"); if (!($2 in have) && !((f SUBSEP $2) in seen)) { seen[f SUBSEP $2] = 1; print f ": cita la fase " $2 ", que no está en la tabla «Fases» de la épica " a[1] } }' "$PH" "$REFS" | while IFS= read -r line; do
+    bad "$line"
 done
 report fail 'todas las referencias a fases existen' 'referencias a fases que no existen:'
 
@@ -882,9 +907,14 @@ while IFS="$TAB" read -r src file sec; do
     case "$sec" in
         [0-9]*) bad "$src: cita «$file §$sec» por su número; cítala por su nombre"; continue ;;
     esac
-    grep -E '^#{2,4} ' "$t" | sed -E 's/^#+ +//' | grep -qF "$sec" && continue
+    printf '%s\t%s\t%s\t%s\n' "$t" "$src" "$file" "$sec"
+done < "$TMPD/refs" > "$TMPD/refchk"
+# Una sola pasada: los encabezados de cada archivo se leen una vez, no tres procesos por referencia.
+awk -F'\t' '
+    !($1 in H) { H[$1] = "\n"; while ((getline l < $1) > 0) if (l ~ /^(##|###|####) /) { sub(/^#+ +/, "", l); H[$1] = H[$1] l "\n" } close($1) }
+    index(H[$1], $4) == 0 { print $2 "\t" $3 "\t" $4 }' "$TMPD/refchk" | while IFS="$TAB" read -r src file sec; do
     bad "$src: cita «$file §$sec», que no es ninguna sección de $file"
-done < "$TMPD/refs"
+done
 report warn 'todas las referencias a secciones existen y van por su nombre' 'referencias a secciones que no existen o van por su número:'
 
 # ── 13. Memoria ─────────────────────────────────────────────────────────────

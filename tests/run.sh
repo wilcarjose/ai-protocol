@@ -110,6 +110,18 @@
 #   sh tests/run.sh             # los dos stacks
 #   sh tests/run.sh laravel     # sólo uno (structure.sh se prueba siempre)
 #
+# ◆ TIEMPO: MENOS DE 2 MINUTOS
+#   Una prueba que tarda más no se corre, y lo que no se corre no protege. Lo que cuesta en esta máquina es lanzar
+#   procesos (cada fork+exec, ~2 ms), no el cómputo; por eso:
+#   - Los bloques corren a la vez (group): cada stack, y dentro de cada uno el guardián, el instalador, el upgrade…
+#     Cada bloque trabaja en sus propias carpetas y su salida se imprime en orden al final.
+#   - Los casos del guardián y de structure.sh corren de JOBS en JOBS (4) (case_job, en tests/lib.sh), cada uno en su copia.
+#   - Los scripts del núcleo, iguales en todos los stacks (feedback, upgrade, firma, sync-main, proyecto nuevo,
+#     protección), y las variantes con letra del guardián se prueban con el primer stack; el resto, con cada uno.
+#   - Un caso nuevo no puede compartir carpeta ni archivo temporal con otro bloque (un «mv» sobre un .tmp ajeno falla
+#     sólo cuando coinciden), y tests/lib.sh sólo lo paraleliza con PARALLEL_CASES=1: los e2e restauran un solo proyecto.
+#   TESTS_TIMING=1 imprime lo que tarda cada bloque.
+#
 # ◆ CONTRATO
 #   Sale 0 si la instalación pasa el guardián, el instalador hace lo que dice y
 #   todos los fallos provocados se detectan; != 0 si no. No toca el repo:
@@ -125,6 +137,11 @@ trap 'rm -rf "$WORK"' EXIT
 
 KITS=${1:-'laravel nextjs'}
 FAIL=0
+# Los casos de un mismo bloque corren en paralelo (tests/lib.sh, case_job), y los bloques entre sí (group, más abajo).
+PARALLEL_CASES=1
+JOBS=${JOBS:-4}
+PARDIR=$WORK/par
+mkdir -p "$PARDIR"
 
 # ── Helpers ─────────────────────────────────────────────────────────────────
 ok()   { printf '  ✓ %s\n' "$1"; }
@@ -159,8 +176,8 @@ fresh() { d="$WORK/$KIT-$1"; cp -R "$BASE" "$d" && printf '%s' "$d"; }
 
 # install <kit> <dir>: el kit instalado con install.sh y con la épica de prueba.
 install() {
-    if ! sh "$ROOT/install.sh" --stack "$1" --target "$2" > "$WORK/$1.install.log" 2>&1; then
-        sed 's/^/      /' "$WORK/$1.install.log"
+    if ! sh "$ROOT/install.sh" --stack "$1" --target "$2" > "$2.install.log" 2>&1; then
+        sed 's/^/      /' "$2.install.log"
         return 1
     fi
     cp -R "$FIXTURES/$1/." "$2/"
@@ -1034,7 +1051,8 @@ test_sync() {
 # ── tests/structure.sh, frente a un fallo de cada chequeo ───────────────────
 # breaks <caso> <texto que structure.sh tiene que imprimir>: en una copia limpia del repo, mete el defecto.
 # shellcheck disable=SC2016  # las comillas invertidas son literales
-breaks() {
+breaks() { case_job breaks_now "$@"; }
+breaks_now() {
     d="$WORK/structure-$1"
     kit_copy "$d"
     (
@@ -1060,6 +1078,19 @@ breaks() {
     else fail "$1: structure.sh no dijo «$2»"; printf '%s\n' "$out" | grep '✗' | sed 's/^/      /'; fi
 }
 
+# ── Los workflows que firman un PR publican su status: un workflow_dispatch no deja nada en el PR ─────────
+test_ci_status() {
+    printf '◆ workflows que dejan el check del PR\n'
+    for pair in 'stacks/nextjs/.github/workflows/verify.yml verify' 'stacks/laravel/.github/workflows/verify.yml verify' \
+                '.github/workflows/kit.yml kit'; do
+        set -- $pair
+        if grep -q '^  statuses: write$' "$ROOT/$1" && grep -qF "github.event_name == 'workflow_dispatch'" "$ROOT/$1" \
+           && grep -qF "context=$2" "$ROOT/$1" && grep -q 'if: \${{ always()' "$ROOT/$1"; then
+            ok "$1: publica el status «$2» al acabar, también en rojo, sólo si lo lanzó la firma"
+        else fail "$1: no publica el status «$2» del commit (statuses: write, always() y workflow_dispatch)"; fi
+    done
+}
+
 test_structure() {
     printf '◆ tests/structure.sh\n'
     if sh "$ROOT/tests/structure.sh" > /dev/null 2>&1; then ok 'pasa sobre el repo'; else fail 'no pasa sobre el repo'; fi
@@ -1076,6 +1107,7 @@ test_structure() {
     breaks status   'stacks/nextjs/.claude/settings.json no deniega publicar un status a mano'
     breaks moved    'stacks/nextjs/stack.json: «moved» renombra a «vitest.config.mjs», que no es una semilla del paquete'
     breaks suelta   '«git push -u origin phase/01-demo/01 && gh pr view» no va suelta'
+    case_flush
 }
 
 # ── docs/vps/doctor.sh, con un PATH de stubs ────────────────────────────────
@@ -1209,18 +1241,18 @@ guide_missing() {
 # shellcheck disable=SC2016  # las comillas invertidas son literales
 test_guide() {
     printf '◆ docs/guia.md\n'
+    # Instalaciones propias: este bloque corre a la vez que los de cada stack, que usan $WORK/<stack>.
     for k in laravel nextjs; do
-        [ -d "$WORK/$k" ] && continue
         case "$k" in laravel) SIBLING=frontend ;; nextjs) SIBLING=backend ;; esac
-        install "$k" "$WORK/$k" || { fail "no se pudo instalar $k para comprobar la guía"; return; }
+        install "$k" "$WORK/guide-$k" || { fail "no se pudo instalar $k para comprobar la guía"; return; }
     done
     n=$(guide_paths "$ROOT/docs/guia.md" | sort -u | grep -c .)
-    missing=$(guide_missing "$ROOT/docs/guia.md" "$ROOT/docs" "$ROOT" "$WORK/laravel" "$WORK/nextjs" | sort -u)
+    missing=$(guide_missing "$ROOT/docs/guia.md" "$ROOT/docs" "$ROOT" "$WORK/guide-laravel" "$WORK/guide-nextjs" | sort -u)
     if [ -z "$missing" ]; then ok "las $n rutas y scripts que cita existen en el kit o en una instalación"
     else fail 'cita rutas que no existen:'; printf '%s\n' "$missing" | sed 's/^/      /'; fi
     cp "$ROOT/docs/guia.md" "$WORK/guia-rota.md"
     printf '\nVer `bin/no-existe.sh` y [esto](no-existe.md).\n' >> "$WORK/guia-rota.md"
-    missing=$(guide_missing "$WORK/guia-rota.md" "$ROOT/docs" "$ROOT" "$WORK/laravel" "$WORK/nextjs" | tr '\n' ' ')
+    missing=$(guide_missing "$WORK/guia-rota.md" "$ROOT/docs" "$ROOT" "$WORK/guide-laravel" "$WORK/guide-nextjs" | tr '\n' ' ')
     if [ "$missing" = 'bin/no-existe.sh no-existe.md ' ]; then ok 'una ruta o un enlace que no existen se reportan'
     else fail "con una ruta y un enlace que no existen, reporta «$missing»"; fi
 }
@@ -1281,22 +1313,24 @@ test_workspace() {
 }
 
 # ── Por kit ─────────────────────────────────────────────────────────────────
-for KIT in $KITS; do
+# run_kit <kit>: todo lo que se prueba de un stack.
+run_kit() {
+    KIT=$1
     case "$KIT" in
         laravel) SIBLING=frontend ;;
         nextjs)  SIBLING=backend ;;
-        *) printf '✗ kit desconocido: %s\n' "$KIT"; exit 1 ;;
+        *) printf '✗ kit desconocido: %s\n' "$KIT"; FAIL=1; return ;;
     esac
     printf '◆ %s\n' "$KIT"
     BASE="$WORK/$KIT"
-    install "$KIT" "$BASE" || { fail "install.sh --stack $KIT no termina en 0"; continue; }
+    install "$KIT" "$BASE" || { fail "install.sh --stack $KIT no termina en 0"; return; }
     ok "install.sh --stack $KIT termina en 0"
 
     if ! out=$(sh "$BASE/bin/check-docs.sh" --strict 2>&1); then
         printf '  ✗ la instalación con la épica de prueba no pasa el guardián:\n'
         printf '%s\n' "$out" | sed 's/^/      /'
         FAIL=1
-        continue
+        return
     fi
     printf '  ✓ la instalación con la épica de prueba pasa el guardián (--strict)\n'
     if sh "$BASE/bin/measure-context.sh" > /dev/null; then
@@ -1321,23 +1355,54 @@ for KIT in $KITS; do
     fi
     test_context
 
-    guardian_cases "$BASE"
+    [ "$KIT" = "${KITS%% *}" ] || SKIP_VARIANTS=1
+    # Cada bloque trabaja en sus carpetas (up-*, sync-*…), así que corren a la vez.
+    group guardian_cases "$BASE"
+    group test_installer
+    group test_verify_deps
+    # Los scripts del núcleo (feedback, upgrade, firma, sync-main, proyecto nuevo, protección) son los mismos en todos
+    # los stacks: se prueban con el primero. Lo que cambia por stack (la instalación, el guardián, bin/verify.sh) va
+    # arriba, en cada uno. Con «sh tests/run.sh nextjs» se prueban con nextjs.
+    if [ "$KIT" = "${KITS%% *}" ]; then
+        group test_feedback
+        group test_upgrade
+        group test_signoff
+        group test_sync
+        group test_new_project
+        group test_protocol
+    fi
+    flush_groups
+}
 
-    test_feedback
-    test_installer
-    test_upgrade
-    test_signoff
-    test_verify_deps
-    test_sync
-    test_new_project
-    test_protocol
-done
+# group <función y argumentos>: un bloque en segundo plano, con su salida aparte; flush_groups espera a todos, los
+# imprime en el orden en que se lanzaron y suma sus fallos. Se anidan: cada bloque tiene su PARDIR y sus contadores.
+group() {
+    GROUP_N=$((GROUP_N + 1))
+    g="$PARDIR/group-$GROUP_N"
+    ( trap - EXIT; rcf=$g.rc; PARDIR=$g.par; mkdir -p "$PARDIR"; GROUP_N=0; CASE_N=0; CASE_RUNNING=0; FAIL=0
+      t0=$(date +%s); "$@"; [ -z "${TESTS_TIMING:-}" ] || printf '  ⏱ %s: %ss\n' "$*" "$(($(date +%s) - t0))"; echo "$FAIL" > "$rcf" ) > "$g.out" 2>&1 &
+}
+flush_groups() {
+    wait
+    i=1
+    while [ "$i" -le "$GROUP_N" ]; do
+        cat "$PARDIR/group-$i.out"
+        rc=$(cat "$PARDIR/group-$i.rc" 2> /dev/null || echo missing)
+        [ "$rc" = 0 ] || { FAIL=1; [ "$rc" != missing ] || printf '  ✗ un bloque de pruebas no terminó (%s)\n' "$PARDIR/group-$i.out"; }
+        i=$((i + 1))
+    done
+    GROUP_N=0
+}
+GROUP_N=0
 
-test_structure
-test_doctor
-test_staging
-test_guide
-test_workspace
+for k in $KITS; do group run_kit "$k"; done
+group test_ci_status
+group test_structure
+group test_doctor
+group test_staging
+group test_guide
+group test_workspace
+flush_groups
 
 printf '\n'
 if [ "$FAIL" -eq 0 ]; then echo '✓ tests/run.sh: todo en verde'; else echo '✗ tests/run.sh: hay fallos'; fi
