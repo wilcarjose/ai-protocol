@@ -11,7 +11,8 @@
    revisa el diff, no el RESULTADO. Sus arreglos cuentan entre los intentos de
    `.claude/skills/phase/SKILL.md §Verificación`. En `BLOQUEADA` o `VERIFICACION_ROJA` no hace falta.
 2. **RESULTADO** del archivo de la fase, sin borrar encabezados. Lo más importante es «Lo que la siguiente fase
-   necesita saber»: la próxima sesión empieza sin memoria y sólo leerá eso (`bin/handoff.sh` lo imprime). El
+   necesita saber»: la próxima sesión empieza sin memoria y sólo leerá eso (`bin/handoff.sh` lo imprime). Nombra ahí
+   los casos que fijan un estado provisional, los que la fase siguiente de la épica va a deshacer a propósito. El
    estado de la fase y del mapa no cambia todavía: va en el paso 12, cuando el RESULTADO, las casillas y la memoria
    ya están escritos, porque el guardián rechaza una `HECHA` sin ellos.
 3. **Criterios de éxito**: cada casilla se ejecuta tal como está escrita y se marca con su salida en «Verificación»
@@ -23,7 +24,10 @@
    `bin/verify.sh` enlaza una (las cerradas desde el 2026-10-23). Una casilla `[humano]` no la marca la IA: la evidencia la aporta la persona
    (§Evidencia humana).
 4. Decisiones de negocio nuevas a `.ai/DOMAIN.md §Decisiones tomadas`, con fecha y fase.
-5. Hallazgos fuera de alcance a `.ai/BACKLOG.md`, sin arreglarlos (`CLAUDE.md §Alcance`).
+5. Hallazgos fuera de alcance a `.ai/BACKLOG.md`, sin arreglarlos (`CLAUDE.md §Alcance`). **Lo que el RESULTADO deja
+   para más adelante** (una comprobación, una extracción, un arreglo que espera a una condición: «para la siguiente
+   ronda», «si aparece un cuarto») lleva también su fila `diferido — <condición observable>`, y el RESULTADO la cita
+   por su número: lo que sólo está en su prosa no llega a nadie.
 6. **Fricciones del protocolo**: lo anotado en «Qué mejorarías del protocolo» pasa a filas de `.ai/PROTOCOL.md`
    (§Fricciones del protocolo).
 7. **Memoria archivada** (§Archivo de la memoria), también las filas del BACKLOG `planificado` para esta fase.
@@ -158,7 +162,9 @@ cada push: `.github/workflows/verify.yml` corre cada semana sobre `main`, o cuan
      fase.
    - `HECHA` o `ESPERA_EVIDENCIA`, listo para revisar; `BLOQUEADA` o `VERIFICACION_ROJA`, con `--draft` al final.
      Si el PR ya existe (una fase que se retoma), el push lo actualiza y el cuerpo, suelta como allí:
-     `gh pr edit --body-file .ai/epics/<NN-slug>/evidence/<FF>-pr.md`.
+     `gh pr edit --body-file .ai/epics/<NN-slug>/evidence/<FF>-pr.md`. Si esa orden falla (con `gh` 2.45 sale
+     «Projects (classic) is being deprecated» y no cambia el cuerpo), el mismo cuerpo por la API, suelta:
+     `gh api -X PATCH repos/<owner>/<repo>/pulls/<N> -F body=@.ai/epics/<NN-slug>/evidence/<FF>-pr.md`.
 4. **Lo que falle al entregar** (una orden denegada, la firma sin publicar) va al §Reporte final, no a un commit
    nuevo: otro push volvería a disparar la CI del PR.
 5. **Si una orden se deniega**, reinténtala suelta, tal como está escrita aquí, antes de nada más. Si sigue

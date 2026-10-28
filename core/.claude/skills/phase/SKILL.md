@@ -44,7 +44,9 @@ sus «Preguntas abiertas».
 **Si un criterio necesita servicios que la fase no levanta**, comprueba ya su salud y su configuración efectiva,
 sólo leyendo, con la orden que den `.ai/rules/tests.md` o el §2 de la fase. Si no están como la fase pide, dilo en
 las viñetas y trae ya en ellas, listo para pegar, lo que toca a la persona o a una sesión del repo hermano: así va
-en paralelo con la ejecución, no al llegar al criterio.
+en paralelo con la ejecución, no al llegar al criterio. **Si la comprobación sale con error, o la herramienta que pide
+no existe en este entorno** (`docker: not found`, un servicio sin levantar), es un bloqueo previsto: va en las viñetas
+con la orden y su salida, no se descubre al cierre.
 
 **Una comprobación del §2 que escribe archivos** no se hace en el Paso A: es el primer paso del Paso B, con los
 archivos reales de la fase. Si el Paso A necesita ya su resultado, pruébala en un directorio fuera del repo, **si las

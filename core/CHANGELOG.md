@@ -3,6 +3,28 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.28.0] — 2026-10-28
+
+### Cambiado
+
+- `phase/cierre.md §Entrega` (paso 3): si `gh pr edit --body-file` falla (con `gh` 2.45: «Projects (classic) is being
+  deprecated», y no cambia el cuerpo), el mismo cuerpo con `gh api -X PATCH …/pulls/<N> -F body=@<archivo>` (#189).
+  `tests/structure.sh` comprueba ahora también esa orden frente al `allow` de cada stack.
+- `phase/SKILL.md §Paso A — Orientación`: si la comprobación de los servicios que necesita un criterio sale con error,
+  o la herramienta que pide no existe en el entorno (`docker: not found`), va en las viñetas como bloqueo previsto,
+  con la orden y su salida. Una fase ejecutada en un VPS sin Docker descubrió al cierre que no podía levantar los
+  servicios de sus E2E, tras dos STOP & ASK (#186).
+- `review/SKILL.md` (paso 1): la base de la revisión es el merge-base de la rama de la fase con su rama base, no el padre
+  del commit de arranque: un commit de la fase hecho antes del de arranque quedaba fuera del diff revisado (#187).
+- `phase/cierre.md §Cierre de fase` (paso 5): lo que el RESULTADO deja para una condición futura lleva su fila
+  `diferido — <condición observable>` en `.ai/BACKLOG.md`, y el RESULTADO la cita por su número. Tres fases dejaron «para
+  R3» o «si aparece un cuarto» sólo en su prosa, y no llegó al BACKLOG hasta la revisión de la épica (#184).
+- `plan-phase/SKILL.md §Fases redactadas por adelantado` y `phase/cierre.md §Cierre de fase` (paso 2): una fase no
+  afirma en un test la ausencia de lo que una fase posterior de su épica va a añadir; si lo hace, la posterior lo
+  nombra en su §4 como cambio autorizado, y «Lo que la siguiente fase necesita saber» nombra los casos que fijan un
+  estado provisional. Una fase fijó «un admin no tiene menú» y las dos siguientes pararon a preguntar al ver que su
+  trabajo lo deshacía (#183).
+
 ## [2.27.1] — 2026-10-28
 
 ### Corregido

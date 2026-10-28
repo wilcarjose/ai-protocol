@@ -2,6 +2,23 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## [4.5.0] — 2026-10-28
+
+Compatible con el núcleo `>=2.21.0 <3.0.0`: no cambia.
+
+### Añadido
+
+- `.claude/settings.json`: `allow` de `gh api -X PATCH repos/*/pulls/* -F body=@.ai/epics/*`, la alternativa de
+  `phase/cierre.md §Entrega` cuando `gh pr edit` falla. Acotada al cuerpo desde un archivo de la fase: no deja cerrar
+  un PR ni cambiar su rama base (#189).
+- `.ai/rules/tests.md` (los puertos de un E2E): los servidores que un E2E levanta además del de la app (una API rota
+  que sirve el mismo build) toman su puerto de una variable, con un valor poco habitual, y no se reutiliza lo que
+  ya escuche ahí; el Paso A dice qué puertos usa el E2E y comprueba que están libres. En un host que comparte
+  desarrollo y staging, el E2E reutilizó el staging que escuchaba en el 3001 y falló sobre `main` (#188).
+- `.ai/rules/tests.md` (servicios de un E2E): `bin/e2e-services.sh` admite un buzón de correo que no es un contenedor,
+  con `E2E_MAILPIT_URL` y `E2E_MAILPIT_SMTP_*`, para entornos sin Docker (un VPS). El script del proyecto ya lo hacía,
+  pero sólo se deducía leyéndolo (#186).
+
 ## [4.4.0] — 2026-10-28
 
 Compatible con el núcleo `>=2.21.0 <3.0.0`: no cambia.

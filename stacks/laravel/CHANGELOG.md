@@ -3,6 +3,16 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.3.0] — 2026-10-28
+
+Compatible con el núcleo `>=2.21.0 <3.0.0`: no cambia.
+
+### Añadido
+
+- `.claude/settings.json`: `allow` de `gh api -X PATCH repos/*/pulls/* -F body=@.ai/epics/*`, la alternativa de
+  `phase/cierre.md §Entrega` cuando `gh pr edit` falla. Acotada al cuerpo desde un archivo de la fase: no deja cerrar
+  un PR ni cambiar su rama base (#189).
+
 ## [3.2.0] — 2026-10-28
 
 Compatible con el núcleo `>=2.21.0 <3.0.0`: no cambia.

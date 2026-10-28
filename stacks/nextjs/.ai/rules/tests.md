@@ -51,6 +51,16 @@
     de error sin `Accept-Language`) y se comprueba que el proceso es el que arrancó `up`; no con una orden que relee
     el `.env` en un proceso nuevo, como `php artisan config:show app.locale`, que puede dar otro valor que el del
     servidor levantado.
+  - **Sin Docker** (un VPS, por ejemplo): el buzón de correo no tiene que ser un contenedor. El script admite un
+    Mailpit que ya corre como binario: `E2E_MAILPIT_URL` (por omisión `http://localhost:8025`) apunta a su API y
+    `E2E_MAILPIT_SMTP_HOST` y `E2E_MAILPIT_SMTP_PORT` a su SMTP (por omisión `127.0.0.1:1025`). Con `E2E_MAILPIT_URL`
+    puesta, `up`, `check` y `down` no tocan ningún contenedor, y no hace falta `docker`.
+- **Los puertos de un E2E.** Los servidores que levanta además del de la app (una API rota que sirve el mismo build,
+  por ejemplo) no se fijan en un puerto corriente: el puerto sale de una variable (`E2E_BROKEN_API_PORT`) con un valor
+  poco habitual (`3101`), y su `webServer` lleva `reuseExistingServer: false`. Lo que escuche en un puerto fijo y
+  corriente puede ser otro proyecto, o el staging de un host que comparte desarrollo y staging, y un E2E que lo
+  reutiliza falla, o lo toca. El Paso A de la fase que trae el E2E dice qué puertos usa y comprueba que están libres
+  (`ss -ltnp`), con quién los ocupa si no.
 - **Rendimiento con Lighthouse CI**: el paso `lighthouse` de `.github/workflows/verify.yml` mide el build que deja
   `bin/verify.sh` contra `.ai/project/lighthouse.json`, que es del proyecto: las URL y los presupuestos de
   `.ai/project/CROSS-CUTTING.md §Rendimiento`. Un presupuesto sólo se relaja con una decisión en `.ai/DOMAIN.md`.
