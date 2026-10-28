@@ -80,8 +80,21 @@ fi
 # ── Paquetes ────────────────────────────────────────────────────────────────
 step 'paquetes base'
 apt-get update -qq
-apt-get install -y -qq git tmux gh unzip curl ca-certificates openssl nginx redis-server certbot \
+apt-get install -y -qq git tmux unzip curl ca-certificates openssl nginx redis-server certbot \
     python3-certbot-dns-digitalocean postgresql-common software-properties-common > /dev/null
+
+# gh del repositorio oficial, no el de Ubuntu: el 24.04 trae la 2.45, y con ella `gh pr edit --body-file` falla
+# («Projects (classic) is being deprecated»), que es lo que pide la entrega de una fase.
+if [ ! -e /etc/apt/sources.list.d/github-cli.list ]; then
+    step 'GitHub CLI (repositorio oficial)'
+    install -d -m 755 /etc/apt/keyrings
+    curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /etc/apt/keyrings/githubcli-archive-keyring.gpg
+    chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
+    printf 'deb [arch=%s signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main\n' \
+        "$(dpkg --print-architecture)" > /etc/apt/sources.list.d/github-cli.list
+    apt-get update -qq
+fi
+apt-get install -y -qq gh > /dev/null
 
 if ! dpkg -s postgresql-17-postgis-3 > /dev/null 2>&1; then
     step 'PostgreSQL 17 con PostGIS'

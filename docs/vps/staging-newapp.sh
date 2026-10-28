@@ -103,7 +103,9 @@ if [ -r "$conf" ]; then
     [ "$old" = "$api_repo|$web_repo" ] \
         || die "$app ya existe con otros repos (staging-rmapp $app --yes, o usa otro nombre)"
 else
-    port=3001
+    # Desde el 4101, no desde el 3001: el 3000 a 3999 es del desarrollo (el servidor de Next.js, los E2E de base-web en el
+    # 3001 y el 3101), y un E2E que encuentra ocupado su puerto reutiliza el staging que escucha ahí.
+    port=${STAGING_PORT_BASE:-4101}
     if [ -n "$web_repo" ]; then
         used=$(cat "$CONF_DIR"/apps/*.conf 2> /dev/null | sed -n 's/^PORT=//p')
         while printf '%s\n' "$used" | grep -qx "$port"; do port=$((port + 1)); done

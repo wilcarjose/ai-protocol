@@ -285,9 +285,13 @@ build de Next.js necesita la memoria del VPS.
   quedan la clave de despliegue y los secrets del repo.
 - Actualizar los scripts: `git pull` del kit y `sudo sh docs/vps/bootstrap.sh …` otra vez.
 
-**Los puertos de Next.js.** Cada web escucha en un puerto local (3001, 3002…) en todas las interfaces, no sólo en
+**Los puertos de Next.js.** Cada web escucha en un puerto local (4101, 4102…) en todas las interfaces, no sólo en
 `127.0.0.1`: con `next start -H 127.0.0.1` Next.js 16 falla (500) cuando nginx le manda `X-Forwarded-Proto: https`. Los
-protege ufw, que sólo deja pasar SSH, 80 y 443; no abras otros puertos.
+protege ufw, que sólo deja pasar SSH, 80 y 443; no abras otros puertos. Empiezan en el **4101** (`STAGING_PORT_BASE`) y no
+en el 3001: el 3000 a 3999 es del desarrollo (el servidor de Next.js y los E2E de `base-web`, en el 3001 y el 3101), y un
+E2E que encuentra ocupado su puerto reutiliza el staging que escucha ahí. Para mover una app ya creada a otro puerto,
+cambia `PORT=` en `/etc/staging/apps/<app>.conf` y repite el mismo `staging-newapp <app> --api … --web …`: vuelve a
+escribir el servidor de nginx y la unidad, y la despliega.
 
 **Lo que no hay:** previews por PR (un solo staging por app, el de `main`), rollback automático (se vuelve atrás con un
 `revert` y otro despliegue) ni aislamiento entre apps de staging (todas corren como `staging`; la barrera es la de los
