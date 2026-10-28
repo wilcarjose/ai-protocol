@@ -140,6 +140,12 @@ plantilla lo pide, «Migraciones: ninguna».
 Se puede redactar una fase antes de que cierre la anterior: sirve para planificar. Anota en su §2 o en su §8 qué
 supuestos dependen de la fase anterior. El ejecutor la revalida en el Paso A (`.claude/skills/phase/SKILL.md §Paso A — Orientación`).
 
+**Si una fase posterior amplía lo que construye una anterior de la misma épica** (le añade items a un menú, campos a un
+diálogo), la anterior no afirma en un test la ausencia de eso: escribe lo que hay («el menú de un `admin` no tiene
+items de rol»), no lo que falta («un `admin` no tiene menú»). Si no puede evitarlo, la posterior nombra ese caso en
+su §4 como cambio autorizado. Sin eso, la fase que lo deshace a propósito para a preguntar en su Paso A, y el STOP &
+ASK se repite en cada fase redactada a la vez.
+
 ## Antes de dar el plan por listo
 
 1. **Mide lo que el plan da por hecho**, que es de donde salen las preguntas del Paso A:

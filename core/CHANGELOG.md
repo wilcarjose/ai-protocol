@@ -3,6 +3,16 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Cambiado
+
+- `plan-phase/SKILL.md §Fases redactadas por adelantado` y `phase/cierre.md §Cierre de fase` (paso 2): una fase no
+  afirma en un test la ausencia de lo que una fase posterior de su épica va a añadir; si lo hace, la posterior lo
+  nombra en su §4 como cambio autorizado, y «Lo que la siguiente fase necesita saber» nombra los casos que fijan un
+  estado provisional. Una fase fijó «un admin no tiene menú» y las dos siguientes pararon a preguntar al ver que su
+  trabajo lo deshacía (#183).
+
 ## [2.27.1] — 2026-10-28
 
 ### Corregido
