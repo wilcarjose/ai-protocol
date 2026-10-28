@@ -24,7 +24,10 @@
    `bin/verify.sh` enlaza una (las cerradas desde el 2026-10-23). Una casilla `[humano]` no la marca la IA: la evidencia la aporta la persona
    (§Evidencia humana).
 4. Decisiones de negocio nuevas a `.ai/DOMAIN.md §Decisiones tomadas`, con fecha y fase.
-5. Hallazgos fuera de alcance a `.ai/BACKLOG.md`, sin arreglarlos (`CLAUDE.md §Alcance`).
+5. Hallazgos fuera de alcance a `.ai/BACKLOG.md`, sin arreglarlos (`CLAUDE.md §Alcance`). **Lo que el RESULTADO deja
+   para más adelante** (una comprobación, una extracción, un arreglo que espera a una condición: «para la siguiente
+   ronda», «si aparece un cuarto») lleva también su fila `diferido — <condición observable>`, y el RESULTADO la cita
+   por su número: lo que sólo está en su prosa no llega a nadie.
 6. **Fricciones del protocolo**: lo anotado en «Qué mejorarías del protocolo» pasa a filas de `.ai/PROTOCOL.md`
    (§Fricciones del protocolo).
 7. **Memoria archivada** (§Archivo de la memoria), también las filas del BACKLOG `planificado` para esta fase.
