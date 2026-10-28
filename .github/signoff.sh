@@ -75,7 +75,7 @@ fi
 
 # ── 4. La CI, en su lugar ───────────────────────────────────────────────────
 if [ -n "$repo" ] && gh workflow run kit.yml --ref "$branch" > /dev/null 2>&1; then
-    printf '⚠ signoff: kit.yml corre en la CI sobre «%s» y deja el check «kit»\n' "$branch"
+    printf '⚠ signoff: kit.yml corre en la CI sobre «%s» y, al acabar, publica el status «kit» en su commit.\n  Hasta entonces el PR sigue BLOCKED: no está firmado todavía.\n' "$branch"
     exit 0
 fi
 printf '⚠ signoff: no pude publicar el check ni lanzar la CI. Desde una máquina con gh:\n' >&2

@@ -157,7 +157,8 @@ json_list() {
 
 # sha <archivo>: su suma SHA-256.
 sha() {
-    if command -v sha256sum > /dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d ' ' -f 1
+    if command -v sha256sum > /dev/null 2>&1; then h=$(sha256sum "$1"); else h=$(shasum -a 256 "$1"); fi
+    printf '%s' "${h%% *}"
 }
 
 # vcmp <a> <b>: -1, 0 o 1, comparando X.Y.Z y, a igualdad, la versión con sufijo (-dev) antes que sin él.
@@ -322,7 +323,10 @@ count() { grep -cx "$1" "$TMPD/counts"; }
 
 put() {
     [ "$DRY" -eq 1 ] && return 0
-    mkdir -p "$(dirname "$TARGET/$2")" && cp "$1" "$TARGET/$2"
+    case "$2" in
+        */*) [ -d "$TARGET/${2%/*}" ] || mkdir -p "$TARGET/${2%/*}" || return 1 ;;
+    esac
+    cp "$1" "$TARGET/$2"
 }
 
 # ── Proyecto nuevo ──────────────────────────────────────────────────────────

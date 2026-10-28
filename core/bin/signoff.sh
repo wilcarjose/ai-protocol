@@ -18,7 +18,8 @@
 #      ya había pasado aquí, y cada push de un PR gastaba minutos de la CI.
 #   4. Si gh no puede publicarlo (sin gh, sin permiso o el proxy de la nube),
 #      lanza esa verificación en la CI (gh workflow run verify.yml --ref
-#      <rama>), que deja el mismo check en el mismo commit. Si tampoco puede,
+#      <rama>), que al acabar publica el mismo status en ese commit (hasta
+#      entonces el PR sigue BLOCKED). Si tampoco puede,
 #      imprime esa orden, para lanzarla desde otra máquina.
 #
 #   Lo corre la entrega de una fase (.claude/skills/phase/cierre.md §Entrega)
@@ -89,7 +90,7 @@ fi
 # ── 4. Sin status: la CI ────────────────────────────────────────────────────
 [ "$rc" -eq 0 ] || die "verify falla y no pude publicarlo en $sha: arréglalo antes de entregar"
 if [ -n "$repo" ] && gh workflow run verify.yml --ref "$branch" > /dev/null 2>&1; then
-    printf '⚠ signoff: no pude publicar el status; verify.yml corre en la CI sobre «%s» y deja el check «verify»\n' "$branch"
+    printf '⚠ signoff: no pude publicar el status; verify.yml corre en la CI sobre «%s» y, al acabar, publica el status «verify» en su commit.\n  Hasta entonces el PR sigue BLOCKED: no está firmado todavía.\n' "$branch"
     exit 0
 fi
 printf '⚠ signoff: verify en verde, pero no pude publicarlo ni lanzar la CI. Desde una máquina con gh:\n' >&2

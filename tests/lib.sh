@@ -301,9 +301,52 @@ estropea() {
     esac
 }
 
-# provoke <caso> <qué se estropea> <texto que el guardián tiene que imprimir>: el defecto, sobre una instalación
+# Casos en paralelo. Con PARALLEL_CASES=1 (tests/run.sh, donde «fresh» da una copia propia por caso), case_job corre
+# cada caso en un subshell, de JOBS en JOBS, con su salida y sus contadores aparte; case_flush espera, imprime las
+# salidas en el orden de los casos y suma FAIL y DETECTED. Sin esa variable (los e2e, que restauran un solo proyecto con
+# git), case_job corre el caso en el acto.
+CASE_N=0
+CASE_RUNNING=0
+case_job() {
+    if [ -z "${PARALLEL_CASES:-}" ]; then "$@"; return; fi
+    CASE_N=$((CASE_N + 1))
+    cf="$PARDIR/$$-$CASE_N"
+    ( trap - EXIT; rcf=$cf.rc; FAIL=0; DETECTED=0; "$@"; echo "$FAIL $DETECTED" > "$rcf" ) > "$cf.out" 2>&1 &
+    CASE_RUNNING=$((CASE_RUNNING + 1))
+    if [ "$CASE_RUNNING" -ge "${JOBS:-4}" ]; then wait; CASE_RUNNING=0; fi
+}
+case_flush() {
+    [ -n "${PARALLEL_CASES:-}" ] || return 0
+    wait
+    CASE_RUNNING=0
+    i=1
+    while [ "$i" -le "$CASE_N" ]; do
+        cf="$PARDIR/$$-$i"
+        cat "$cf.out"
+        if [ -f "$cf.rc" ]; then
+            read -r f d < "$cf.rc"
+            [ "$f" -eq 0 ] || FAIL=1
+            DETECTED=$((DETECTED + d))
+        else FAIL=1; printf '  ✗ un caso no terminó\n'; fi
+        rm -f "$cf.out" "$cf.rc"
+        i=$((i + 1))
+    done
+    CASE_N=0
+}
+
+# Con SKIP_VARIANTS=1 (tests/run.sh, en los stacks que no son el primero) sólo corren los casos con número, que son los
+# fallos de la cabecera: las variantes con letra prueban la lógica del núcleo, igual en todos los stacks.
+case_skip() {
+    [ -n "${SKIP_VARIANTS:-}" ] || return 1
+    case "$1" in *[!0-9]*) return 0 ;; esac
+    return 1
+}
+provoke() { case_skip "$1" || case_job provoke_now "$@"; }
+accept() { case_skip "$1" || case_job accept_now "$@"; }
+
+# provoke_now <caso> <qué se estropea> <texto que el guardián tiene que imprimir>: el defecto, sobre una instalación
 # limpia que da «fresh <caso>» (la define quien carga este archivo: una copia, o el proyecto restaurado con git).
-provoke() {
+provoke_now() {
     d=$(fresh "$1") || { printf '  ✗ %-3s %s: no hay una instalación limpia\n' "$1" "$2"; FAIL=1; return; }
     if ! ( cd "$d" && estropea "$1" ); then
         printf '  ✗ %-3s %s: no se pudo provocar\n' "$1" "$2"; FAIL=1; return
@@ -321,7 +364,7 @@ provoke() {
 }
 
 # accept <caso> <qué se cambia>: sobre una instalación limpia, un cambio que el guardián tiene que aceptar.
-accept() {
+accept_now() {
     d=$(fresh "$1") || { printf '  ✗ %-3s %s: no hay una instalación limpia\n' "$1" "$2"; FAIL=1; return; }
     ( cd "$d" && estropea "$1" ) || { printf '  ✗ %-3s %s: no se pudo preparar\n' "$1" "$2"; FAIL=1; return; }
     if out=$(sh "$d/bin/check-docs.sh" --strict 2>&1); then printf '  ✓ %-3s %s\n' "$1" "$2"
@@ -418,6 +461,7 @@ guardian_cases() {
     accept  15n 'entorno: «Entorno local» dice «ninguno — <motivo>»'
     accept  15v 'entorno: «Entorno local» dice qué variable cambia'
     accept  15a 'entorno: una fase de antes, sin «Entorno local»'
+    case_flush
     # Los casos con letra son variantes: no cuentan entre los de la cabecera.
     n=$DETECTED
     note=''
