@@ -241,14 +241,6 @@ epic_table() {
     section "$1" 'Fases' | awk -F'|' '/^\|/ { p = $2; gsub(/[ \t`]/, "", p); if (p ~ /^[0-9][0-9][a-z]?$/) print p }'
 }
 
-# has_phase <NN> <FF>: 0 si la épica NN tiene la fase FF en su tabla «Fases».
-has_phase() {
-    for plan in "$AI"/epics/"$1"-*/epic-plan.md; do
-        [ -f "$plan" ] || continue
-        epic_table "$plan" | grep -qx "$2" && return 0
-    done
-    return 1
-}
 
 # ── Datos compartidos ───────────────────────────────────────────────────────
 # El mapa: «épica fase estado», una fila por fase, en el orden de STATE.md.
@@ -401,6 +393,7 @@ for f in "$AI"/epics/*/phase-*.md; do
     phase_section "$f" 'Plan de commits' | grep -qE '^\| *[0-9]+[a-z]? *\|' || bad "$r: «Plan de commits» sin filas"
 
     # «Depende de» sólo cita fases anteriores de su épica; las de otra épica («NN/FF») no se comparan.
+    # shellcheck disable=SC2013  # una fase por palabra: los números de fase no llevan espacios
     for dep in $(sed -n '/\*\*Depende de:\*\*/{s/.*\*\*Depende de:\*\* *//;s#[0-9][0-9]/[0-9][0-9][a-z]*##g;p;q;}' "$f" \
                  | grep -oE '[0-9][0-9][a-z]?'); do
         first=$(printf '%s\n%s\n' "$dep" "$p" | sort | head -n 1)
@@ -438,6 +431,7 @@ for f in "$AI"/epics/*/phase-*.md; do
     # La evidencia que sólo puede dar la persona («- [ ] [humano] …») es de operación o de validación externa, y
     # es lo único que una ESPERA_EVIDENCIA deja abierto (.claude/skills/phase/cierre.md §Evidencia humana).
     phase_section "$f" 'Criterios de éxito' | strip_comments - > "$TMPD/crit"
+    # shellcheck disable=SC2046  # tres números, partidos a propósito
     set -- $(awk '/^- \[[ x]\] \[humano\]/ { h++ } /^- \[ \] \[humano\]/ { ho++ } /^- \[ \]/ && !/^- \[ \] \[humano\]/ { a++ }
         END { print h + 0, ho + 0, a + 0 }' "$TMPD/crit")
     hum=$1; hum_open=$2; auto_open=$3
@@ -583,6 +577,7 @@ for plan in "$AI"/epics/*/epic-plan.md; do
     epic_table "$plan" | awk -v n="$nn" '{ print n "/" $0 }' >> "$PH"
 done
 REFS="$TMPD/phase-refs"
+# shellcheck disable=SC2016  # los $ son de awk
 {
     for f in "$DOMAIN" "$STATE" "$BACKLOG" "$MANIFEST" "$AI"/epics/*/*.md "$ARCHIVE"/*.md; do
         [ -f "$f" ] && printf '%s\n' "$f"
