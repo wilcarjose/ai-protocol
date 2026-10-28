@@ -311,6 +311,7 @@ case_job() {
     if [ -z "${PARALLEL_CASES:-}" ]; then "$@"; return; fi
     CASE_N=$((CASE_N + 1))
     cf="$PARDIR/$$-$CASE_N"
+    # shellcheck disable=SC2030  # el subshell cuenta aparte; case_flush suma lo que deja en $cf.rc
     ( trap - EXIT; rcf=$cf.rc; FAIL=0; DETECTED=0; "$@"; echo "$FAIL $DETECTED" > "$rcf" ) > "$cf.out" 2>&1 &
     CASE_RUNNING=$((CASE_RUNNING + 1))
     if [ "$CASE_RUNNING" -ge "${JOBS:-4}" ]; then wait; CASE_RUNNING=0; fi
@@ -326,6 +327,7 @@ case_flush() {
         if [ -f "$cf.rc" ]; then
             read -r f d < "$cf.rc"
             [ "$f" -eq 0 ] || FAIL=1
+            # shellcheck disable=SC2031  # la cuenta del subshell llega por $cf.rc, no por la variable
             DETECTED=$((DETECTED + d))
         else FAIL=1; printf '  ✗ un caso no terminó\n'; fi
         rm -f "$cf.out" "$cf.rc"

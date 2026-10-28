@@ -93,8 +93,7 @@ else
     if ! pr_read "$branch"; then
         # Sin PR: sólo vale una rama de worktree sin nada propio (limpia y ancestro de origin/<base>), que se adelanta.
         : > "$INFO"
-        git rev-parse -q --verify origin/main > /dev/null \
-            && git merge-base --is-ancestor HEAD origin/main \
+        { git rev-parse -q --verify origin/main > /dev/null && git merge-base --is-ancestor HEAD origin/main; } \
             || die "«$branch» no tiene PR y tiene commits que origin/main no tiene: no sé a qué rama volver (git switch main)"
         nopr=1
     fi
