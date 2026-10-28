@@ -57,7 +57,7 @@ regla, no es bloqueante.
 3. **Criterios.** El diff permite cumplir cada criterio de éxito tal como está escrito: si uno no se puede cumplir
    con lo que hay, es bloqueante. No compruebas su evidencia, que se escribe después. Si ya hay casillas marcadas,
    cada una tiene su salida en «Verificación» o en su archivo de evidencia y muestra lo que la casilla pide; marcarla
-   con otra prueba, o una `[humano]` sin evidencia de la persona, es bloqueante
+   con otra prueba, o una `[humano]` o `[entorno]` sin evidencia de la persona, es bloqueante
    (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`).
 4. **Dependencias.** Un paquete nuevo en `composer.json`, `package.json` o su lockfile que la fase no autoriza
    (`.ai/WORKFLOW.md §Dependencia nueva`).

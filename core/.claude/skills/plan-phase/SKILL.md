@@ -63,7 +63,8 @@ En los dos últimos, lo que sólo la persona puede comprobar va en su casilla `-
 quién la aporta, qué tiene que mostrar (una salida, una captura, un enlace) y dónde se pega. La IA no la marca: la
 fase cierra en `ESPERA_EVIDENCIA` hasta que la persona la aporta
 (`.claude/skills/phase/cierre.md §Evidencia humana`). En una fase de código, `bin/check-docs.sh` rechaza
-`[humano]`.
+`[humano]`. Lo que se puede ejecutar tal cual pero no en el entorno donde corre la fase (Docker en un VPS) es una
+casilla `[entorno]`, de cualquier tipo: no se planifica de antemano, la pone la persona si el Paso A lo descubre.
 
 ### Fases ligeras
 

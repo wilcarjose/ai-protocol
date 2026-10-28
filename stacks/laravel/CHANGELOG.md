@@ -3,6 +3,15 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+Compatible con el núcleo `>=2.29.0 <3.0.0`: **sube el mínimo** (era `>=2.21.0`).
+
+### Añadido
+
+- `.ai/templates/phase.template.md`: el comentario de «Criterios de éxito» nombra la casilla `[entorno]`, que sólo
+  entiende el guardián del núcleo 2.29.0 (#185).
+
 ## [3.3.0] — 2026-10-28
 
 Compatible con el núcleo `>=2.21.0 <3.0.0`: no cambia.

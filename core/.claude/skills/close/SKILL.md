@@ -35,7 +35,7 @@ Rellena el RESULTADO con lo **verificable**:
 
 - **Estado final:** `HECHA` sólo si `bin/verify.sh` está verde, todos los entregables están y todas las casillas de
   «Criterios de éxito» se cumplen tal como están escritas (`.ai/WORKFLOW.md §Un criterio de éxito no se puede
-  cumplir`); `ESPERA_EVIDENCIA` si sólo faltan casillas `[humano]`. Si falta algo, `BLOQUEADA` o
+  cumplir`); `ESPERA_EVIDENCIA` si sólo faltan casillas `[humano]` o `[entorno]`. Si falta algo, `BLOQUEADA` o
   `VERIFICACION_ROJA`, con el detalle; si el motivo es una pregunta sin responder, `BLOQUEADA` y la pregunta en
   `.ai/DOMAIN.md §Decisiones pendientes`.
 - «Archivos tocados realmente» sale de `git diff --stat`, no de la lista prevista.

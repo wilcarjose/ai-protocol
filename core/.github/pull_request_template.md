@@ -24,7 +24,7 @@
 
 ## Evidencia pendiente
 
-<!-- Sólo en ESPERA_EVIDENCIA: las casillas [humano] abiertas y quién aporta cada evidencia. Llega después, con un
+<!-- Sólo en ESPERA_EVIDENCIA: las casillas [humano] o [entorno] abiertas y quién aporta cada evidencia. Llega después, con un
      commit «chore(phase-<NN>-<FF>): evidence» (.claude/skills/phase/cierre.md §Evidencia humana). -->
 
 —

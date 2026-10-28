@@ -112,7 +112,10 @@ el motor o el servicio que dice. Su salida —o su evidencia, si no es un comand
 del RESULTADO, o a un archivo de evidencia que el RESULTADO enlaza si pasa de 40 líneas
 (`.claude/skills/phase/cierre.md §Cierre de fase`), y entonces se marca la casilla. Si no se puede ejecutar así (falta un servicio o un
 dato, el comando está mal escrito, depende de algo que la fase no controla) o no se cumple, **te detienes**:
-corregir el criterio o moverlo a otra fase lo decide el Tech Lead.
+corregir el criterio o moverlo a otra fase lo decide el Tech Lead. Si lo que falta es el entorno (una herramienta que no
+existe aquí, como Docker en un VPS) y el criterio está bien escrito, el Tech Lead puede pasarlo a una casilla
+`[entorno]`: la fase cierra `ESPERA_EVIDENCIA` y el criterio se ejecuta donde sí se puede
+(`.claude/skills/phase/cierre.md §Evidencia humana`).
 Si el Tech Lead autoriza cambiar el comando de un criterio, **en la misma pregunta** buscas ese comando en el «Criterio
 de cierre» del epic-plan y propones el mismo cambio: si no, la casilla del epic-plan sigue mal hasta cerrar la épica y
 cuesta otro STOP & ASK.

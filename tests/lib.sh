@@ -181,6 +181,11 @@ estropea() {
         2h) criterion .ai/epics/01-demo/phase-02.md '- [x] [humano] Prueba.' ;;
         2w) edit .ai/epics/02-paquete/phase-02.md 's/^- \[ \] \[humano\]/- [x] [humano]/' ;;
         2x) awk_edit .ai/epics/02-paquete/phase-02.md '!d && /^- \[x\]/ { sub(/\[x\]/, "[ ]"); d = 1 } { print }' ;;
+        # Una casilla [entorno] vale en una fase de código, que espera su evidencia (2y); marcada, ya no hay nada que
+        # esperar (2z).
+        2y|2z) edit .ai/epics/02-paquete/phase-02.md 's/^> \*\*Tipo:\*\* .*/> **Tipo:** código/; s/\[humano\]/[entorno]/; s/ · reducida:\*\*/:**/'
+            [ "$1" = 2z ] && edit .ai/epics/02-paquete/phase-02.md 's/^- \[ \] \[entorno\]/- [x] [entorno]/'
+            true ;;
         2l) awk_edit .ai/epics/02-paquete/phase-03.md '{ print } /^2\.$/ { print "3. Otro." }' ;;
         2c) edit .ai/epics/02-paquete/phase-03.md 's/^> \*\*Contrato HTTP:\*\* SIN CAMBIOS$/> **Contrato HTTP:** CAMBIO AUTORIZADO (prueba)/' ;;
         # La revisión: un bloqueante abierto (2r) o resuelto (2v), y una fase cerrada sin revisar (2s).
@@ -390,8 +395,10 @@ guardian_cases() {
     provoke 2t 'fases: un «Tipo:» que no existe'                     '«Tipo:» es «otro»'
     accept  2a 'fases: una fase sin «Tipo:» (código, como las de antes)'
     provoke 2h 'fases: una casilla [humano] en una fase de código'  'tiene casillas [humano] y es de tipo código'
-    provoke 2w 'fases: ESPERA_EVIDENCIA sin casilla [humano] abierta' 'no tiene ninguna casilla [humano] abierta'
-    provoke 2x 'fases: ESPERA_EVIDENCIA con una casilla sin [humano] abierta' 'casilla(s) sin [humano] sin marcar'
+    provoke 2w 'fases: ESPERA_EVIDENCIA sin casilla [humano] abierta' 'no tiene ninguna casilla [humano] ni [entorno] abierta'
+    provoke 2x 'fases: ESPERA_EVIDENCIA con una casilla sin [humano] abierta' 'casilla(s) sin [humano] ni [entorno] sin marcar'
+    accept  2y 'fases: una de código en ESPERA_EVIDENCIA con una casilla [entorno] abierta'
+    provoke 2z 'fases: ESPERA_EVIDENCIA con su casilla [entorno] ya marcada' 'no tiene ninguna casilla [humano] ni [entorno] abierta'
     provoke 2l 'fases: una ligera con tres entregables'              'es ligera y tiene 3 entregable(s)'
     provoke 2c 'fases: una ligera que cambia el contrato'            'es ligera y cambia el contrato'
     provoke 2r 'fases: una HECHA con un bloqueante abierto'          '1 hallazgo(s) bloqueante(s) de «Revisión» sin resolver'

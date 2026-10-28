@@ -3,6 +3,20 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Añadido
+
+- Casilla `[entorno]` en «Criterios de éxito»: un criterio que se puede ejecutar tal como está escrito, pero no en el
+  entorno donde corre la fase (Docker en un VPS). Vale en una fase de cualquier tipo, también de código: la pone la
+  persona, no la IA, cuando el Paso A o el cierre descubre el bloqueo, y la fase cierra `ESPERA_EVIDENCIA` hasta que
+  el criterio se ejecuta donde sí se puede. `bin/check-docs.sh` deja de exigir que una `ESPERA_EVIDENCIA` sea de
+  operación o de validación externa: basta con una casilla `[humano]` o `[entorno]` abierta y ninguna otra sin
+  marcar; `[humano]` sigue rechazada en una fase de código. Descrito en `phase/cierre.md §Evidencia humana`,
+  `.ai/WORKFLOW.md §2.10`, `phase/SKILL.md`, `close/SKILL.md`, `plan-phase/SKILL.md`, `agents/reviewer.md` y la
+  plantilla del PR. `tests/lib.sh` prueba las dos direcciones (casos `2y` y `2z`). Una fase ejecutada en un VPS sin
+  Docker sólo pudo cerrar `BLOQUEADA`, tras dos STOP & ASK, por una causa del entorno y no del código (#185).
+
 ## [2.28.0] — 2026-10-28
 
 ### Cambiado
