@@ -40,8 +40,8 @@ puede publicarlo a través del script, que antes corre el verify (`.claude/setti
 
 ## VPS
 
-El modo por defecto. Un servidor propio con Claude Code en modo servidor de Remote Control (`claude remote-control --spawn worktree`).
-Desde la app de Claude abres una sesión en el VPS: corre allí, en su propio worktree de git, y sigue trabajando
+El modo por defecto. Un servidor propio con Claude Code en modo servidor de Remote Control (`claude remote-control --spawn same-dir`).
+Desde la app de Claude abres una sesión en el VPS: corre allí, en la carpeta del repo como en local, y sigue trabajando
 aunque cierres la app. El visto bueno del Paso A, los STOP & ASK y la pregunta del cierre llegan como avisos al
 teléfono. Las órdenes son de Ubuntu 24.04; en otra distribución cambian los paquetes, no los pasos.
 
@@ -155,46 +155,51 @@ Se filtran con `git log --author='(VPS)'`. Lo que escribe Claude lleva además s
 
 **Lo que hace `dev-setup`**, repetible y sobre cada carpeta que se le pase (`docs/vps/dev-setup.sh` dice los detalles):
 
-- En todo repo: ignora `.claude/worktrees/` en `.git/info/exclude` (el del clon, sin tocar el repo).
+- En todo repo: ignora `.claude/worktrees/` en `.git/info/exclude` (el del clon, sin tocar el repo), por si un servidor
+  se lanza en modo `worktree`.
 - En un repo de Laravel, además: una **base de desarrollo propia** (dueña `agentes`, con PostGIS) distinta de `testing`, el
-  `.env` apuntando a ella, `composer install`, la `APP_KEY`, las migraciones y un `.worktreeinclude` con `.env`.
+  `.env` apuntando a ella, `composer install`, la `APP_KEY`, las migraciones y un `.worktreeinclude` con `.env` (sólo
+  lo usa el modo `worktree`).
 
 **Por qué hace falta eso en Laravel.** El gate «contrato» de `bin/verify.sh` (`scramble:export`) lee el esquema de los
 modelos con la conexión de `.env`: sin `.env`, Laravel usa SQLite, que no existe, y el gate falla («Database file at
 path … does not exist»). En la CI de la API esa base es una distinta de la de los tests, creada y migrada; aquí es
-`dev-setup` quien la prepara. Y como un worktree es un checkout nuevo, sin `.env`, el `.worktreeinclude` hace que cada
-sesión de fase lo reciba. Las fases de un proyecto comparten esa base, igual que `testing`: una fase a la vez.
+`dev-setup` quien la prepara. Las fases de un proyecto comparten esa base, igual que `testing`: una fase a la vez.
 
-Cada worktree arranca sin dependencias: la primera orden de una fase es `composer install` o `npm ci`
-(`/phase; antes, composer install`).
+Las sesiones trabajan en el clon de `dev-setup`, así que encuentran su `.env`, `vendor/` y `node_modules/`. Sólo si el
+`composer.lock` o el `package-lock.json` cambió con lo fusionado hace falta `composer install` o `npm ci` antes de la
+fase (`/phase; antes, composer install`).
 
 ### Arranque
 
 La primera vez, a mano, para aceptar la confianza en el directorio y la confirmación de Remote Control:
 
 ```bash
-cd ~/mi-proyecto && claude remote-control --spawn worktree    # «y» a las dos preguntas; después, Ctrl+C
+cd ~/mi-proyecto && claude remote-control --spawn same-dir    # «y» a las dos preguntas; después, Ctrl+C
 ```
 
 Después, como servicio de systemd: [`docs/vps/remote-control@.service`](vps/remote-control@.service) lo lanza dentro
 de tmux, porque el servidor necesita un terminal, y lo reinicia si se cierra. Las órdenes están en su cabecera. Sin
-systemd, vale `tmux new -s mi-proyecto 'claude remote-control --spawn worktree'`, pero tendrás que relanzarlo tú si
+systemd, vale `tmux new -s mi-proyecto 'claude remote-control --spawn same-dir'`, pero tendrás que relanzarlo tú si
 el VPS se reinicia.
 
 **Una carpeta de proyecto con repos dentro** (`~/base/base-api`, `~/base/base-web`) tiene un servicio por carpeta donde
-se ejecutan fases, más uno para la propia carpeta de proyecto, donde se planifica. Ese último va en `same-dir`, porque
-un worktree de la carpeta de proyecto no lleva dentro los repos que su `.gitignore` ignora. Cada servicio declara su
-carpeta y su modo en `/etc/remote-control/<nombre>.env` (el nombre del servicio es libre: sin ese archivo, es
-`/home/agentes/<nombre>` y `worktree`):
+se ejecutan fases, más uno para la propia carpeta de proyecto, donde se planifica. Cada servicio declara su carpeta en
+`/etc/remote-control/<nombre>.env` (el nombre del servicio es libre: sin ese archivo, es `/home/agentes/<nombre>` y
+`same-dir`):
 
 ```bash
-printf 'DIR=/home/agentes/base/base-api\nSPAWN=worktree\n' | sudo tee /etc/remote-control/base-api.env
-printf 'DIR=/home/agentes/base\nSPAWN=same-dir\n'          | sudo tee /etc/remote-control/base.env
+printf 'DIR=/home/agentes/base/base-api\n' | sudo tee /etc/remote-control/base-api.env
+printf 'DIR=/home/agentes/base\n'          | sudo tee /etc/remote-control/base.env
 sudo systemctl enable --now remote-control@base-api remote-control@base
 ```
 
-El arranque a mano de arriba, una vez por carpeta, con el modo que va a tener (`--spawn same-dir` en la carpeta de
-proyecto).
+El arranque a mano de arriba, una vez por carpeta.
+
+**El modo `worktree`** (`SPAWN=worktree` en ese archivo) da a cada sesión su propio worktree de git en
+`.claude/worktrees/<nombre>`, para tener varias a la vez en la misma carpeta. Cada worktree es un checkout nuevo, sin
+dependencias (y sin `.env`, salvo por el `.worktreeinclude`), y en la carpeta de proyecto no lleva dentro los repos
+que su `.gitignore` ignora. Por eso no es el modo por omisión.
 
 **Los avisos push:** en el teléfono, la app de Claude con la misma cuenta, con permiso para notificar. En el VPS,
 `claude`, `/config` y activa **Push when actions required** (permisos y preguntas, como el visto bueno del Paso A) y
@@ -203,10 +208,9 @@ proyecto).
 ### El día a día desde el teléfono
 
 1. En la app de Claude, *Code*: el servidor del VPS sale con un icono de ordenador y un punto verde. Abre una sesión
-   nueva en él. Tendrá su worktree en `.claude/worktrees/<nombre>`, en una rama `worktree-<nombre>` que sale de
-   `origin/main`.
-2. Escribe `/phase; antes, composer install` (o `npm ci`): el worktree es un checkout nuevo, sin dependencias. Si el
-   proyecto necesita su `.env` de desarrollo, un `.worktreeinclude` con `.env` en la raíz lo copia a cada worktree.
+   nueva en él. Trabaja en la carpeta del repo, en la rama que haya sacada.
+2. Escribe `/phase`: trae el remoto y crea la rama de la fase desde `origin/main`, con el árbol limpio. Si lo
+   fusionado cambió las dependencias, `/phase; antes, composer install` (o `npm ci`).
 3. Responde el Paso A y los STOP & ASK cuando llegue el aviso.
 4. Al cierre, la fase te pregunta qué mejorarías del protocolo, empuja su rama y abre el PR. Revísalo y fusiónalo
    desde GitHub.
@@ -214,11 +218,11 @@ proyecto).
 
 Tres reglas:
 
-- **Las fases, sólo en las sesiones que abres.** El servidor crea además una sesión en la carpeta del repo: ésa no
-  ejecuta fases, porque su `main` local se queda atrás y tiene dentro los worktrees de las demás.
+- **Una sesión a la vez por carpeta.** Todas comparten el árbol y la rama sacada: si dos trabajan a la vez, una cambia
+  de rama o pisa archivos bajo la otra. Antes de abrir otra, la anterior ha cerrado (o archívala).
 - **Una fase a la vez por proyecto:** todas comparten la base `testing`.
-- **`.claude/worktrees/` en el `.gitignore` del proyecto**, para que la carpeta del repo no los vea como archivos
-  nuevos. Un worktree ya fusionado se borra con `git worktree remove .claude/worktrees/<nombre>`.
+- **El árbol, limpio entre sesiones.** Una fase deja su rama empujada y sin cambios sueltos. Si una sesión se cortó a
+  medias, `/close` la rescata antes de empezar otra; `/sync-main` vuelve a `main` al día tras el merge.
 
 ### Aislamiento con staging
 
@@ -369,7 +373,7 @@ con Composer o Node). Termina igual que en el VPS: push de la rama de la fase y 
 
 | | VPS | Nube | Local con Docker Compose | Local con Remote Control |
 |---|---|---|---|---|
-| Dónde corre | Tu servidor, cada sesión en su worktree | VM de Anthropic, nueva en cada sesión | Tu máquina y tus contenedores | Tu máquina |
+| Dónde corre | Tu servidor, en la carpeta del repo | VM de Anthropic, nueva en cada sesión | Tu máquina y tus contenedores | Tu máquina |
 | Sigue si apagas el ordenador | Sí | Sí | No | No |
 | Entorno | El del VPS, sin Docker, como staging | Imagen común + script de preparación | El de la Compose del proyecto | El de tu máquina |
 | Credenciales de GitHub | Las de `agentes` en el VPS (`gh auth login`) | El proxy; nunca entran en la VM | Las tuyas | Las tuyas |

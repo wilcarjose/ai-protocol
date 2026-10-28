@@ -1,16 +1,17 @@
 # remote-control@.service — el servidor de Remote Control de un proyecto, como servicio de systemd (docs/modos.md
 # §VPS). %i es el nombre del servicio; por omisión, la carpeta del proyecto en el home del usuario de los agentes
-# (/home/agentes/<nombre>) y el modo `worktree`.
+# (/home/agentes/<nombre>) y el modo `same-dir`: cada sesión trabaja en la propia carpeta, como en local, y por eso
+# hay una sola a la vez por carpeta.
 #
 #   sudo cp remote-control@.service /etc/systemd/system/ && sudo systemctl daemon-reload
 #   sudo systemctl enable --now remote-control@mi-proyecto
 #
-# Una carpeta que no cuelga directamente del home (un repo dentro de una carpeta de proyecto, ~/base/base-api) o que
-# no corre fases (la carpeta de proyecto, donde se planifica: `same-dir`, porque un worktree no lleva dentro los repos
-# anidados) se declara en /etc/remote-control/<nombre>.env:
+# Una carpeta que no cuelga directamente del home (un repo dentro de una carpeta de proyecto, ~/base/base-api) se
+# declara en /etc/remote-control/<nombre>.env. Ahí también se vuelve al modo `worktree`, una sesión en su propio
+# worktree de git, si alguna vez hacen falta varias a la vez en la misma carpeta:
 #
 #   DIR=/home/agentes/base/base-api
-#   SPAWN=worktree
+#   SPAWN=same-dir
 #
 # El servidor necesita un terminal: corre dentro de tmux, con un socket por servicio. Para ver su URL y su QR:
 #   sudo -iu agentes tmux -L mi-proyecto attach        (Ctrl+b d para salir sin pararlo)
@@ -32,7 +33,7 @@ Environment=PATH=/home/agentes/.local/bin:/usr/local/bin:/usr/bin:/bin
 # valores de .env.testing.
 Environment=DB_USERNAME=agentes DB_PASSWORD=agentes
 # Los valores por omisión; el archivo de abajo, si existe, los cambia.
-Environment=DIR=/home/agentes/%i SPAWN=worktree
+Environment=DIR=/home/agentes/%i SPAWN=same-dir
 EnvironmentFile=-/etc/remote-control/%i.env
 ExecStart=/bin/sh -c 'cd ${DIR} && exec /usr/bin/tmux -L %i new-session -d -s %i "claude remote-control --spawn ${SPAWN} --name %i"'
 ExecStop=/usr/bin/tmux -L %i kill-server

@@ -474,7 +474,7 @@ cualquier rama. No fusiona ni empuja nada: sólo pone al día lo local. En el re
 ## Modos de ejecución
 
 Una fase corre por defecto en un VPS propio, con Remote Control en modo servidor (`claude remote-control --spawn
-worktree`): cada sesión, en su worktree, y se maneja desde la app de Claude. La nube (claude.ai/code, la app o
+same-dir`): cada sesión, en la carpeta del repo, y se maneja desde la app de Claude. La nube (claude.ai/code, la app o
 `claude --cloud`) queda de respaldo y el local, con Docker Compose o con Remote Control, como opción. Termina siempre
 igual: rama `phase/<NN-slug>/<FF>` en GitHub, empujada una vez, y PR con el check `verify` firmado por `bin/verify.sh`
 completo en la sesión (`bin/signoff.sh`); la persona revisa y fusiona. El agente sólo empuja la rama de la fase: nunca a `main`, nunca forzado, y nunca fusiona. Qué hace
