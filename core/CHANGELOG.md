@@ -7,6 +7,10 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 
 ### Cambiado
 
+- `phase/SKILL.md §Paso A — Orientación`: si la comprobación de los servicios que necesita un criterio sale con error,
+  o la herramienta que pide no existe en el entorno (`docker: not found`), va en las viñetas como bloqueo previsto,
+  con la orden y su salida. Una fase ejecutada en un VPS sin Docker descubrió al cierre que no podía levantar los
+  servicios de sus E2E, tras dos STOP & ASK (#186).
 - `review/SKILL.md` (paso 1): la base de la revisión es el merge-base de la rama de la fase con su rama base, no el padre
   del commit de arranque: un commit de la fase hecho antes del de arranque quedaba fuera del diff revisado (#187).
 - `phase/cierre.md §Cierre de fase` (paso 5): lo que el RESULTADO deja para una condición futura lleva su fila

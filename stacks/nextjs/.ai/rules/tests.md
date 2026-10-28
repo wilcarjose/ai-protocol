@@ -51,6 +51,10 @@
     de error sin `Accept-Language`) y se comprueba que el proceso es el que arrancó `up`; no con una orden que relee
     el `.env` en un proceso nuevo, como `php artisan config:show app.locale`, que puede dar otro valor que el del
     servidor levantado.
+  - **Sin Docker** (un VPS, por ejemplo): el buzón de correo no tiene que ser un contenedor. El script admite un
+    Mailpit que ya corre como binario: `E2E_MAILPIT_URL` (por omisión `http://localhost:8025`) apunta a su API y
+    `E2E_MAILPIT_SMTP_HOST` y `E2E_MAILPIT_SMTP_PORT` a su SMTP (por omisión `127.0.0.1:1025`). Con `E2E_MAILPIT_URL`
+    puesta, `up`, `check` y `down` no tocan ningún contenedor, y no hace falta `docker`.
 - **Rendimiento con Lighthouse CI**: el paso `lighthouse` de `.github/workflows/verify.yml` mide el build que deja
   `bin/verify.sh` contra `.ai/project/lighthouse.json`, que es del proyecto: las URL y los presupuestos de
   `.ai/project/CROSS-CUTTING.md §Rendimiento`. Un presupuesto sólo se relaja con una decisión en `.ai/DOMAIN.md`.

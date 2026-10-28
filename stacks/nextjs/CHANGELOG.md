@@ -2,6 +2,16 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## Sin publicar
+
+Compatible con el núcleo `>=2.21.0 <3.0.0`: no cambia.
+
+### Añadido
+
+- `.ai/rules/tests.md` (servicios de un E2E): `bin/e2e-services.sh` admite un buzón de correo que no es un contenedor,
+  con `E2E_MAILPIT_URL` y `E2E_MAILPIT_SMTP_*`, para entornos sin Docker (un VPS). El script del proyecto ya lo hacía,
+  pero sólo se deducía leyéndolo (#186).
+
 ## [4.4.0] — 2026-10-28
 
 Compatible con el núcleo `>=2.21.0 <3.0.0`: no cambia.
