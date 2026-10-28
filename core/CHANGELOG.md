@@ -7,6 +7,9 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 
 ### Cambiado
 
+- `phase/cierre.md §Entrega` (paso 3): si `gh pr edit --body-file` falla (con `gh` 2.45: «Projects (classic) is being
+  deprecated», y no cambia el cuerpo), el mismo cuerpo con `gh api -X PATCH …/pulls/<N> -F body=@<archivo>` (#189).
+  `tests/structure.sh` comprueba ahora también esa orden frente al `allow` de cada stack.
 - `phase/SKILL.md §Paso A — Orientación`: si la comprobación de los servicios que necesita un criterio sale con error,
   o la herramienta que pide no existe en el entorno (`docker: not found`), va en las viñetas como bloqueo previsto,
   con la orden y su salida. Una fase ejecutada en un VPS sin Docker descubrió al cierre que no podía levantar los

@@ -8,6 +8,9 @@ Compatible con el núcleo `>=2.21.0 <3.0.0`: no cambia.
 
 ### Añadido
 
+- `.claude/settings.json`: `allow` de `gh api -X PATCH repos/*/pulls/* -F body=@.ai/epics/*`, la alternativa de
+  `phase/cierre.md §Entrega` cuando `gh pr edit` falla. Acotada al cuerpo desde un archivo de la fase: no deja cerrar
+  un PR ni cambiar su rama base (#189).
 - `.ai/rules/tests.md` (los puertos de un E2E): los servidores que un E2E levanta además del de la app (una API rota
   que sirve el mismo build) toman su puerto de una variable, con un valor poco habitual, y no se reutiliza lo que
   ya escuche ahí; el Paso A dice qué puertos usa el E2E y comprueba que están libres. En un host que comparte

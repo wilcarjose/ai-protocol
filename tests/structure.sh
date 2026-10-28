@@ -169,7 +169,7 @@ r=core/.claude/skills/phase/SKILL.md
 # shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
 {
     awk '/^## / { f = ($0 == "## Entrega" || $0 == "## Fricciones del protocolo") } f' "$c" \
-        | grep -oE '`(git push|gh pr) [^`]*`' | sed "s#^#$c$(printf '\t')#"
+        | grep -oE '`(git push|gh pr|gh api -X PATCH) [^`]*`' | sed "s#^#$c$(printf '\t')#"
     awk '/^## / { f = ($0 == "## Rama de la fase") } f' "$r" \
         | grep -oE '`git [^`]*`' | sed "s#^#$r$(printf '\t')#"
     while read -r f; do

@@ -162,7 +162,9 @@ cada push: `.github/workflows/verify.yml` corre cada semana sobre `main`, o cuan
      fase.
    - `HECHA` o `ESPERA_EVIDENCIA`, listo para revisar; `BLOQUEADA` o `VERIFICACION_ROJA`, con `--draft` al final.
      Si el PR ya existe (una fase que se retoma), el push lo actualiza y el cuerpo, suelta como allí:
-     `gh pr edit --body-file .ai/epics/<NN-slug>/evidence/<FF>-pr.md`.
+     `gh pr edit --body-file .ai/epics/<NN-slug>/evidence/<FF>-pr.md`. Si esa orden falla (con `gh` 2.45 sale
+     «Projects (classic) is being deprecated» y no cambia el cuerpo), el mismo cuerpo por la API, suelta:
+     `gh api -X PATCH repos/<owner>/<repo>/pulls/<N> -F body=@.ai/epics/<NN-slug>/evidence/<FF>-pr.md`.
 4. **Lo que falle al entregar** (una orden denegada, la firma sin publicar) va al §Reporte final, no a un commit
    nuevo: otro push volvería a disparar la CI del PR.
 5. **Si una orden se deniega**, reinténtala suelta, tal como está escrita aquí, antes de nada más. Si sigue
