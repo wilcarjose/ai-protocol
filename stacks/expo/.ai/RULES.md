@@ -60,7 +60,7 @@ tsconfig.json              ← nunca se relaja
 eslint.config.*            ← nunca se bajan reglas; una regla nueva, con la fase
 app.json, app.config.*     ← lo nativo de la app (permisos, enlaces, plugins): .ai/rules/plataforma.md
 eas.json                   ← perfiles y canales de entrega: .ai/rules/plataforma.md §Entrega
-metro.config.js, jest.*    ← sólo si la fase lo pide
+metro.config.js, jest.*    ← sólo si la fase lo pide; también .prettier* y components.json
 docs/contract/             ← la copia del contrato: .ai/rules/contrato.md §Cómo se conoce el contrato
 android/, ios/             ← nunca: se generan (CNG) y no se versionan
 .env*                      ← nunca se leen ni se escriben secretos

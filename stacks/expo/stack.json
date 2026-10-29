@@ -11,6 +11,7 @@
     ".ai/templates/epic-plan.template.md",
     ".ai/templates/phase.template.md",
     ".claude/settings.json",
+    ".github/workflows/eas-build.yml",
     ".github/workflows/verify.yml",
     "bin/contract.sh",
     "bin/verify.sh",
@@ -18,10 +19,24 @@
   ],
   "seed": [
     ".ai/project/verify.conf",
+    ".prettierignore",
+    ".prettierrc.json",
+    "components.json",
     "docs/README.md",
     "docs/contract/openapi.json",
     "docs/vendor/INDEX.md",
-    "src/shared/api/schema.d.ts"
+    "eas.json",
+    "eslint.config.mjs",
+    "jest.config.js",
+    "jest.setup.ts",
+    "metro.config.js",
+    "src/env.d.ts",
+    "src/global.css",
+    "src/shared/api/client.ts",
+    "src/shared/api/errors.ts",
+    "src/shared/api/index.ts",
+    "src/shared/api/schema.d.ts",
+    "tests/shared/api/request.test.ts"
   ],
   "gitignore": [
     "/src/uniwind-types.d.ts",
