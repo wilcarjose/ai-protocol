@@ -22,7 +22,12 @@
 # el ejecutor necesita en las sesiones de la nube, donde los worktrees son lo normal. La línea de nextjs ya iba un
 # 2,6 % por encima en main.
 #
+# 2026-10-29 (expo 1.0.0-dev): la primera línea del ejecutor de expo, 67603. Lee un 4 % más que el de nextjs (65048
+# hoy) porque su .ai/RULES.md §Stack tiene 14 filas (el SDK, Uniwind, i18next, el almacenamiento, el lint…) y su
+# §Lista negra suma las de la app (token, AsyncStorage, secretos en el bundle, listas, android/ e ios/, EAS).
+#
 # <stack> <sesión> <caracteres>
 laravel cualquiera 4572
 laravel ejecutor 62470
 nextjs ejecutor 64399
+expo ejecutor 67603

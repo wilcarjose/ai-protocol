@@ -134,12 +134,14 @@ printf '◆ referencias (un stack sólo depende del núcleo)\n'
 refs() {
     dir=stacks/$1
     [ "$1" = core ] && dir=core
-    while read -r p; do
+    # Un grep por ruta sobre todos los archivos del paquete, no uno por pareja: con tres stacks eran miles de procesos.
+    # Las rutas del kit no llevan espacios.
+    files=$(sed "s#^#$dir/#" "$TMPD/$1.listed")
+    sort -u "$2" | while read -r p; do
         [ -n "$p" ] || continue
-        while read -r f; do
-            grep -qF -- "$p" "$dir/$f" && printf '%s\t%s\n' "$dir/$f" "$p"
-        done < "$TMPD/$1.listed"
-    done < "$2"
+        # shellcheck disable=SC2086  # la lista de archivos se parte a propósito
+        grep -lF -- "$p" $files | while read -r f; do printf '%s\t%s\n' "$f" "$p"; done
+    done
 }
 for s in $STACKS; do
     : > "$TMPD/foreign"
