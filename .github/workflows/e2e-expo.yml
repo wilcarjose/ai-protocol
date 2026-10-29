@@ -1,0 +1,47 @@
+# El e2e del stack de Expo: crea un proyecto nuevo de verdad, le instala el kit y corre su bin/verify.sh completo
+# (tests/e2e-expo.sh). Sólo corre si el PR toca algo que lo afecta: el núcleo, su stack, el instalador o sus pruebas.
+# Un PR que sólo cambia Markdown (skills, reglas, plantillas, CHANGELOG) no lo corre: lo que lee de él el guardián lo
+# prueba tests/run.sh, que firma .github/signoff.sh, y el e2e añade el toolchain del stack, que el Markdown no toca.
+# Un push nuevo a la rama cancela la ejecución anterior.
+name: e2e-expo
+
+on:
+  pull_request:
+    paths:
+      - 'core/**'
+      - 'stacks/expo/**'
+      - 'install.sh'
+      - 'tests/lib.sh'
+      - 'tests/e2e-expo.sh'
+      - 'tests/fixtures/expo-e2e/**'
+      - 'tests/fixtures/stages/**'
+      - '.github/workflows/e2e-expo.yml'
+      - '!**/*.md'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-expo:
+    runs-on: ubuntu-24.04
+    env:
+      GITLEAKS_VERSION: 8.30.1
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # El gate «secretos» de verify.sh lo necesita, como en el workflow del stack.
+      - name: gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | sudo tar xz -C /usr/local/bin gitleaks
+
+      - name: e2e
+        run: sh tests/e2e-expo.sh

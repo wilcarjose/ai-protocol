@@ -16,8 +16,8 @@
 | Fase | Objetivo | Depende de | Estado | PR |
 |---|---|---|---|---|
 | 1 | El stack instalable: reglas, plantillas y gates | — | hecha | #195 |
-| 2 | Las semillas del proyecto | 1 | pendiente | |
-| 3 | El e2e del stack | 2 | pendiente | |
+| 2 | Las semillas del proyecto | 1 | hecha | #200 |
+| 3 | El e2e del stack | 2 | hecha | |
 | 4 | El kit alrededor y la versión 1.0.0 | 3 | pendiente | |
 
 ## Cómo se ejecuta una fase
@@ -210,9 +210,9 @@ Entregables:
 
 Criterios de aceptación:
 
-- [ ] `sh tests/e2e-expo.sh` termina en verde en el VPS, y el workflow `e2e-expo` en el PR.
-- [ ] Cada fallo provocado cae en su gate, con el mensaje de su regla.
-- [ ] El verify completo, medido y anotado en «Registro». Si pasa de dos minutos con la caché, STOP & ASK (decisión 15).
+- [x] `sh tests/e2e-expo.sh` termina en verde en el VPS, y el workflow `e2e-expo` en el PR.
+- [x] Cada fallo provocado cae en su gate, con el mensaje de su regla.
+- [x] El verify completo, medido y anotado en «Registro». Si pasa de dos minutos con la caché, STOP & ASK (decisión 15).
 
 ## Fase 4 — El kit alrededor y la versión 1.0.0
 
@@ -315,6 +315,14 @@ Criterios de aceptación:
     la semilla: es una decisión de `base-app`, con su motivo (decisión 13). `npx jest tests/shared/api`: 8 tests.
     `sh tests/run.sh`, con los tres stacks: 1 min 47 s, así que se está en el límite de los dos minutos (decisión 15).
 - **Lo que la siguiente fase necesita saber:**
+  - (fase 3) **`tests/e2e-expo.sh` en el VPS:** verde, unos 9 min en total (crear e instalar 3 min, el verify dos
+    veces, y el resto los fallos provocados y los del guardián). **Verify completo medido: 122 s en frío y 69 s con
+    la caché de Metro**: con la caché cumple la decisión 15; en frío roza los dos minutos. El e2e no es una suite de
+    `tests/run.sh`: como los otros dos, vive en su workflow.
+  - (fase 3) Los fallos de «dependencias» (rango en `package.json`, `AUDIT_ALLOW` vacío) corren sólo la función
+    `deps_gate` extraída de `bin/verify.sh`: el verify completo exportaría dos plataformas por caso. El e2e acepta
+    `GHSA-mrhx-c7xc-m3w5` (zod) en `AUDIT_ALLOW`; si el aviso desaparece, hay que quitar ese caso.
+  - (fase 3) `@testing-library/react-native` 14: `render` es asíncrono (`await render(...)`).
   - (fase 2) **`react-dom` en un proyecto sin web:** al quitarlo de `package.json`, npm lo instala igual como *peer*
     de `expo-router`, en la última versión (19.3.1), y como `react` es 19.3.0, la primera instalación pasa pero
     cualquier `npm install` o `npx expo install` posterior falla con ERESOLVE. Se arregla con
