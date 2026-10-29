@@ -15,7 +15,7 @@
 
 | Fase | Objetivo | Depende de | Estado | PR |
 |---|---|---|---|---|
-| 1 | El stack instalable: reglas, plantillas y gates | — | en revisión | |
+| 1 | El stack instalable: reglas, plantillas y gates | — | en revisión | #195 |
 | 2 | Las semillas del proyecto | 1 | pendiente | |
 | 3 | El e2e del stack | 2 | pendiente | |
 | 4 | El kit alrededor y la versión 1.0.0 | 3 | pendiente | |
@@ -289,7 +289,7 @@ Criterios de aceptación:
     Next.js salvo la orden de los tests. Y el chequeo de referencias de `tests/structure.sh` hace un `grep` por ruta y
     no uno por pareja de ruta y archivo: 2,1 s frente a 7,4 s, en cada una de sus 14 ejecuciones. Medido con otra
     sesión corriendo sus tests en el VPS (carga de 8 a 13): dos stacks, 109 s; tres, 118 y 121 s. Con la máquina
-    libre, dos stacks tardaban 95 s.
+    libre, tres stacks tardan 89 s (dos tardaban 95 s), y `sh tests/run.sh expo`, 94 s.
   - **El contexto del ejecutor de `expo`: 67 603 caracteres** (fase 1), un 4 % más que el de Next.js (65 048): su
     §Stack tiene 14 filas y su lista negra, las de la app. Es la línea nueva de `tests/context-baseline.txt`.
   - **`shellcheck` y `actionlint` sólo en la CI** (fase 1). En el VPS no están, y el modo auto denegó descargar sus
