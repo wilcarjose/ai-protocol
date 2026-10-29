@@ -56,12 +56,15 @@
 ## 5. Entrega
 
 - **EAS Build, EAS Update y EAS Submit**, con los perfiles de `eas.json`: `development` (development build),
-  `preview` (para probar en el equipo) y `production` (las tiendas), cada uno con su canal de EAS Update.
+  `preview` (para probar en el equipo) y `production` (las tiendas), cada uno con su canal de EAS Update. El de
+  `development` necesita `expo-dev-client`, que se instala la primera vez que se usa (`.ai/WORKFLOW.md §Dependencia
+  nueva`).
 - **`runtimeVersion` con la política `fingerprint`**: una actualización OTA sólo llega a un binario con el mismo
   código nativo. Lo que cambia lo nativo (un paquete con código nativo, un plugin, un permiso) necesita un build
   nuevo, y la fase lo anota en `docs/runbooks/release.md`.
-- **El build nativo** de Android y de iOS corre en EAS cada lunes sobre `main`, a mano y antes de publicar;
-  `bin/verify.sh` sólo exporta el JS de cada plataforma.
+- **El build nativo** de Android y de iOS corre en EAS cada lunes sobre `main`, a mano y antes de publicar
+  (`.github/workflows/eas-build.yml`, con el secreto `EXPO_TOKEN`). Encola los builds del perfil `preview` y no los
+  espera: el resultado se mira en EAS. `bin/verify.sh` sólo exporta el JS de cada plataforma.
 - **La sesión de IA no publica**: `eas build`, `eas update` y `eas submit` gastan builds o llegan a los usuarios, y
   los lanza la persona (`.claude/settings.json` los deniega). La fase deja en `docs/runbooks/release.md` la orden
   exacta y el perfil.

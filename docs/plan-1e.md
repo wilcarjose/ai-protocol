@@ -294,7 +294,45 @@ Criterios de aceptación:
     §Stack tiene 14 filas y su lista negra, las de la app. Es la línea nueva de `tests/context-baseline.txt`.
   - **`shellcheck` y `actionlint` sólo en la CI** (fase 1). En el VPS no están, y el modo auto denegó descargar sus
     binarios y firmar el check «kit» con `.github/signoff.sh`; los lanza el Tech Lead (`kit.yml` a mano).
+  - **Las semillas de la fase 2 son las de la prueba del plan** (fase 2), sin cambios de fondo: `eslint.config.mjs`,
+    `metro.config.js`, `jest.config.js` y `jest.setup.ts` salen tal cual de §Lo que la siguiente fase necesita saber. Lo
+    que se añadió: `.prettierignore` (con `src/shared/api/schema.d.ts`: formateado, el gate «contrato» ya no lo
+    regeneraría igual), `printWidth: 120` en `.prettierrc.json` (el de los otros stacks), y `coverage/**` en los
+    ignorados de ESLint.
+  - **El cliente: `configureApi` y `apiHeaders()`** (fase 2). Como el de Next.js (`request` nunca lanza, errores
+    `user`/`session`/`server`), más `configureApi({ token, language, tenant, onUnauthorized })`, que el layout raíz
+    llama una vez, y `apiHeaders()`, único sitio de las cabeceras, que también sirve a una `source` de `expo-image`.
+    `token` puede ser asíncrono (SecureStore lo es). `request` llama a `onUnauthorized` ante un 401, y a nada más.
+    Las reglas lo citan (`contrato.md §2`, `tests.md`, `plataforma.md §Entrega`).
+  - **`eas.json`: `appVersionSource: remote`, `autoIncrement` sólo en `production`** (fase 2), y el workflow
+    `eas-build.yml` encola `--profile preview --platform all --no-wait`, con `eas-cli` fijado (27.1.0). No espera el
+    build: el resultado se ve en EAS, que avisa por correo, y así el check no gasta minutos de Actions. El perfil
+    `development` pide `expo-dev-client`, que no está en §Stack: se instala la primera vez que se usa.
+  - **Criterio 1 medido** (fase 2, 29 de octubre, VPS): proyecto de `create-expo-app@5.0.0` con los paquetes de §Stack
+    exactos, el stack instalado y una pantalla mínima: `bash bin/verify.sh` en verde, 57 s con la caché de Metro
+    (1 min 50 s la primera vez, con «build» dentro). Los doce gates pasan salvo «dependencias» con `AUDIT_ALLOW`
+    vacío: el aviso de `zod` (GHSA-mrhx-c7xc-m3w5) cae ahí, y con él aceptado en `verify.conf` el gate pasa. No va en
+    la semilla: es una decisión de `base-app`, con su motivo (decisión 13). `npx jest tests/shared/api`: 8 tests.
+    `sh tests/run.sh`, con los tres stacks: 1 min 47 s, así que se está en el límite de los dos minutos (decisión 15).
 - **Lo que la siguiente fase necesita saber:**
+  - (fase 2) **`react-dom` en un proyecto sin web:** al quitarlo de `package.json`, npm lo instala igual como *peer*
+    de `expo-router`, en la última versión (19.3.1), y como `react` es 19.3.0, la primera instalación pasa pero
+    cualquier `npm install` o `npx expo install` posterior falla con ERESOLVE. Se arregla con
+    `"overrides": { "react-dom": "$react" }` en `package.json` (queda `react-dom` 19.3.0, el del SDK, sin ser una
+    dependencia). Va junto al override de `openapi-typescript` en el README (fase 4) y en el e2e (fase 3).
+  - (fase 2) **Qué borra el e2e de lo que deja `create-expo-app@5.0.0`**, además de `AGENTS.md`, `.claude/` y `.git`:
+    `.vscode/`, `scripts/`, `src/components/`, `src/hooks/`, `src/constants/`, `src/global.css` (el instalador no
+    pisa una semilla) y `src/app/*`, que escribe textos en el JSX. Y quita de `package.json` `react-dom` y
+    `react-native-web`, el script `web`, y `@expo/ui`, que nadie usa y arrastra `react-dom` 19.3.1; de `app.json`,
+    `web`, y le pone `platforms` y `runtimeVersion: { policy: "fingerprint" }`. El `tsconfig.json` de la plantilla ya
+    trae el alias `@/*` → `src/*`.
+  - (fase 2) **`npx expo install --check` pasa en un proyecto recién creado:** hoy el SDK espera `react-native` 0.88.1
+    (`bundledNativeModules.json`), el que trae `create-expo-app`. La nota de «al escribir el plan» sobre 0.88.0 ya no
+    vale. `npx expo install <paquetes>` sigue escribiendo `~`, y se fija después leyendo la versión instalada de
+    cada paquete de `node_modules/` (más fiable que escribir las versiones a mano).
+  - (fase 2) **`bin/verify.sh` necesita `git` con un commit** y `node_modules/`; la pantalla mínima de la prueba es
+    un `View` con un `Text` de una constante (la regla de los textos sólo mira el JSX). El e2e la sustituye por la de
+    su fixture, con el texto en las traducciones.
   - (fase 1) **La configuración probada en el SDK 58**, de la que salen las semillas de la fase 2. Con ella pasaron
     `tsc`, Jest (Button, Dialog, el tema en caliente y un aviso de sonner-native), ESLint con `eslint.layers.mjs`,
     Prettier y `expo export` de las dos plataformas. La prueba vivía fuera del repo y ya no está: esto es lo que queda.

@@ -1,0 +1,4 @@
+# What Prettier does not format: the types that bin/contract.sh generates from the contract (CONTRACT_TYPES of
+# .ai/project/verify.conf). Formatted, they would no longer be what the «contrato» gate regenerates. Prettier also
+# skips what .gitignore lists.
+src/shared/api/schema.d.ts

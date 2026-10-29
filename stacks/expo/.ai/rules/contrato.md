@@ -27,8 +27,9 @@ backend se toma de `components["schemas"]`, nunca se reescribe. Zod queda para l
 
 ## 2. El cliente y sus cabeceras
 
-Sin BFF, la app es quien llama a la API, y el cliente único es el **único sitio** que pone las cabeceras, a partir
-de lo que le da la sesión:
+Sin BFF, la app es quien llama a la API, y el cliente único (`src/shared/api/client.ts`, que se importa de
+`src/shared/api/index.ts`) es el **único sitio** que pone las cabeceras. Las saca de la sesión que el proyecto
+registra una vez, en el layout raíz, con `configureApi({ token, language, tenant, onUnauthorized })`:
 
 - **`Authorization: Bearer <token>`** si hay sesión. El token se lee de `expo-secure-store`, y ni el token ni la
   cabecera se escriben nunca en un log, en un error ni en un evento.
@@ -37,8 +38,11 @@ de lo que le da la sesión:
 - **`X-Tenant-Id`** sólo si hay un espacio activo (`.ai/project/CROSS-CUTTING.md §Tenant`): sin espacio, la cabecera
   no va.
 
-**Un 401 cierra la sesión**: el cliente avisa a la sesión, que borra el token y lleva al inicio de sesión. La URL
-base sale de `EXPO_PUBLIC_API_URL`, validada con Zod; es pública, como todo `EXPO_PUBLIC_*`.
+Lo que habla con la API sin el cliente (la `source` de una `expo-image` protegida) toma las cabeceras de
+`apiHeaders()`: nunca las construye.
+
+**Un 401 cierra la sesión**: `request` llama a `onUnauthorized`, que borra el token y lleva al inicio de sesión. La
+URL base sale de `EXPO_PUBLIC_API_URL`, validada con Zod; es pública, como todo `EXPO_PUBLIC_*`.
 
 ---
 

@@ -14,14 +14,14 @@
   testIDs no. Buscar por rol prueba además que el elemento lo tiene (`.ai/rules/arquitectura.md §Accesibilidad`).
 - **Jest no resuelve los estilos**: la transformación de Uniwind es de Metro, así que `className` llega como prop y
   un test no comprueba colores ni tamaños. El aspecto se comprueba en el dispositivo (§2).
-- **Lo que necesita su configuración** en el setup de Jest: el mock de `react-native-worklets`, `setUpTests()` de
-  Reanimated con su *resolver*, el setup de `react-native-gesture-handler`, y en `transformIgnorePatterns` los
-  paquetes que publican ESM sin compilar (`uniwind`, `@rn-primitives/*`, `sonner-native`). Un aviso que se cierra
-  solo deja un temporizador vivo: el test usa temporizadores falsos.
+- **Lo que necesita su configuración**, en `jest.setup.ts` y `jest.config.js`: el mock de `react-native-worklets`,
+  `setUpTests()` de Reanimated con su *resolver*, el setup de `react-native-gesture-handler`, y en
+  `transformIgnorePatterns` los paquetes que publican ESM sin compilar (`uniwind`, `@rn-primitives/*`,
+  `sonner-native`). Un aviso que se cierra solo deja un temporizador vivo: el test usa temporizadores falsos.
 - **Contrato:** cada snapshot de `tests/contract-snapshots/` se importa en un test tipado con su tipo generado
   (`satisfies components["schemas"]["…"]`), así que `tsc` lo comprueba contra la copia del OpenAPI
-  (`.ai/rules/contrato.md`). El cliente, sus cabeceras y sus errores problem+json tienen su test en
-  `tests/shared/api/`.
+  (`.ai/rules/contrato.md`). El cliente, sus cabeceras, el 401 y sus errores problem+json tienen su test en
+  `tests/shared/api/request.test.ts`.
 - **Una pantalla se prueba entera**: sus cuatro estados (`.ai/rules/plataforma.md §Navegación y pantallas`), su
   formulario con los errores del backend y su navegación, con el cliente sustituido. Es lo que cubre los flujos: el
   stack no tiene E2E sobre un dispositivo por ahora.

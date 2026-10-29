@@ -23,5 +23,17 @@ Android e iOS que habla directamente con la API.
   `console`, `fetch` fuera de `src/shared/api/` y AsyncStorage.
 - `bin/contract.sh`, las plantillas de épica y de fase, `.claude/settings.json` (deniega `eas build`, `eas update`,
   `eas submit` y leer las credenciales de firma) y `.github/workflows/verify.yml` (cada lunes y a mano).
+- `.github/workflows/eas-build.yml`: encola en EAS el build nativo de Android y de iOS del perfil `preview`, cada
+  lunes sobre `main` y a mano; sin el secreto `EXPO_TOKEN`, se salta con un aviso.
 - Semillas: `.ai/project/verify.conf` (con `AUDIT_ALLOW`, `BUNDLE_MAX_KB`, `UNIWIND_CSS` y `UNIWIND_DTS`),
   `docs/README.md`, `docs/contract/openapi.json`, `docs/vendor/INDEX.md` y `src/shared/api/schema.d.ts`.
+- Semillas de la configuración, con las que los gates pasan en un proyecto de `create-expo-app`: `eslint.config.mjs`
+  (la de `eslint-config-expo` con `eslint.layers.mjs`), `.prettierrc.json` (120 columnas y el orden de las clases) y
+  `.prettierignore` (los tipos generados del contrato), `metro.config.js` (Uniwind), `jest.config.js` y
+  `jest.setup.ts`, `components.json` (React Native Reusables en `src/shared/ui/`), `src/global.css` (los tokens de
+  shadcn/ui en los dos modos), `src/env.d.ts` y `eas.json` (`development`, `preview` y `production`, cada uno con su
+  canal).
+- El cliente HTTP, como el de Next.js (`src/shared/api/client.ts`, `errors.ts` e `index.ts`), con su test
+  (`tests/shared/api/request.test.ts`). Además pone las cabeceras de la sesión que el proyecto registra con
+  `configureApi` (el token, el idioma y el espacio, éste sólo si hay uno), las da a quien las necesite fuera del
+  cliente con `apiHeaders()`, y avisa a la sesión de un 401.

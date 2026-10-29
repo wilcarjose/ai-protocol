@@ -1,0 +1,60 @@
+# eas-build — el build nativo de Android y de iOS en EAS. Es del kit ai-protocol y lo actualiza install.sh --upgrade.
+#
+# bin/verify.sh sólo exporta el JS de cada plataforma: lo que compila el código nativo (un paquete con código nativo,
+# un plugin, un permiso) sólo se ve en un build de EAS, que tampoco necesita un Mac (.ai/rules/plataforma.md §Entrega).
+# Corre:
+#   - cada lunes sobre main;
+#   - a mano (workflow_dispatch), antes de publicar.
+# Encola un build del perfil «preview» de cada plataforma y termina sin esperarlo: el resultado está en el panel de
+# EAS, que avisa por correo de un build que falla, no en este check. Son unos 5 builds al mes por plataforma, dentro de
+# los del plan gratuito.
+#
+# Necesita el secreto EXPO_TOKEN, un token de acceso de la cuenta de Expo dueña del proyecto. Sin él, se salta con un
+# aviso: un proyecto que todavía no tiene cuenta de EAS no se pone en rojo cada lunes. La versión de Node sale de
+# «engines.node» de package.json, como en verify.yml, y la de EAS CLI va fijada para que el build no cambie con ella.
+name: eas-build
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eas-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EAS_CLI_VERSION: 27.1.0
+  EXPO_NO_TELEMETRY: 1
+
+jobs:
+  eas-build:
+    runs-on: ubuntu-24.04
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: sin EXPO_TOKEN
+        if: ${{ env.EXPO_TOKEN == '' }}
+        run: echo '::warning title=eas-build::falta el secreto EXPO_TOKEN, así que no se encola ningún build. Se crea en los secretos de Actions del repo, con un token de acceso de la cuenta de Expo'
+
+      - uses: actions/checkout@v7
+        if: ${{ env.EXPO_TOKEN != '' }}
+
+      - uses: actions/setup-node@v7
+        if: ${{ env.EXPO_TOKEN != '' }}
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      # EAS lee la configuración de Expo y calcula la huella de runtimeVersion con los paquetes instalados.
+      - name: dependencias
+        if: ${{ env.EXPO_TOKEN != '' }}
+        run: npm ci
+
+      # --non-interactive: nunca pregunta; las credenciales de firma están en EAS, no en el repo.
+      - name: build
+        if: ${{ env.EXPO_TOKEN != '' }}
+        run: npx --yes "eas-cli@${EAS_CLI_VERSION}" build --platform all --profile preview --non-interactive --no-wait
