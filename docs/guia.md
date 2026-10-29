@@ -6,7 +6,7 @@
 
 ## 1. Qué es
 
-Un proyecto Laravel o Next.js trabaja con agentes de IA por **épicas**, y cada épica se parte en **fases** pequeñas.
+Un proyecto Laravel, Next.js o Expo trabaja con agentes de IA por **épicas**, y cada épica se parte en **fases** pequeñas.
 
 - Una fase es una sesión del agente que empieza sin memoria y termina en un PR.
 - La memoria entre sesiones son unos archivos `.md` dentro del repo (`.ai/`).
@@ -36,7 +36,7 @@ Necesitas `git`, `gh` (con `gh auth login`), gitleaks y las herramientas del sta
 `sh ai-protocol/docs/vps/doctor.sh` dice qué falta.
 
 **Desde una plantilla**, el camino recomendado si hay una de tu stack: un repo de GitHub marcado como plantilla, con el
-kit instalado, como `base-api` o `base-web`. En GitHub, *Use this template*; después, en tu copia, con sus
+kit instalado, como `base-api`, `base-web` o `base-app`. En GitHub, *Use this template*; después, en tu copia, con sus
 dependencias instaladas y, en Laravel, su `.env`:
 
 ```bash
@@ -48,9 +48,9 @@ bash bin/verify.sh && git add -A && git commit -m "chore(protocol): start the pr
 Qué conserva de la plantilla, lo que GitHub no copia (la protección de `main` y los secretos) y los demás pasos, en
 [README §Proyecto nuevo desde una plantilla](../README.md#proyecto-nuevo-desde-una-plantilla).
 
-**Con más de un repo**, la API, la web y después las apps, créales una carpeta de proyecto donde planificar lo que los
+**Con más de un repo**, la API, la web y la app, créales una carpeta de proyecto donde planificar lo que los
 cruza (la hoja de ruta, las épicas que tocan a varios): `sh ai-protocol/install.sh --workspace --target mi-proyecto
---repos api,web`. Qué deja, cómo se sube y lo que no se hace, en
+--repos api,web,app`. Qué deja, cómo se sube y lo que no se hace, en
 [README §Carpeta de proyecto](../README.md#carpeta-de-proyecto).
 
 **Sin plantilla**, desde cero:
@@ -87,8 +87,24 @@ sh bin/contract.sh                                       # antes, copia aquí el
 bash bin/verify.sh && git add -A && git commit -m "chore(protocol): install ai-protocol"
 ```
 
+**Expo**
+
+```bash
+npx create-expo-app@5.0.0 mi-app --yes --no-install && cd mi-app
+rm -rf AGENTS.md .claude .git .vscode scripts src/components src/hooks src/constants src/global.css src/app && git init
+npm pkg delete dependencies.react-dom dependencies.react-native-web 'dependencies.@expo/ui' scripts.web
+npm pkg set engines.node=22.x 'overrides.react-dom=$react' 'overrides.openapi-typescript.typescript=$typescript' && npm install
+# en la configuración de la app: sin «web», "platforms": ["ios", "android"] y "runtimeVersion": { "policy": "fingerprint" }
+# los paquetes de .ai/RULES.md §Stack, con versión exacta: README §Instalación en un proyecto nuevo
+cd .. && sh ai-protocol/install.sh --stack expo --target mi-app && cd mi-app
+grep -rn '{{RELLENAR' CLAUDE.md .ai docs
+sh bin/contract.sh                                       # antes, copia aquí el docs/contract/openapi.json del backend
+bash bin/verify.sh && git add -A && git commit -m "chore(protocol): install ai-protocol"
+```
+
 Los ajustes a mano de cada stack (en Laravel, la base de datos de los tests, `APP_URL` y los errores RFC 9457; en
-Next.js, `agentRules: false` y la página de ejemplo, que escribe sus textos en el JSX…) y qué va en cada marcador están en [README §Instalación en un proyecto nuevo](../README.md#instalación-en-un-proyecto-nuevo). Después, súbelo a
+Next.js, `agentRules: false` y la página de ejemplo, que escribe sus textos en el JSX; en Expo, los paquetes con su
+versión exacta, la configuración de la app y las cuentas de Expo/EAS, Apple Developer y Google Play…) y qué va en cada marcador están en [README §Instalación en un proyecto nuevo](../README.md#instalación-en-un-proyecto-nuevo). Después, súbelo a
 GitHub y protege `main` con un *ruleset* que exija PR y el check `verify`, sin origen fijo: lo firma
 `bin/signoff.sh` desde la sesión ([`docs/modos.md` §Proteger main en GitHub](modos.md#proteger-main-en-github)). Si vas a usar el VPS, prepáralo una
 vez con `docs/vps/bootstrap.sh` ([`docs/modos.md` §VPS](modos.md#vps)); el mismo VPS sirve el staging de cada app
@@ -152,7 +168,7 @@ Si una sesión se corta a medias, `/close` documenta lo que de verdad hizo; `/ph
 ## 5. Un ejemplo de inicio a fin
 
 La épica de prueba del kit: `tests/lib.sh` (`make_test_epics`) la construye, y `tests/run.sh` y los e2e
-(`tests/e2e-laravel.sh`, `tests/e2e-nextjs.sh`) comprueban que el guardián y `bin/verify.sh` la aceptan en un
+(`tests/e2e-laravel.sh`, `tests/e2e-nextjs.sh`, `tests/e2e-expo.sh`) comprueban que el guardián y `bin/verify.sh` la aceptan en un
 proyecto de verdad.
 
 1. **El paquete.** Copias en `.ai/stages/E1.md` las tareas del plan externo que tocan a este repo

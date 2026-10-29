@@ -12,7 +12,7 @@
 
 ## 1. El proyecto
 
-{{RELLENAR: qué es el proyecto, para quién, y los repos que lo forman (api, web, apps…) con una línea cada uno}}
+{{RELLENAR: qué es el proyecto, para quién, y los repos que lo forman (api, web, app…) con una línea cada uno}}
 
 ## 2. Estado actual
 

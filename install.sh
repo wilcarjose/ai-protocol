@@ -9,7 +9,7 @@
 #   sh install.sh --new-project --target <dir> [--dry-run]
 #   sh install.sh --workspace --target <dir> --repos <repo,repo> [--dry-run]
 #
-#   <stack> es una carpeta de stacks/ con stack.json (laravel, nextjs). Con
+#   <stack> es una carpeta de stacks/ con stack.json (laravel, nextjs, expo). Con
 #   --dry-run dice lo que haría, diffs incluidos, sin escribir nada.
 #
 # ◆ INSTALAR
@@ -73,10 +73,10 @@
 #   quedan.
 #
 # ◆ CARPETA DE PROYECTO
-#   La carpeta que agrupa los repos de un proyecto (portal/ con api/ y web/) y
+#   La carpeta que agrupa los repos de un proyecto (portal/ con api/, web/ y app/) y
 #   guarda lo que los cruza: su ROADMAP.md, un CLAUDE.md corto y reference/, con
 #   su propio git. --repos lista los repos que contiene, por el nombre de su
-#   carpeta (api,web; apps cuando exista). Copia workspace/ del kit, escribe en
+#   carpeta (api,web,app). Copia workspace/ del kit, escribe en
 #   el .gitignore cada repo de la lista y worktrees/, y hace git init si la
 #   carpeta no es un repo (sin commit). No usa lock ni --upgrade: lo que crea es
 #   del proyecto desde el primer día, y sólo deja la versión del núcleo que lo

@@ -66,10 +66,10 @@ repo, el PR de esas fases sólo actualiza la tabla de estado y el «Registro», 
    el camino manual del README sigue valiendo para los proyectos que ya existen.
 10. **El arranque del ejecutor no crece más de lo que permite `tests/context-baseline.txt`:** la fase 1 reescribe
     frases en su sitio, no añade secciones.
-11. Expo queda fuera de este plan. Sólo se reserva su sitio en la carpeta de proyecto (decisión 12): `apps/`.
+11. Expo queda fuera de este plan. Sólo se reserva su sitio en la carpeta de proyecto (decisión 12): `app/`.
 12. **Cada proyecto vive en una carpeta propia, con un repo por parte dentro.** La carpeta (`portal/`) tiene su
     propio git, ignora sus repos y guarda lo que cruza a todos: `CLAUDE.md`, `ROADMAP.md` y `reference/`. Sus repos se
-    clonan con nombre corto: `api/` (Laravel), `web/` (Next.js) y, más adelante, `apps/` (un monorepo Expo). El repo
+    clonan con nombre corto: `api/` (Laravel), `web/` (Next.js) y, más adelante, `app/` (una sola app Expo; `docs/plan-1e.md`, decisión 1, corrige el `apps/` de este plan). El repo
     remoto conserva el prefijo del proyecto (`portal-api`); sólo cambia la carpeta local. Es la estructura que
     `base/` tiene hoy a mano, hecha plantilla del kit. Ningún archivo de un repo cita la carpeta de proyecto (el
     chequeo «cross-repo» la trataría como rota): lo que una fase necesite de ella se copia a su `.ai/`. `base/` queda
