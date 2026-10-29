@@ -1,6 +1,6 @@
 # ai-protocol — protocolo de trabajo con IA por épicas y fases
 
-Kit para que un proyecto **Laravel** o **Next.js** trabaje con agentes de IA (Claude Code, Cursor, Codex…) desde el
+Kit para que un proyecto **Laravel**, **Next.js** o **Expo** trabaje con agentes de IA (Claude Code, Cursor, Codex…) desde el
 primer día. El trabajo se planifica en **épicas** partidas en **fases**. Cada fase se ejecuta en una sesión que empieza
 **en frío** y termina en un PR, y unos archivos `.md` hacen de memoria entre sesiones. Un guardián
 (`bin/check-docs.sh`) comprueba que esa memoria no miente, y un único árbitro (`bin/verify.sh`) decide si el código
@@ -46,8 +46,7 @@ una fase al cierre de la épica, para qué sirve cada pieza y un ejemplo de inic
 Un stack depende sólo del núcleo, nunca de otro stack, y declara en su `stack.json` el rango del núcleo con el que
 funciona. El instalador copia núcleo + stack en el proyecto, que no depende de este repo para funcionar. La capa del
 proyecto se crea una vez y el instalador ya no la toca, salvo para dejar como nuevo un proyecto que sale de una
-plantilla (§Proyecto nuevo desde una plantilla). Hay stacks de **Laravel**, **Next.js** y **Expo**; el de Expo se
-prepara hasta su 1.0.0 con `docs/plan-1e.md`.
+plantilla (§Proyecto nuevo desde una plantilla). Hay stacks de **Laravel**, **Next.js** y **Expo**.
 
 ```
 core/                     El núcleo.                  core.json: versión, archivos del kit («files») y semillas («seed»).
@@ -129,12 +128,20 @@ Además, cada stack trae lo suyo, en su `stack.json`:
   (`.ai/project/lighthouse.json`) y `docs/vendor/INDEX.md`. En `.gitignore`, `install.sh` añade al instalar y al
   actualizar las líneas que falten de lo que generan Playwright y Lighthouse (el «gitignore» de su `stack.json`), sin
   quitar ni reordenar nada.
+- **Expo:** una sola app para Android e iOS que habla directamente con la API, sin BFF. La regla de capas, la de los
+  textos, la de los colores crudos y la accesibilidad (`eslint.layers.mjs`, del kit, que importa `eslint.config.mjs`,
+  semilla); las configuraciones de Metro (Uniwind), Jest, Prettier y React Native Reusables; el cliente de
+  `openapi-fetch` en `src/shared/api/` con las cabeceras de la sesión (semilla); `eas.json` con sus tres perfiles y
+  canales; el build nativo semanal en EAS (`.github/workflows/eas-build.yml`); y los gates propios «config» (sólo
+  Android e iOS; `fingerprint` con EAS Update), «dependencias» (`npm audit` con los avisos aceptados de
+  `AUDIT_ALLOW`) y «build» (`expo export` de las dos plataformas, con `BUNDLE_MAX_KB`). En `.gitignore`, `install.sh`
+  añade los tipos que genera Uniwind y `/coverage/`.
 
 ## Proyecto nuevo desde una plantilla
 
 Una plantilla es un repo de GitHub marcado como *template repository* que ya tiene el kit instalado, con su
 `.ai/protocol.lock`, la capa del proyecto rellena y el código de una base, como `base-api` (Laravel) o `base-web`
-(Next.js). Es el camino recomendado para un proyecto nuevo cuando hay una plantilla de su stack; si no la hay, o el
+(Next.js) o `base-app` (Expo). Es el camino recomendado para un proyecto nuevo cuando hay una plantilla de su stack; si no la hay, o el
 proyecto ya existe, §Instalación en un proyecto nuevo.
 
 1. **El repo.** En la plantilla, *Use this template* → *Create a new repository*. El repo nuevo empieza con un solo
@@ -174,7 +181,7 @@ proyecto ya existe, §Instalación en un proyecto nuevo.
 
 ## Carpeta de proyecto
 
-Un proyecto con varios repos (la API, la web y, más adelante, las apps) tiene un sitio donde planificar lo que los
+Un proyecto con varios repos (la API, la web y la app) tiene un sitio donde planificar lo que los
 cruza: la **carpeta de proyecto**, con su propio git, que agrupa los repos y los ignora. Una sesión abierta en ella
 planifica épicas y reparte las ideas comunes entre los repos; una sesión que ejecuta una fase abre su repo y no la usa.
 
@@ -186,7 +193,7 @@ portal/                   La carpeta de proyecto, con su git (repo privado porta
 ├── .gitignore            Ignora los repos y worktrees/.
 ├── api/                  Clon de portal-api, con su git y su protocolo.
 ├── web/                  Clon de portal-web.
-└── apps/                 Cuando exista (un monorepo Expo): se añade a --repos.
+└── app/                  Clon de portal-app: una sola app Expo para Android e iOS. Se añade a --repos.
 ```
 
 Los repos remotos conservan el prefijo del proyecto (`portal-api`); sólo la carpeta local es corta
@@ -196,8 +203,8 @@ Los repos remotos conservan el prefijo del proyecto (`portal-api`); sólo la car
 1. **Crearla.** Junto a `ai-protocol`, en la carpeta que va a agrupar los repos:
 
    ```bash
-   sh ai-protocol/install.sh --workspace --target portal --repos api,web --dry-run   # qué haría
-   sh ai-protocol/install.sh --workspace --target portal --repos api,web
+   sh ai-protocol/install.sh --workspace --target portal --repos api,web,app --dry-run   # qué haría
+   sh ai-protocol/install.sh --workspace --target portal --repos api,web,app
    ```
 
    Copia `workspace/` sin pisar ningún archivo que ya exista (lo avisa y sigue), escribe en el `.gitignore` cada
@@ -275,11 +282,62 @@ La página de ejemplo de create-next-app (`src/app/page.tsx`) escribe sus textos
 rechaza (`.ai/rules/arquitectura.md §Componentes, textos e identificadores`): sustitúyela por la primera página del
 proyecto, con sus textos en las traducciones que dice `.ai/project/CROSS-CUTTING.md §Idiomas` (paso 3).
 
+**Expo**
+
+```bash
+npx create-expo-app@5.0.0 mi-app --yes --no-install && cd mi-app
+rm -rf AGENTS.md .claude .git .vscode scripts src/components src/hooks src/constants src/global.css src/app
+git init
+npm pkg delete dependencies.react-dom dependencies.react-native-web 'dependencies.@expo/ui' scripts.web
+npm pkg set engines.node=22.x 'overrides.react-dom=$react' 'overrides.openapi-typescript.typescript=$typescript'
+npm install
+```
+
+Lo que borra son los archivos de create-expo-app que chocan con el kit (`AGENTS.md`, `.claude/settings.json`, que
+activa un plugin, y su `.git`) o escriben textos en el JSX (`src/app/`, `src/components/`), y la página de ejemplo se
+sustituye por la primera pantalla del proyecto, con sus textos en las traducciones (paso 3). `react-dom` y
+`react-native-web` son de la web: la app es sólo Android e iOS. Los dos `overrides` evitan un ERESOLVE: sin ellos, npm
+instala `react-dom` como *peer* de `expo-router` en una versión distinta de `react`, y `openapi-typescript` pide
+TypeScript 5 cuando el SDK trae el 6.
+
+En `app.json`, quita `web` y pon `"platforms": ["ios", "android"]` y `"runtimeVersion": { "policy": "fingerprint" }`
+(el gate «config» comprueba las dos cosas). Después, los paquetes de `.ai/RULES.md §Stack y versiones exactas` que la
+plantilla aún no trae:
+
+```bash
+npx expo install expo-image expo-localization expo-secure-store expo-sqlite react-native-reanimated @shopify/flash-list
+npm i --save-exact uniwind tailwindcss lucide-react-native sonner-native @tanstack/react-query react-hook-form \
+    @hookform/resolvers zod i18next react-i18next openapi-fetch
+npx expo install jest-expo eslint-config-expo -- -D
+npm i -D --save-exact openapi-typescript jest@30 @testing-library/react-native prettier prettier-plugin-tailwindcss \
+    eslint@9 eslint-plugin-boundaries eslint-import-resolver-typescript eslint-plugin-better-tailwindcss \
+    eslint-plugin-react-native              # eslint@9: eslint-plugin-react-native aún no declara la 10
+npx expo install --fix    # alinea con el SDK lo que se haya desviado
+```
+
+`npx expo install` escribe rangos `~`, y el CLI de React Native Reusables `^`: el gate «dependencias» falla con
+cualquier rango. Se fijan leyendo la versión instalada de cada paquete, en una pasada:
+
+```bash
+node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync("package.json"));for(const k of ["dependencies","devDependencies"])for(const n of Object.keys(p[k]??{}))p[k][n]=JSON.parse(fs.readFileSync(`node_modules/${n}/package.json`)).version;fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")' && npm install
+```
+
+Los componentes de React Native Reusables no se instalan ahora: se copian a `src/shared/ui/` con su CLI cuando una
+fase los usa (`npx @react-native-reusables/cli@<versión> add <componente>`, con la versión fijada y las dependencias
+que pida en versión exacta). `npx expo-doctor` no es un gate: lee de la red las versiones del SDK y puede contradecir a
+`npx expo install --check` sin que el repo cambie.
+
+Las cuentas, que el kit no crea: **Expo** (EAS Build, EAS Update y EAS Submit, con `eas init` y `eas credentials`
+que ejecuta la persona; las credenciales y las firmas viven en EAS, nunca en el repo), **Apple Developer** (99 USD al
+año; hace falta para el build de iOS y la TestFlight) y **Google Play Console** (pago único de 25 USD). El secreto
+`EXPO_TOKEN` de Actions, un token de acceso de la cuenta de Expo, activa `.github/workflows/eas-build.yml`; sin él,
+ese workflow se salta con un aviso.
+
 ### 2. Instalar el kit
 
 ```bash
 sh ai-protocol/install.sh --stack laravel --target mi-proyecto --dry-run   # qué haría
-sh ai-protocol/install.sh --stack laravel --target mi-proyecto             # o --stack nextjs
+sh ai-protocol/install.sh --stack laravel --target mi-proyecto             # o --stack nextjs, o --stack expo
 ```
 
 Copia el núcleo y el stack sin pisar nada que ya exista en el proyecto (lo avisa con `!`), crea `.ai/project/` desde
@@ -326,6 +384,16 @@ Docker Compose, pon el servicio de PHP en `VERIFY_SERVICE`, en `.ai/project/veri
 ```bash
 sh bin/contract.sh    # src/shared/api/schema.d.ts desde la copia del OpenAPI del backend (docs/contract/openapi.json)
 ```
+
+**Expo**
+
+```bash
+sh bin/contract.sh    # igual que en Next.js: src/shared/api/schema.d.ts desde docs/contract/openapi.json
+```
+
+El gate «dependencias» acepta sólo los avisos de `npm audit` que `AUDIT_ALLOW`, en `.ai/project/verify.conf`, lista con
+su motivo. En un proyecto del SDK 58 hay uno, `GHSA-mrhx-c7xc-m3w5` (el `zod` 3 de `@expo/cli`, sin arreglo en su línea):
+la semilla lo deja vacío, y aceptarlo, con su motivo, es una decisión del proyecto.
 
 ### 5. Primer verde y primer commit
 
@@ -485,19 +553,20 @@ app, el script de la nube y cómo proteger `main`: [`docs/modos.md`](docs/modos.
 protocolo`): en una rama de fase, el gate «protocolo» de `bin/verify.sh` (`bin/check-protocol.sh`) falla si un commit
 sin ámbito `protocol` toca un archivo que `.ai/protocol.lock` marca `kit`. Lo que marca `project` es libre.
 
-## Un backend Laravel y un frontend Next.js
+## Un backend Laravel y sus frontends (Next.js y Expo)
 
-Instala un stack en cada repo y declara al otro en `.ai/project/README.md §Repos hermanos`. Entonces:
+Instala un stack en cada repo y declara al otro en `.ai/project/README.md §Repos hermanos` (la web y la app declaran
+la API). Entonces:
 
 - Cada repo **lee** el código del otro cuando duda del contrato, pero **no escribe** en él ni cita sus documentos.
-- El contrato es el OpenAPI que Laravel genera en `docs/contract/openapi.json`; Next.js guarda una copia en la misma
-  ruta y genera de ella su cliente. Los errores son `application/problem+json` (RFC 9457) con la extensión `code`.
+- El contrato es el OpenAPI que Laravel genera en `docs/contract/openapi.json`; Next.js y Expo guardan una copia en la
+  misma ruta y generan de ella su cliente. Los errores son `application/problem+json` (RFC 9457) con la extensión `code`.
 - Una fase que cambia lo que el otro consume deja un **traspaso**: una fila de `.ai/BACKLOG.md` con Área = el otro
   repo, `**Cambio:**`, `**Origen:**` (`fase NN/FF`) y, si aplica, `**Despliegue:**`. Aparece en
   `.ai/STATE.md §Pendientes en otros repos` hasta que lo cierras. El guardián no deja cerrar una fase que cambió el
   contrato sin su traspaso (o sin decir por qué no hace falta).
 - Lo que un repo entrega al otro llega copiado a `.ai/handoffs/<fecha>-<tema>/`.
-- Lo que cruza los dos repos, como la hoja de ruta, vive fuera de ambos, en la carpeta de proyecto (§Carpeta de
+- Lo que cruza los repos, como la hoja de ruta, vive fuera de ambos, en la carpeta de proyecto (§Carpeta de
   proyecto).
 
 ## Qué comprueba el guardián
@@ -510,8 +579,8 @@ contadores de `STATE.md`; las versiones de `.ai/project/DECISIONS.md` frente a l
 documentos del repo hermano; que la memoria activa sólo guarde lo vigente; y que cada tarea externa está en un
 paquete con su criterio literal en la fase. Corre igual en el host que en Alpine (busybox).
 
-Su cabecera explica cómo provocar cada fallo. `tests/run.sh` los provoca todos en los dos stacks sobre una
-instalación de prueba, y los e2e, sobre un proyecto de verdad.
+Su cabecera explica cómo provocar cada fallo. `tests/run.sh` los provoca todos en Laravel y Next.js sobre una
+instalación de prueba (los de Expo, que usa las mismas plantillas, corren en su e2e), y los e2e, sobre un proyecto de verdad.
 
 ## Versiones y etiquetas
 
@@ -519,7 +588,7 @@ Cada paquete se versiona por separado con [SemVer](https://semver.org/lang/es/):
 cada stack en su `stack.json`. Ésa es la única fuente de la versión; este README no la repite. Lo que cambió en cada
 una está en el `CHANGELOG.md` del paquete.
 
-- **Etiquetas:** `core-vX.Y.Z`, `laravel-vX.Y.Z`, `nextjs-vX.Y.Z`, sobre el commit de `main` que publica la versión.
+- **Etiquetas:** `core-vX.Y.Z`, `laravel-vX.Y.Z`, `nextjs-vX.Y.Z`, `expo-vX.Y.Z`, sobre el commit de `main` que publica la versión.
   Las crea `.github/workflows/tag.yml` al fusionar (`.github/tag-versions.sh --push`), y sólo para las versiones sin
   `-dev`; `sh .github/tag-versions.sh` dice en local qué etiquetas faltan.
 - **Compatibilidad:** cada `stack.json` declara en `core` el rango del núcleo con el que funciona
@@ -573,11 +642,13 @@ separan igual, con `--path core/ --path install.sh`).
     1.x sin tocar su memoria, el modo de proyecto nuevo y el de carpeta de proyecto), la protección del protocolo (también dentro de un git
     worktree), el contexto de arranque, `docs/vps/doctor.sh` con un `PATH` de stubs y que cada ruta que cita
     `docs/guia.md` existe.
-  - En el PR, `e2e-laravel` y `e2e-nextjs` (`.github/workflows/e2e-<stack>.yml`, `sh tests/e2e-<stack>.sh`), sólo si
+  - En el PR, `e2e-laravel`, `e2e-nextjs` y `e2e-expo` (`.github/workflows/e2e-<stack>.yml`, `sh tests/e2e-<stack>.sh`), sólo si
     toca el núcleo, su stack, `install.sh` o sus pruebas y fixtures, y algo más que Markdown: crean un proyecto nuevo de verdad, instalan el stack,
     generan la épica de prueba desde el paquete `tests/fixtures/stages/E1.md`, pasan el guardián y `bin/verify.sh`
-    completo (Laravel, con la suite contra PostgreSQL con PostGIS; Next.js, con `next build` y Lighthouse CI), y
-    provocan los fallos propios del stack (capas o arquitectura y contrato) y todos los del guardián.
+    completo (Laravel, con la suite contra PostgreSQL con PostGIS; Next.js, con `next build` y Lighthouse CI; Expo, con
+    el export de Android y de iOS, unos 2 minutos en frío y 1 con la caché de Metro) y provocan los fallos propios del
+    stack (capas o arquitectura, contrato, y en Expo los textos, los colores, la accesibilidad y la configuración) y
+    todos los del guardián.
 - **El contexto no crece sin decidirlo.** `tests/context-baseline.txt` guarda lo que leen al arrancar el ejecutor de
   cada stack y `CLAUDE.md`. `tests/run.sh` falla si una sesión crece más de un 3 % y avisa si baja más de un 3 %;
   subir la línea base es cambiar ese archivo en un PR que explique por qué.

@@ -17,8 +17,8 @@
 |---|---|---|---|---|
 | 1 | El stack instalable: reglas, plantillas y gates | — | hecha | #195 |
 | 2 | Las semillas del proyecto | 1 | hecha | #200 |
-| 3 | El e2e del stack | 2 | hecha | |
-| 4 | El kit alrededor y la versión 1.0.0 | 3 | pendiente | |
+| 3 | El e2e del stack | 2 | hecha | #202 |
+| 4 | El kit alrededor y la versión 1.0.0 | 3 | hecha | #203 |
 
 ## Cómo se ejecuta una fase
 
@@ -314,7 +314,43 @@ Criterios de aceptación:
     vacío: el aviso de `zod` (GHSA-mrhx-c7xc-m3w5) cae ahí, y con él aceptado en `verify.conf` el gate pasa. No va en
     la semilla: es una decisión de `base-app`, con su motivo (decisión 13). `npx jest tests/shared/api`: 8 tests.
     `sh tests/run.sh`, con los tres stacks: 1 min 47 s, así que se está en el límite de los dos minutos (decisión 15).
+- **Lo que `base-app` necesitará al crearse** (fase 4). El encargo (§8) no está en el repo: esto sale de las decisiones
+  de este plan, y lo que toca a `base-api` y `base-web` se confirma leyendo su código antes de la primera épica.
+  - **Cuentas** (las crea la persona; ninguna sesión de IA las toca): Expo (EAS Build, Update y Submit), Apple Developer
+    (hace falta para el build de iOS, la TestFlight y la tienda) y Google Play Console. Las credenciales y las firmas
+    viven en EAS (`eas credentials`), nunca en el repo.
+  - **Variables y secretos:** el secreto `EXPO_TOKEN` de Actions (un token de acceso de la cuenta de Expo) activa
+    `eas-build.yml`; sin él, el workflow se salta con un aviso. `EXPO_PUBLIC_API_URL` (la URL de `base-api`) es
+    pública, como todo `EXPO_PUBLIC_*`: no lleva secretos (`.ai/rules/contrato.md §El cliente y sus cabeceras`). El
+    esquema y los dominios de los enlaces de la app van en `app.json` (`.ai/rules/plataforma.md §Enlaces`).
+  - **El primer `install.sh`:** desde la plantilla `base-app` no hay nada que instalar; mientras no exista, es el
+    bloque de Expo de `README.md §Instalación en un proyecto nuevo` y `sh ai-protocol/install.sh --stack expo`. Después
+    se rellena la capa del proyecto: los tokens de `base-web` en `src/global.css` (decisión 8), `AUDIT_ALLOW` con el
+    aviso de `zod` y su motivo (decisión 13), las versiones mínimas en `.ai/project/DECISIONS.md` (iOS 16.4, Android
+    7.0) y `bin/contract.sh` con el `openapi.json` de `base-api`. Su `--repos` en la carpeta de proyecto es
+    `api,web,app`.
+  - **Lo que `base-api` tiene que servir** (por confirmar en su código): el login que devuelve un token Bearer de
+    Sanctum (la web lo guarda en una cookie de su BFF; la app lo guarda en `expo-secure-store`), el cierre de sesión
+    que lo revoca, el listado de espacios del usuario para el selector, `X-Tenant-Id` y `Accept-Language` en todos los
+    endpoints de `/api/v1`, y los errores `problem+json` con `code`. Sin CORS: una app nativa no lo necesita.
+  - **Lo que `base-web` tiene que servir** (por confirmar): los archivos que validan los enlaces universales,
+    `apple-app-site-association` y `assetlinks.json`, que sirve la web (`.ai/rules/plataforma.md §Enlaces`), y las
+    rutas que abren los enlaces de los correos del backend (recuperar la contraseña, aceptar una invitación). Los
+    tokens de diseño de `base-web` los copia la app a mano a su `src/global.css`; la app no pasa por la web para
+    llamar a la API.
+  - **Pendiente de la persona:** el repo `base-app` como plantilla de GitHub, el *ruleset* de `main` con el check
+    `verify`, la primera ejecución de `eas-build.yml` a mano y las casillas `[humano]` de un dispositivo (el VPS no
+    tiene `/dev/kvm`).
 - **Lo que la siguiente fase necesita saber:**
+  - (fase 4) **El bloque de Expo del README, probado** en un proyecto de `create-expo-app@5.0.0` (29 de octubre, VPS):
+    sin `npm install` antes, `npx expo install` instala `expo` por su cuenta y no termina; con él, los comandos
+    terminan y `npx expo install --check` dice «Dependencies are up to date». Sin fijar versiones salen `lucide-react-native`
+    1.64.0 (la fixture, 1.63.0) y `react-native` 0.88.1 (la fixture, 0.88.0): el proyecto fija lo que instala y lo anota
+    en `DECISIONS.md`. No se ejecutó la receta completa hasta `bin/verify.sh` (eso es el e2e). `tests/run.sh`, con los
+    tres stacks: 1 min 42 s. `docs/guia.md` no puede nombrar `app.json` (la prueba de rutas lo cuenta como ruta
+    rota): dice «la configuración de la app».
+  - (fase 4) **Las etiquetas** las crea quien fusiona: `expo-v1.0.0` sale de `sh .github/tag-versions.sh --push`
+    (`tag.yml`, al fusionar).
   - (fase 3) **`tests/e2e-expo.sh` en el VPS:** verde, unos 9 min en total (crear e instalar 3 min, el verify dos
     veces, y el resto los fallos provocados y los del guardián). **Verify completo medido: 122 s en frío y 69 s con
     la caché de Metro**: con la caché cumple la decisión 15; en frío roza los dos minutos. El e2e no es una suite de

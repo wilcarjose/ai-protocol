@@ -3,7 +3,7 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
-## Sin publicar
+## [1.0.0] — 2026-10-29
 
 Compatible con el núcleo `>=2.29.0 <3.0.0`. La primera versión del stack (`docs/plan-1e.md`): una sola app Expo para
 Android e iOS que habla directamente con la API.
