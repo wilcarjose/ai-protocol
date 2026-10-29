@@ -18,7 +18,7 @@
 | 1 | El stack instalable: reglas, plantillas y gates | — | hecha | #195 |
 | 2 | Las semillas del proyecto | 1 | hecha | #200 |
 | 3 | El e2e del stack | 2 | hecha | #202 |
-| 4 | El kit alrededor y la versión 1.0.0 | 3 | hecha | |
+| 4 | El kit alrededor y la versión 1.0.0 | 3 | hecha | #203 |
 
 ## Cómo se ejecuta una fase
 
