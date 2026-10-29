@@ -46,15 +46,15 @@ una fase al cierre de la épica, para qué sirve cada pieza y un ejemplo de inic
 Un stack depende sólo del núcleo, nunca de otro stack, y declara en su `stack.json` el rango del núcleo con el que
 funciona. El instalador copia núcleo + stack en el proyecto, que no depende de este repo para funcionar. La capa del
 proyecto se crea una vez y el instalador ya no la toca, salvo para dejar como nuevo un proyecto que sale de una
-plantilla (§Proyecto nuevo desde una plantilla). Hay stacks de **Laravel** y **Next.js**; `stacks/expo/` sólo
-anuncia el de Expo.
+plantilla (§Proyecto nuevo desde una plantilla). Hay stacks de **Laravel**, **Next.js** y **Expo**; el de Expo se
+prepara hasta su 1.0.0 con `docs/plan-1e.md`.
 
 ```
 core/                     El núcleo.                  core.json: versión, archivos del kit («files») y semillas («seed»).
 stacks/laravel/           El stack de Laravel.        stack.json: versión, rango del núcleo, archivos, gates y
                                                       las líneas de .gitignore («gitignore»).
 stacks/nextjs/            El stack de Next.js.
-stacks/expo/              Sólo un README que anuncia el stack.
+stacks/expo/              El stack de Expo: una app para Android e iOS.
 install.sh                Instala o actualiza núcleo + stack en un proyecto, deja como nuevo uno que sale de una
                           plantilla, o crea la carpeta que agrupa los repos de un proyecto (--workspace).
 workspace/                La plantilla de esa carpeta: CLAUDE.md, ROADMAP.md, reference/ y .gitignore. No es un
