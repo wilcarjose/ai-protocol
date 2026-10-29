@@ -1,0 +1,71 @@
+# verify — bin/verify.sh completo, en un runner limpio. Es del kit ai-protocol y lo actualiza install.sh --upgrade.
+#
+# No corre en cada PR: el check «verify» del PR lo firma bin/signoff.sh con el verify completo en local
+# (.claude/skills/phase/cierre.md §Entrega), que es el mismo árbitro. Repetirlo aquí en cada push gastaba minutos sin
+# comprobar nada nuevo. Corre:
+#   - cada lunes sobre main, para ver lo que sólo pasa fuera de la máquina de quien firma (una dependencia que no
+#     está en el lock, una herramienta distinta, un aviso de seguridad nuevo);
+#   - a mano (workflow_dispatch) sobre una rama: es lo que lanza bin/signoff.sh cuando no puede publicar el status,
+#     y deja el check «verify» en el commit de esa rama (el último paso publica el status, que es lo que ve el PR).
+#
+# La versión de Node sale de «engines.node» de package.json, como la lee actions/setup-node. gitleaks va en su
+# versión fijada para que el gate no cambie con el runner. El build exporta el JS de Android y de iOS en Linux: el
+# build nativo es de EAS.
+name: verify
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  statuses: write
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: 8.30.1
+  EXPO_NO_TELEMETRY: 1
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      # Todo el historial y las ramas: el gate «protocolo» compara la rama con su base y «secretos» lee los commits.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      - name: gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | sudo tar xz -C /usr/local/bin gitleaks
+
+      - name: dependencias
+        run: npm ci
+
+      - name: verify
+        run: sh bin/verify.sh
+
+      # Un workflow_dispatch no deja nada en el PR: su check-run es de otro evento. Un status sí es del commit, y es lo
+      # que exige el ruleset de main. Sólo cuando lo lanza la firma (a mano), con el resultado del job: la ejecución
+      # semanal sobre main no firma ningún PR.
+      - name: status
+        if: ${{ always() && github.event_name == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          state=failure
+          [ "$JOB_STATUS" = success ] && state=success
+          gh api -X POST "repos/${{ github.repository }}/statuses/${{ github.sha }}" -f state="$state" -f context=verify \
+            -f description="bin/verify.sh en la CI" \
+            -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

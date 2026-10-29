@@ -107,7 +107,7 @@
 #   Así lo prueban también los e2e, sobre un proyecto de verdad.
 #
 # ◆ USO
-#   sh tests/run.sh             # los dos stacks
+#   sh tests/run.sh             # los tres stacks
 #   sh tests/run.sh laravel     # sólo uno (structure.sh se prueba siempre)
 #
 # ◆ TIEMPO: MENOS DE 2 MINUTOS
@@ -118,6 +118,9 @@
 #   - Los casos del guardián y de structure.sh corren de JOBS en JOBS (4) (case_job, en tests/lib.sh), cada uno en su copia.
 #   - Los scripts del núcleo, iguales en todos los stacks (feedback, upgrade, firma, sync-main, proyecto nuevo,
 #     protección), y las variantes con letra del guardián se prueban con el primer stack; el resto, con cada uno.
+#   - Los casos del guardián de expo, sólo si es el primer stack (sh tests/run.sh expo): sus plantillas son las de
+#     nextjs salvo la orden de los tests, y su e2e (tests/e2e-expo.sh) los provoca todos sobre un proyecto de verdad.
+#     Un tercer bloque de casos llevaba run.sh a 2 min 10 s.
 #   - Un caso nuevo no puede compartir carpeta ni archivo temporal con otro bloque (un «mv» sobre un .tmp ajeno falla
 #     sólo cuando coinciden), y tests/lib.sh sólo lo paraleliza con PARALLEL_CASES=1: los e2e restauran un solo proyecto.
 #   TESTS_TIMING=1 imprime lo que tarda cada bloque.
@@ -136,7 +139,7 @@ FIXTURES="$ROOT/tests/fixtures"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-KITS=${1:-'laravel nextjs'}
+KITS=${1:-'laravel nextjs expo'}
 FAIL=0
 # Los casos de un mismo bloque corren en paralelo (tests/lib.sh, case_job), y los bloques entre sí (group, más abajo).
 PARALLEL_CASES=1
@@ -922,7 +925,7 @@ test_signoff() {
 
 # ── bin/verify.sh sin node_modules/: falla al empezar, no se queda esperando a un «npx» que pregunta ─────
 test_verify_deps() {
-    [ "$KIT" = nextjs ] || return 0
+    case "$KIT" in nextjs|expo) ;; *) return 0 ;; esac
     printf '  ◆ bin/verify.sh sin node_modules/\n'
     d=$(fresh nodeps) || { fail 'verify sin node_modules: no pude preparar el proyecto'; return; }
     rm -rf "$d/node_modules"
@@ -1084,6 +1087,7 @@ breaks_now() {
 test_ci_status() {
     printf '◆ workflows que dejan el check del PR\n'
     for pair in 'stacks/nextjs/.github/workflows/verify.yml verify' 'stacks/laravel/.github/workflows/verify.yml verify' \
+                'stacks/expo/.github/workflows/verify.yml verify' \
                 '.github/workflows/kit.yml kit'; do
         # shellcheck disable=SC2086  # «archivo contexto», partido a propósito
         set -- $pair
@@ -1322,6 +1326,7 @@ run_kit() {
     case "$KIT" in
         laravel) SIBLING=frontend ;;
         nextjs)  SIBLING=backend ;;
+        expo)    SIBLING=backend ;;
         *) printf '✗ kit desconocido: %s\n' "$KIT"; FAIL=1; return ;;
     esac
     printf '◆ %s\n' "$KIT"
@@ -1360,7 +1365,7 @@ run_kit() {
 
     [ "$KIT" = "${KITS%% *}" ] || SKIP_VARIANTS=1
     # Cada bloque trabaja en sus carpetas (up-*, sync-*…), así que corren a la vez.
-    group guardian_cases "$BASE"
+    if [ "$KIT" != expo ] || [ "$KIT" = "${KITS%% *}" ]; then group guardian_cases "$BASE"; fi
     group test_installer
     group test_verify_deps
     # Los scripts del núcleo (feedback, upgrade, firma, sync-main, proyecto nuevo, protección) son los mismos en todos

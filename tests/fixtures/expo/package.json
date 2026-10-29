@@ -1,0 +1,43 @@
+{
+  "name": "demo-app",
+  "private": true,
+  "main": "expo-router/entry",
+  "dependencies": {
+    "@hookform/resolvers": "6.0.2",
+    "@shopify/flash-list": "2.3.2",
+    "@tanstack/react-query": "5.105.0",
+    "expo": "58.0.21",
+    "expo-image": "58.0.18",
+    "expo-localization": "58.0.5",
+    "expo-router": "58.0.28",
+    "expo-secure-store": "58.0.2",
+    "expo-sqlite": "58.0.14",
+    "i18next": "26.5.11",
+    "lucide-react-native": "1.63.0",
+    "openapi-fetch": "0.17.0",
+    "react": "19.3.0",
+    "react-hook-form": "7.91.0",
+    "react-i18next": "17.1.9",
+    "react-native": "0.88.0",
+    "react-native-reanimated": "4.7.1",
+    "sonner-native": "0.27.0",
+    "tailwindcss": "4.3.3",
+    "uniwind": "1.13.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@testing-library/react-native": "14.1.0",
+    "eslint": "9.39.5",
+    "eslint-config-expo": "58.0.4",
+    "eslint-import-resolver-typescript": "4.4.5",
+    "eslint-plugin-better-tailwindcss": "4.10.0",
+    "eslint-plugin-boundaries": "7.4.0",
+    "eslint-plugin-react-native": "5.0.0",
+    "jest": "30.5.2",
+    "jest-expo": "58.0.13",
+    "openapi-typescript": "7.13.0",
+    "prettier": "3.9.10",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "typescript": "6.0.3"
+  }
+}

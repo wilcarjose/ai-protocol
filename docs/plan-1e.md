@@ -15,7 +15,7 @@
 
 | Fase | Objetivo | Depende de | Estado | PR |
 |---|---|---|---|---|
-| 1 | El stack instalable: reglas, plantillas y gates | — | pendiente | |
+| 1 | El stack instalable: reglas, plantillas y gates | — | en revisión | #195 |
 | 2 | Las semillas del proyecto | 1 | pendiente | |
 | 3 | El e2e del stack | 2 | pendiente | |
 | 4 | El kit alrededor y la versión 1.0.0 | 3 | pendiente | |
@@ -146,11 +146,11 @@ Entregables:
 - Las semillas de esta fase: `.ai/project/verify.conf` (las de Next.js más `UNIWIND_CSS`, `AUDIT_ALLOW` y
   `BUNDLE_MAX_KB`), `docs/README.md`, `docs/contract/openapi.json` y `docs/vendor/INDEX.md`.
 - `stacks/expo/CHANGELOG.md`, con la 1.0.0-dev en «Sin publicar».
-- Las pruebas del kit: `expo` en `tests/run.sh` (`KITS`, `run_kit`, `test_ci_status`), `tests/fixtures/expo/package.json`
-  con una versión por paquete de §Stack, la línea `expo ejecutor` en `tests/context-baseline.txt` y, en el README, las
-  dos líneas que decían que el stack sólo se anunciaba. Si los tres stacks pasan de dos minutos, la fase prueba en el
-  tercero sólo lo que cambia por stack (instalación, guardián, contexto y verify sin `node_modules/`), y los casos
-  del guardián de `expo` corren en su e2e (fase 3).
+- Las pruebas del kit: `expo` en `tests/run.sh` (`KITS`, `run_kit`, `test_ci_status`),
+  `tests/fixtures/expo/package.json` con una versión por paquete de §Stack, la línea `expo ejecutor` en
+  `tests/context-baseline.txt` y, en el README, las dos líneas que decían que el stack sólo se anunciaba. Si los tres
+  stacks pasan de dos minutos, la fase prueba en el tercero sólo lo que cambia por stack (instalación, guardián,
+  contexto y verify sin `node_modules/`), y los casos del guardián de `expo` corren en su e2e (fase 3).
 
 Criterios de aceptación:
 
@@ -243,10 +243,10 @@ Criterios de aceptación:
 
 ## Registro
 
-- **Decisiones tomadas al escribir el plan:**
-  - **La prueba de estilos** (encargo §6.1), en un proyecto de `create-expo-app@5.0.0` fuera del kit: Expo SDK
-    58.0.21, React Native 0.88.1, Uniwind 1.13.1, Tailwind 4.3.3, RN Reusables (CLI 0.7.1, registro de Uniwind),
-    jest-expo 58.0.13, Jest 30.5, RNTL 14.1.0 y Prettier 3.9.10 con `prettier-plugin-tailwindcss` 0.8.1.
+- **Decisiones tomadas durante el plan:**
+  - (al escribir el plan) **La prueba de estilos** (encargo §6.1), en un proyecto de `create-expo-app@5.0.0` fuera del
+    kit: Expo SDK 58.0.21, React Native 0.88.1, Uniwind 1.13.1, Tailwind 4.3.3, RN Reusables (CLI 0.7.1, registro de
+    Uniwind), jest-expo 58.0.13, Jest 30.5, RNTL 14.1.0 y Prettier 3.9.10 con `prettier-plugin-tailwindcss` 0.8.1.
     1. Los tokens `oklch` compilan sin convertirlos a mano: Uniwind los pasa a hex en el build (con `culori`). Los 74
        de `base-web` (37 por modo) salen iguales a lo que pinta Chromium: diferencia máxima de 1/255, el redondeo,
        también los que se salen de sRGB (`--destructive`, `--sidebar-primary` oscuro).
@@ -256,18 +256,56 @@ Criterios de aceptación:
     4. Jest y RNTL renderizan componentes con `className`. No resuelven los estilos, porque la transformación de
        Uniwind es de Metro: el aspecto se comprueba en el dispositivo.
     5. Prettier ordena las clases con `tailwindStylesheet`, también dentro de `cn()` y `cva()`.
-  - **Las rondas con el Tech Lead** (29 de octubre), recomendación primero: ronda 1, estilos (Uniwind + RN Reusables),
-    avisos (sonner-native) y colores crudos (lint en todo `src/`); ronda 2, TanStack Query, react-hook-form + Zod 4,
-    i18next + react-i18next y `expo-sqlite/kv-store`; ronda 3, pestañas en el panel, build nativo de iOS semanal y
-    antes de publicar, y EAS con CNG; ronda 4, auditoría con lista de avisos aceptados, accesibilidad con reglas
-    propias y las versiones mínimas del SDK. **Dos respuestas no fueron la recomendación:** los E2E de la app se
-    omiten por ahora (la recomendación era Maestro), y los errores se quedan en logs (la recomendación era Sentry).
-    Con los E2E fuera, el «E2E de iOS antes de publicar» de la ronda 3 también se cae.
-  - **Gates frente a la propuesta del encargo (§5):** sin «e2e» (decisión 12) y con «config» nuevo: los dos puntos de
-    la configuración de Expo que la regla da por hechos (sin web; `fingerprint` con EAS Update) no los mira ningún
-    otro gate. «build» exporta las dos plataformas a la vez: 1 min 49 s frente a 3 min 20 s, medido.
-  - **La salida de emergencia de §6.1 no hizo falta:** Uniwind pasó las cinco pruebas, así que NativeWind no se montó.
+  - (al escribir el plan) **Las rondas con el Tech Lead** (29 de octubre), recomendación primero: ronda 1, estilos
+    (Uniwind + RN Reusables), avisos (sonner-native) y colores crudos (lint en todo `src/`); ronda 2, TanStack Query,
+    react-hook-form + Zod 4, i18next + react-i18next y `expo-sqlite/kv-store`; ronda 3, pestañas en el panel, build
+    nativo de iOS semanal y antes de publicar, y EAS con CNG; ronda 4, auditoría con lista de avisos aceptados,
+    accesibilidad con reglas propias y las versiones mínimas del SDK. **Dos respuestas no fueron la recomendación:** los
+    E2E de la app se omiten por ahora (la recomendación era Maestro), y los errores se quedan en logs (la recomendación
+    era Sentry). Con los E2E fuera, el «E2E de iOS antes de publicar» de la ronda 3 también se cae.
+  - (al escribir el plan) **Gates frente a la propuesta del encargo (§5):** sin «e2e» (decisión 12) y con «config»
+    nuevo: los dos puntos de la configuración de Expo que la regla da por hechos (sin web; `fingerprint` con EAS Update)
+    no los mira ningún otro gate. «build» exporta las dos plataformas a la vez: 1 min 49 s frente a 3 min 20 s, medido.
+  - (al escribir el plan) **La salida de emergencia de §6.1 no hizo falta:** Uniwind pasó las cinco pruebas, así que
+    NativeWind no se montó.
+  - **`src/shared/api/schema.d.ts`, adelantada a la fase 1** (fase 1). `bin/contract.sh` y la semilla de `verify.conf`
+    la citan, y `tests/structure.sh` §5 la daba por «de otro stack» mientras sólo la traía Next.js. Es la que genera
+    `contract.sh` de la copia vacía del OpenAPI, como en Next.js.
+  - **Las reglas no citan con su ruta las semillas de la fase 2** (fase 1): el chequeo «rutas» del guardián exige que
+    cada ruta citada exista en la instalación. Las cita la fase 2, que las trae: el cliente, su test, la configuración
+    y `eas-build.yml`.
+  - **Más reglas en `eslint.layers.mjs`** (fase 1), las de la lista negra que se ven en el código: `no-console` (salvo
+    `src/shared/**/logger.ts`, la única puerta de los logs), `fetch` fuera de `src/shared/api/` y la importación de
+    AsyncStorage. El gate «capas» comprueba que siguen activas las ocho, en la configuración efectiva de
+    `src/features/demo/ui/Demo.tsx`. Probadas en el proyecto de la prueba: cada una salta con su caso.
+  - **Prettier sólo sobre `src/` y `tests/`** (fase 1): `prettier --check .` revisaba también los documentos y los
+    archivos del kit, que no son de Prettier.
+  - **`npx expo-doctor` no entra en el gate «dependencias»** (fase 1). Lee de la red las versiones del SDK y hoy
+    contradice a `npx expo install --check`: el doctor pide `react-native` 0.88.1 y el `--check` del `expo` 58.0.21
+    instalado, 0.88.0. Un gate así se pondría en rojo un lunes sin ningún commit. `expo install --check` lee el
+    paquete instalado y basta.
+  - **`tests/run.sh` dentro de los dos minutos** (fase 1). Con tres stacks pasaba a 2 min 10 s. Ahora los casos del
+    guardián de `expo` sólo corren si es el primer stack (`sh tests/run.sh expo`) y en su e2e: sus plantillas son las de
+    Next.js salvo la orden de los tests. Y el chequeo de referencias de `tests/structure.sh` hace un `grep` por ruta y
+    no uno por pareja de ruta y archivo: 2,1 s frente a 7,4 s, en cada una de sus 14 ejecuciones. Medido con otra
+    sesión corriendo sus tests en el VPS (carga de 8 a 13): dos stacks, 109 s; tres, 118 y 121 s. Con la máquina
+    libre, tres stacks tardan 89 s (dos tardaban 95 s), y `sh tests/run.sh expo`, 94 s.
+  - **El contexto del ejecutor de `expo`: 67 603 caracteres** (fase 1), un 4 % más que el de Next.js (65 048): su
+    §Stack tiene 14 filas y su lista negra, las de la app. Es la línea nueva de `tests/context-baseline.txt`.
+  - **`shellcheck` y `actionlint` sólo en la CI** (fase 1). En el VPS no están, y el modo auto denegó descargar sus
+    binarios y firmar el check «kit» con `.github/signoff.sh`; los lanza el Tech Lead (`kit.yml` a mano).
 - **Lo que la siguiente fase necesita saber:**
+  - (fase 1) **`openapi-typescript` 7.13.0 pide TypeScript `^5.x`**, y el SDK 58 trae la 6.0.3: `npm i` falla con
+    ERESOLVE. Con `"overrides": { "openapi-typescript": { "typescript": "$typescript" } }` en `package.json` se instala
+    y genera bien con TypeScript 6 (probado con el `openapi.json` de `base-api`: 2 s, y `tsc` en verde). Va en el
+    README (fase 4) y en el e2e (fase 3).
+  - (fase 1) `eslint.config.mjs` en ESM funciona con `import expoConfig from "eslint-config-expo/flat.js"` y
+    `...layers`. ESLint se queda en la 9.39.5: `eslint-plugin-react-native` 5.0.0 no declara la 10.
+  - (fase 1) El verify completo sobre el proyecto de la prueba, con la máquina cargada: 2 min 50 s; «build», 1 min 50 s;
+    `--fast`, 27 s. La fase 3 lo mide con la máquina libre.
+  - (fase 1) Lo que la fase 2 tiene que citar en las reglas, cuando traiga sus semillas: el cliente y su `index.ts` en
+    `.ai/rules/contrato.md`, el test del cliente en `.ai/rules/tests.md` y el workflow del build nativo en
+    `.ai/rules/plataforma.md §Entrega`.
   - (al escribir el plan) **create-expo-app 5.0.0** deja un `.git` con su commit, `AGENTS.md`, `.claude/settings.json`
     (activa el plugin `expo@claude-plugins-official`) y `.vscode/`. Los dos primeros chocan con el kit y se borran
     antes de instalar, como los de create-next-app. Trae `react-native-web`, `react-dom` y `web` en `app.json`, que se

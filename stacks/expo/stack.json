@@ -1,0 +1,44 @@
+{
+  "name": "expo",
+  "version": "1.0.0-dev",
+  "core": ">=2.29.0 <3.0.0",
+  "files": [
+    ".ai/RULES.md",
+    ".ai/rules/arquitectura.md",
+    ".ai/rules/contrato.md",
+    ".ai/rules/plataforma.md",
+    ".ai/rules/tests.md",
+    ".ai/templates/epic-plan.template.md",
+    ".ai/templates/phase.template.md",
+    ".claude/settings.json",
+    ".github/workflows/verify.yml",
+    "bin/contract.sh",
+    "bin/verify.sh",
+    "eslint.layers.mjs"
+  ],
+  "seed": [
+    ".ai/project/verify.conf",
+    "docs/README.md",
+    "docs/contract/openapi.json",
+    "docs/vendor/INDEX.md",
+    "src/shared/api/schema.d.ts"
+  ],
+  "gitignore": [
+    "/src/uniwind-types.d.ts",
+    "/coverage/"
+  ],
+  "gates": [
+    "docs",
+    "protocolo",
+    "secretos",
+    "contrato",
+    "tipos",
+    "estilo",
+    "capas",
+    "supresiones",
+    "config",
+    "dependencias",
+    "tests",
+    "build"
+  ]
+}
