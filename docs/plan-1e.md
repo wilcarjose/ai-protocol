@@ -1,0 +1,304 @@
+# Plan 1e — El stack de Expo
+
+> **Origen:** el encargo del Tech Lead del 28 de octubre de 2026, «el stack `expo` (para `base-app`)». SysanTech suma
+> una tercera plantilla, `base-app`: la app móvil para Android e iOS con Expo y React Native, que hace lo mismo que
+> `base-web` contra los mismos endpoints de `base-api` y avanza a la par con ella. No puede nacer sin su stack:
+> README.md §Principios, «El kit es la única fuente».
+> **Base:** núcleo 2.29.0, Laravel 3.4.0 y Next.js 4.6.0; `stacks/expo/` sólo tiene su README. El núcleo no cambia de
+> versión: todo lo que cita de un stack (`.ai/RULES.md`, `.ai/rules/tests.md`, `.ai/project/verify.conf`, las
+> plantillas, `.claude/settings.json`, `.github/workflows/verify.yml`, `bin/verify.sh`, `docs/README.md`) lo trae
+> también `expo`. Si una fase necesita cambiarlo, es un cambio del núcleo con su versión, y se pregunta.
+> **Medido el 29 de octubre de 2026** (§Registro): Expo SDK 58.0.21, con React Native 0.88, React 19.3 y TypeScript
+> 6.0 (New Architecture obligatoria), y create-expo-app 5.0.0.
+
+## Estado
+
+| Fase | Objetivo | Depende de | Estado | PR |
+|---|---|---|---|---|
+| 1 | El stack instalable: reglas, plantillas y gates | — | pendiente | |
+| 2 | Las semillas del proyecto | 1 | pendiente | |
+| 3 | El e2e del stack | 2 | pendiente | |
+| 4 | El kit alrededor y la versión 1.0.0 | 3 | pendiente | |
+
+## Cómo se ejecuta una fase
+
+Igual que en `docs/plan-1a.md §Cómo se ejecuta una fase`, con la rama `plan-1e/fase-N`. Antes de añadir algo, busca
+lo mínimo que cumple el objetivo; lo que no se pueda comprobar con un comando o con una casilla `[humano]` se
+simplifica o se propone quitarlo.
+
+Las versiones de §Decisiones son las del día del plan. La fase las vuelve a medir (`npm view <paquete> version` y, para
+lo del SDK, `npx expo install --check`). Si una mayor cambió, o un paquete dejó de publicarse, para y pregunta.
+
+## Decisiones que no se reabren
+
+Las 1 a 7 son del encargo (§3); de la 8 a la 13, de las cuatro rondas del 29 de octubre con el Tech Lead.
+
+1. **Un solo repo, `base-app`, con una sola app Expo** (Expo Router y TypeScript), que se compila para Android y para
+   iOS desde el mismo código. Lo propio de una plataforma va con `Platform.select` o en archivos `.ios.tsx` y
+   `.android.tsx`. Sin monorepo ni workspaces: si un proyecto necesita otra app distinta, se convierte en monorepo
+   entonces. **Corrige la decisión 12 del plan 1c:** la carpeta de proyecto lleva `app/` (`<proyecto>-app`), una sola
+   app, y no `apps/`.
+2. **Sólo Android e iOS**, sin destino web: `platforms: ["ios", "android"]` en la configuración de Expo.
+3. **Sin BFF.** La app habla directamente con `base-api`: `/api/v1`, JSON plano, errores problem+json que se
+   ramifican siempre por `code`, `Accept-Language` y `X-Tenant-Id`. El token Bearer de Sanctum vive en
+   `expo-secure-store`, nunca en AsyncStorage ni en un log.
+4. **El contrato es el `openapi.json` de la API**, copiado en `docs/contract/` por traspaso, como en la web. Los tipos
+   se generan con `openapi-typescript` y el cliente es `openapi-fetch`, que nunca lanza: devuelve el error tipado.
+5. **Las mismas capas que la web:** `src/app/` (las rutas de Expo Router, finas) → `src/features/` → `src/entities/`
+   → `src/shared/`. Una feature no importa otra. Lo comprueba `eslint.layers.mjs`.
+6. **Las reglas comunes del núcleo valen igual:** código en inglés, textos traducibles (ningún literal en el JSX),
+   fases de unos 10 archivos, versiones exactas en `package.json`, `npm`, y el stack no depende de otro stack.
+7. **Se planifica y se ejecuta en el kit.** `base-app` se crea después, con `install.sh --stack expo`.
+8. **Estilos y componentes: Uniwind (la versión libre, MIT) + React Native Reusables** (su registro de Uniwind),
+   copiados en `src/shared/ui/`, con `lucide-react-native` para los iconos. Los tokens son los de `base-web`, con los
+   mismos nombres y valores `oklch`: el bloque `:root` pasa a `@layer theme { :root { @variant light { … } } }`,
+   `.dark` a `@variant dark { … }` dentro del mismo `:root`, y `@theme inline` se copia igual, salvo las fuentes (en
+   la app son de `expo-font`). Salida de emergencia: NativeWind v5 cuando sea estable, que comparte `className`.
+9. **Los avisos, con `sonner-native`**: la misma API que `sonner` en la web. RN Reusables no trae Toast.
+10. **Ningún color crudo, comprobado por el lint en todo `src/`**: las clases de la paleta y los valores de color en
+    `className` (`eslint-plugin-better-tailwindcss`), y los colores en un `StyleSheet`
+    (`eslint-plugin-react-native`, `no-color-literals`). Lo que genera RN Reusables con colores de la paleta
+    (`bg-black/50`, `shadow-black/5`, `text-white`…) pasa una vez a tokens y se declara como retoque.
+11. **Datos, formularios, idiomas y preferencias:** TanStack Query para el estado del servidor; react-hook-form con
+    `@hookform/resolvers` y Zod 4 (la versión de la web) para los formularios; i18next y react-i18next, con
+    `expo-localization` para el idioma del dispositivo (interpolación `{{name}}`: un mensaje de next-intl no se copia
+    tal cual); y `expo-sqlite/kv-store` para las preferencias (tema, idioma, último espacio), que se leen sin esperar.
+12. **Navegación, pruebas y entrega:**
+    - Expo Router con dos grupos: `(auth)` en pila y `(panel)` con pestañas abajo; el selector de espacio, en la
+      cabecera.
+    - **Sin E2E de la app por ahora:** ni Maestro ni Detox, ni gate «e2e». Los flujos se prueban con tests de
+      pantalla en Jest y React Native Testing Library, y en el dispositivo con casillas `[humano]`.
+    - iOS sin Mac: `bin/verify.sh` exporta el JS de iOS en cada fase, y el build nativo de EAS corre cada lunes sobre
+      `main`, a mano y antes de publicar (unos 5 builds al mes, dentro de los 15 del plan gratuito).
+    - EAS Build, EAS Update y EAS Submit con CNG: sin `android/` ni `ios/` en el repo; `eas.json` con
+      `development`, `preview` y `production`; `runtimeVersion` con la política `fingerprint` y EAS Update por canal.
+      Las credenciales y las firmas, en EAS, nunca en el repo.
+13. **Errores, auditoría, accesibilidad y versiones mínimas:**
+    - **Sólo logs:** un logger del proyecto, única puerta, con los mismos eventos que la web (`api.request.failed`
+      con `path` y `code`, sin tokens ni datos personales), y un `ErrorBoundary` por ruta. Sin servicio externo: el
+      «informe de errores con source maps» del encargo queda fuera.
+    - **El gate «dependencias»** corre `npm audit --omit=dev --audit-level=high` y acepta sólo los avisos de
+      `AUDIT_ALLOW` en `.ai/project/verify.conf`, cada uno con su motivo. Falla con cualquier otro aviso alto y avisa
+      de los aceptados que ya no salen.
+    - **La accesibilidad en el gate «estilo»**, con reglas propias en `eslint.layers.mjs` (`no-restricted-syntax`):
+      un `Pressable` o un `Touchable*` sin rol, y una `Image` sin etiqueta (o sin `accessible={false}` si es
+      decorativa). Lo que el lint no ve (áreas de 44×44 pt, contraste, Dynamic Type, VoiceOver y TalkBack) va en
+      tests con `*ByRole` y en casillas `[humano]`.
+    - **Las versiones mínimas son las del SDK:** hoy, iOS 16.4 y Android 7.0 (API 24, target 36), sin
+      `expo-build-properties`. El proyecto las anota en `.ai/project/DECISIONS.md`.
+14. **Siguen vigentes las decisiones de los planes 1a a 1d**, salvo la 9 del 1a y la 11 del 1c («Expo queda fuera»),
+    que este plan cierra, y la 12 del 1c, que corrige la 1.
+15. **Dos minutos.** Ningún script ni suite del kit pasa de dos minutos en el VPS: `tests/run.sh` con los tres stacks,
+    y `bash bin/verify.sh --fast` del stack. Del verify completo, lo caro es el build: Android e iOS se exportan a la
+    vez (1 min 49 s medidos, frente a 3 min 20 s una tras otra). La fase 3 mide el verify completo, y si pasa de dos
+    minutos, para y pregunta.
+
+---
+
+## Fase 1 — El stack instalable: reglas, plantillas y gates
+
+**Objetivo:** que `install.sh --stack expo` instale un stack completo, que `tests/run.sh` lo pruebe como a los otros
+dos y que `bin/verify.sh` tenga sus gates.
+
+Entregables:
+
+- `stacks/expo/stack.json`: versión `1.0.0-dev`, núcleo `">=2.29.0 <3.0.0"`, los archivos de esta fase, las líneas
+  de `gitignore` (lo que generan sus herramientas: `src/uniwind-types.d.ts`, `/coverage/`…) y los gates. Se borra
+  `stacks/expo/README.md`: con `stack.json`, `tests/structure.sh` lo exigiría en el manifiesto, y como semilla chocaría
+  con el `README.md` del proyecto. Lo que decía pasa al README del kit (fase 4).
+- `.ai/RULES.md`, con las secciones del de Next.js adaptadas. §Stack y versiones exactas trae una fila por paquete
+  que las reglas dan por hecho (las decisiones 8 a 13; el chequeo «stack» del guardián las compara con
+  `package.json`). §Lista negra suma las de la app: el token fuera de `expo-secure-store`, AsyncStorage, un secreto
+  en `EXPO_PUBLIC_*` o en `app.config`, y `ScrollView` con `map` para una lista.
+- `.ai/rules/`: `arquitectura.md` (estado, componentes, textos, testIDs y nombres; estilos y tema; accesibilidad;
+  rendimiento: FlashList, `expo-image`, Reanimated en el hilo de UI, el tamaño del bundle), `contrato.md` (el cliente,
+  las cabeceras, el 401, los errores y las claves de caché), `tests.md` (Jest, RNTL, tests de contrato y lo que va en
+  `[humano]` en un dispositivo) y `plataforma.md` (la UX nativa: teclado, *safe areas*, volver atrás, *pull to
+  refresh*, los estados de carga, vacío y error, avisos, diálogos y hápticos; los enlaces universales y de app, con
+  el esquema propio sólo como respaldo; los permisos del sistema; la entrega con EAS, la versión y los canales).
+- `.ai/templates/epic-plan.template.md` y `phase.template.md`, las de Next.js con sus comentarios para Expo.
+- `.claude/settings.json`: lo de los otros stacks, más las órdenes del stack (`npx expo export*`,
+  `npx expo install --check`, `npx expo config*`, `npx uniwind generate-artifacts*`, `npx jest*`,
+  `npx prettier*`, el `add` de RN Reusables con su versión fijada). Se deniega lo que publica o gasta fuera del repo:
+  `eas build`, `eas update`, `eas submit`, el login y `npm audit fix`.
+- `.github/workflows/verify.yml`: `bin/verify.sh` en un runner limpio, cada lunes sobre `main` y a mano, con el paso
+  que publica el status `verify` (como el de Next.js, sin Lighthouse).
+- `bin/verify.sh`, con estos gates (los baratos primero; con `--fast`, sin «dependencias», «tests» ni «build»):
+
+  | Gate | Qué comprueba |
+  |---|---|
+  | `docs`, `protocolo`, `secretos` | Los del núcleo y gitleaks, como en los otros stacks |
+  | `contrato` | `sh bin/contract.sh --check`: los tipos, al día con `docs/contract/openapi.json` |
+  | `tipos` | `npx uniwind generate-artifacts` (los tipos de `className`, que no se versionan) y `npx tsc --noEmit` |
+  | `estilo` | `npx eslint . --max-warnings=0` y `npx prettier --check .` |
+  | `capas` | Que `eslint.config.*` sigue cargando `eslint.layers.mjs`: capas, textos, colores y accesibilidad |
+  | `supresiones` | La deuda de lint congelada sólo mengua (`MAX_SUPPRESSIONS`) |
+  | `config` | `npx expo config --json`: `platforms` es `ios` y `android`, y con EAS Update, `runtimeVersion` es `fingerprint` |
+  | `dependencias` | `npm audit` con `AUDIT_ALLOW`, `npx expo install --check` y ningún rango en `package.json` |
+  | `tests` | `npx jest --ci`, con el conteo frente a `MIN_TESTS` |
+  | `build` | `npx expo export` de Android y de iOS a la vez, con el tamaño de cada bundle frente a `BUNDLE_MAX_KB` |
+
+  Sin `node_modules/` falla al empezar, como el de Next.js. La fase mide si `npx expo-doctor` cabe en «dependencias»
+  (pide red); si es lento o ruidoso, se queda fuera y lo dice en su resumen.
+- `bin/contract.sh` (como el de Next.js) y `eslint.layers.mjs`: la regla de capas, `react/jsx-no-literals`, los
+  colores crudos (decisión 10), la accesibilidad (decisión 13), `no-console`, `fetch` sólo en `src/shared/api/` y
+  ninguna importación de AsyncStorage.
+- Las semillas de esta fase: `.ai/project/verify.conf` (las de Next.js más `UNIWIND_CSS`, `AUDIT_ALLOW` y
+  `BUNDLE_MAX_KB`), `docs/README.md`, `docs/contract/openapi.json` y `docs/vendor/INDEX.md`.
+- `stacks/expo/CHANGELOG.md`, con la 1.0.0-dev en «Sin publicar».
+- Las pruebas del kit: `expo` en `tests/run.sh` (`KITS`, `run_kit`, `test_ci_status`), `tests/fixtures/expo/package.json`
+  con una versión por paquete de §Stack, la línea `expo ejecutor` en `tests/context-baseline.txt` y, en el README, las
+  dos líneas que decían que el stack sólo se anunciaba. Si los tres stacks pasan de dos minutos, la fase prueba en el
+  tercero sólo lo que cambia por stack (instalación, guardián, contexto y verify sin `node_modules/`), y los casos
+  del guardián de `expo` corren en su e2e (fase 3).
+
+Criterios de aceptación:
+
+- [ ] `sh tests/structure.sh` pasa, con los gates de `stack.json` iguales a los `run` de `bin/verify.sh` y cada orden
+      que citan los archivos del stack permitida por su `settings.json`.
+- [ ] `time sh tests/run.sh` pasa con los tres stacks en menos de dos minutos, con el ejecutor de `expo` dentro de
+      `tests/context-baseline.txt`.
+- [ ] `sh tests/run.sh expo` pasa: los scripts del núcleo, también el modo de proyecto nuevo, con `expo`.
+- [ ] `sh install.sh --stack expo --target "$(mktemp -d)/demo"` termina en 0 y deja `.ai/protocol.lock`.
+- [ ] `shellcheck -s sh` y `actionlint` no dan avisos (`sh .github/verify.sh`), y la CI del PR está en verde.
+
+## Fase 2 — Las semillas del proyecto
+
+**Objetivo:** que un proyecto recién creado con `create-expo-app` tenga, al instalar el stack, la configuración y el
+cliente de la API con los que sus gates pasan.
+
+Entregables (semillas, salvo el workflow):
+
+- La configuración: `eslint.config.mjs` (la de `eslint-config-expo` más `eslint.layers.mjs`), `.prettierrc.json` (con
+  `prettier-plugin-tailwindcss` y `tailwindStylesheet`), `metro.config.js` (Uniwind), `jest.config.js` y
+  `jest.setup.ts` (jest-expo, el *resolver* de Reanimated, el mock de *worklets* y el setup de gesture-handler),
+  `components.json` (RN Reusables, con los alias en `@/shared/ui`), `src/global.css` (los imports y el envoltorio de
+  los dos temas con los tokens semánticos de shadcn; `base-app` pone los de `base-web`) y `src/env.d.ts` (los tipos de
+  Expo, que declaran el `import` del CSS).
+- El cliente: `src/shared/api/client.ts`, `errors.ts`, `index.ts` y `schema.d.ts`, como los de Next.js. Además, un
+  único sitio para las cabeceras (`Authorization` si hay token, `Accept-Language` y `X-Tenant-Id` sólo si hay
+  espacio), con proveedores que registra el proyecto, y un aviso al proyecto ante un 401. Su test,
+  `tests/shared/api/request.test.ts`.
+- `eas.json`, con los perfiles `development`, `preview` y `production` y sus canales.
+- `.github/workflows/eas-build.yml` (del kit): el build nativo de Android y de iOS en EAS, cada lunes sobre `main` y a
+  mano. Sin el secreto `EXPO_TOKEN`, se salta con un aviso.
+
+Criterios de aceptación:
+
+- [ ] En un proyecto de `create-expo-app@5.0.0` con los paquetes de §Stack y el stack instalado, `bash bin/verify.sh`
+      pasa entero. La orden y su salida van en el PR (la fase 3 lo automatiza).
+- [ ] `npx jest tests/shared/api` cubre las cabeceras (sin espacio no va `X-Tenant-Id`), el 401, problem+json y el
+      fallo de red.
+- [ ] `sh tests/run.sh` y `sh tests/structure.sh` pasan con las semillas nuevas, y la CI del PR está en verde.
+
+## Fase 3 — El e2e del stack
+
+**Objetivo:** que la CI del kit pruebe el stack sobre un proyecto de verdad, como hace con los otros dos.
+
+Entregables:
+
+- `tests/e2e-expo.sh` y `tests/fixtures/expo-e2e/`. Crea el proyecto con `create-expo-app` y le borra `AGENTS.md`,
+  `.claude/settings.json` y lo de web; instala los paquetes de §Stack con su versión exacta; instala el stack y
+  rellena la capa del proyecto (`tests/lib.sh`); copia la feature de ejemplo, que usa el cliente, y una pantalla con
+  su texto en las traducciones; y crea la épica de prueba desde `tests/fixtures/stages/E1.md`. Comprueba que el
+  guardián y `bin/verify.sh` completo pasan. Después provoca un fallo de cada gate del stack: capas, un texto en el
+  JSX, un color de la paleta en `className`, un color en un `StyleSheet`, un `Pressable` sin rol, el OpenAPI sin
+  regenerar, `web` en `platforms`, un rango en `package.json` y `AUDIT_ALLOW` vacío. Y todos los fallos del guardián
+  (`guardian_cases`).
+- `.github/workflows/e2e-expo.yml`, con el filtro de rutas de los otros e2e.
+- La medida del verify completo sobre ese proyecto, en frío y con la caché de Metro.
+
+Criterios de aceptación:
+
+- [ ] `sh tests/e2e-expo.sh` termina en verde en el VPS, y el workflow `e2e-expo` en el PR.
+- [ ] Cada fallo provocado cae en su gate, con el mensaje de su regla.
+- [ ] El verify completo, medido y anotado en «Registro». Si pasa de dos minutos con la caché, STOP & ASK (decisión 15).
+
+## Fase 4 — El kit alrededor y la versión 1.0.0
+
+**Objetivo:** que la documentación del kit cuente el tercer stack y que `expo` 1.0.0 quede publicado.
+
+Entregables:
+
+- `README.md`: «Laravel, Next.js o Expo» en la introducción y en §Las tres capas; lo que el stack trae
+  (§Lo que queda en el proyecto); §Carpeta de proyecto con `app/` y `--repos api,web,app`; en §Instalación en un
+  proyecto nuevo, el bloque de Expo (create-expo-app, lo que se borra, `npx expo install --fix`, cómo se fijan las
+  versiones exactas, quitar lo de web, `platforms`, los paquetes, las cuentas de Expo/EAS, Apple Developer y Google
+  Play, y `EXPO_TOKEN`); la etiqueta `expo-vX.Y.Z`; y el e2e en §Mantener el kit.
+- `docs/guia.md`: el bloque de Expo y el e2e nuevo. `install.sh`: su cabecera nombra el stack y `app`.
+  `workspace/ROADMAP.md`: «api, web, app…».
+- `docs/plan-1c.md`, decisión 12: `app/` (una sola app), con una nota que remite a la decisión 1 de este plan.
+- La versión: `expo` 1.0.0 sin `-dev`, con la fecha en su `CHANGELOG.md`. Las etiquetas las crea quien fusiona.
+- En «Registro», lo que `base-app` necesitará al crearse: las cuentas, las variables, el primer `install.sh` y lo que
+  base-api y base-web tienen que servir (encargo §8).
+
+Criterios de aceptación:
+
+- [ ] `grep -rn 'apps/\|monorepo Expo' README.md install.sh workspace docs/guia.md docs/plan-1c.md` sólo encuentra la
+      nota de la decisión 12.
+- [ ] `sh tests/run.sh` pasa, también la prueba de las rutas que cita `docs/guia.md`.
+- [ ] `sh .github/tag-versions.sh` dice que crearía `expo-v1.0.0`, y la CI del PR está en verde.
+
+---
+
+## Registro
+
+- **Decisiones tomadas al escribir el plan:**
+  - **La prueba de estilos** (encargo §6.1), en un proyecto de `create-expo-app@5.0.0` fuera del kit: Expo SDK
+    58.0.21, React Native 0.88.1, Uniwind 1.13.1, Tailwind 4.3.3, RN Reusables (CLI 0.7.1, registro de Uniwind),
+    jest-expo 58.0.13, Jest 30.5, RNTL 14.1.0 y Prettier 3.9.10 con `prettier-plugin-tailwindcss` 0.8.1.
+    1. Los tokens `oklch` compilan sin convertirlos a mano: Uniwind los pasa a hex en el build (con `culori`). Los 74
+       de `base-web` (37 por modo) salen iguales a lo que pinta Chromium: diferencia máxima de 1/255, el redondeo,
+       también los que se salen de sRGB (`--destructive`, `--sidebar-primary` oscuro).
+    2. Claro, oscuro y sistema cambian con la pantalla montada (`Uniwind.setTheme`, probado en Jest). El repintado en
+       un dispositivo no se pudo ver: el VPS no tiene `/dev/kvm` y no corre un emulador.
+    3. Button, Input, Dialog, DropdownMenu y Select pasan `tsc`, `expo export` para Android e iOS y el render en Jest.
+    4. Jest y RNTL renderizan componentes con `className`. No resuelven los estilos, porque la transformación de
+       Uniwind es de Metro: el aspecto se comprueba en el dispositivo.
+    5. Prettier ordena las clases con `tailwindStylesheet`, también dentro de `cn()` y `cva()`.
+  - **Las rondas con el Tech Lead** (29 de octubre), recomendación primero: ronda 1, estilos (Uniwind + RN Reusables),
+    avisos (sonner-native) y colores crudos (lint en todo `src/`); ronda 2, TanStack Query, react-hook-form + Zod 4,
+    i18next + react-i18next y `expo-sqlite/kv-store`; ronda 3, pestañas en el panel, build nativo de iOS semanal y
+    antes de publicar, y EAS con CNG; ronda 4, auditoría con lista de avisos aceptados, accesibilidad con reglas
+    propias y las versiones mínimas del SDK. **Dos respuestas no fueron la recomendación:** los E2E de la app se
+    omiten por ahora (la recomendación era Maestro), y los errores se quedan en logs (la recomendación era Sentry).
+    Con los E2E fuera, el «E2E de iOS antes de publicar» de la ronda 3 también se cae.
+  - **Gates frente a la propuesta del encargo (§5):** sin «e2e» (decisión 12) y con «config» nuevo: los dos puntos de
+    la configuración de Expo que la regla da por hechos (sin web; `fingerprint` con EAS Update) no los mira ningún
+    otro gate. «build» exporta las dos plataformas a la vez: 1 min 49 s frente a 3 min 20 s, medido.
+  - **La salida de emergencia de §6.1 no hizo falta:** Uniwind pasó las cinco pruebas, así que NativeWind no se montó.
+- **Lo que la siguiente fase necesita saber:**
+  - (al escribir el plan) **create-expo-app 5.0.0** deja un `.git` con su commit, `AGENTS.md`, `.claude/settings.json`
+    (activa el plugin `expo@claude-plugins-official`) y `.vscode/`. Los dos primeros chocan con el kit y se borran
+    antes de instalar, como los de create-next-app. Trae `react-native-web`, `react-dom` y `web` en `app.json`, que se
+    quitan, y `experiments.reactCompiler` y `typedRoutes`, ya activos. Su `react-native` 0.88.1 no es el que espera
+    el SDK (0.88.0): `npx expo install --check` falla en un proyecto recién creado hasta `npx expo install --fix`.
+  - (al escribir el plan) **Versiones exactas:** `npx expo install` escribe rangos `~`, también con `-- --save-exact`,
+    y el CLI de RN Reusables escribe `^`. Se fijan después; `expo install --check` acepta la versión exacta.
+  - (al escribir el plan) **TypeScript 6** ya no carga `@types/*` sin pedirlo, y falla con el `import` de un `.css`
+    sin declarar. Los tests importan de `@jest/globals`, y `src/env.d.ts` referencia `expo/types`, que declara
+    `*.css`. `expo-env.d.ts` sólo lo genera `expo start`, y el `.gitignore` de la plantilla lo ignora.
+  - (al escribir el plan) **Jest con el SDK 58:** Reanimated 4.7.1 revienta al importarse sin su *resolver*
+    (`react-native-reanimated/jest/resolver`) y `setUpTests()`; *worklets* necesita su mock; gesture-handler 3, su
+    `jestSetup`; lucide-react-native publica `.mjs` (mapeado a su build CommonJS); y `uniwind`, `@rn-primitives/*` y
+    `sonner-native` van en `transformIgnorePatterns`. RNTL 14 tiene `render` y `fireEvent` asíncronos. Una suite
+    tarda unos 6 s con caché y unos 50 s en frío.
+  - (al escribir el plan) **RN Reusables:** `add` no crea el `cn` (`@/shared/ui/utils`) ni instala lucide, cva, clsx,
+    tailwind-merge ni react-native-svg, que pone `init`. Su `input.tsx` desestructura `placeholderClassName`, que los
+    tipos de Uniwind no tienen (en Uniwind es `placeholderTextColorClassName`), y `tsc` falla. Trae 11 colores de la
+    paleta, la cadena «Close» en el diálogo y botones `h-10` (40 pt, por debajo de los 44 de la regla). Su `doctor`
+    se queda esperando una respuesta: no va en ningún script.
+  - (al escribir el plan) **Uniwind:** los tipos de `className` (`src/uniwind-types.d.ts`) los genera Metro o
+    `npx uniwind generate-artifacts --css <css> --dts <d.ts>`. Un `--font-sans: var(--font-sans)` de `@theme inline`
+    compila a una función que se llama a sí misma: las fuentes de la app no se copian de la web.
+  - (al escribir el plan) **Auditoría:** el `zod` 3.25.76 de `@expo/cli` da un aviso alto (GHSA-mrhx-c7xc-m3w5) sin
+    arreglo en la línea 3, en cualquier proyecto Expo SDK 58. Es el primer `AUDIT_ALLOW` de `base-app`.
+  - (al escribir el plan) **Lint:** con `eslint-config-expo` (ESLint 9.39) funcionan `boundaries/dependencies`,
+    `react/jsx-no-literals` (el plugin `react` ya va registrado), `react-native/no-color-literals`,
+    `better-tailwindcss/no-restricted-classes` con patrones de la paleta y de `[#…]`, y `no-restricted-syntax` con
+    `:has()` para la accesibilidad. `eslint-plugin-react-native-a11y` 3.5.1 no se instala con ESLint 9 (ERESOLVE).
+  - (al escribir el plan) **Tiempos en el VPS:** `expo export` de Android, 1 min 51 s en frío; Android e iOS uno tras
+    otro, 3 min 37 s en frío y 3 min 21 s con caché; los dos a la vez, 1 min 49 s. Cada bundle de Hermes pesa entre 6,4
+    y 7 MB. `tests/run.sh` con dos stacks tarda 1 min 35 s.
+  - (al escribir el plan) **El VPS no tiene `/dev/kvm` ni Docker:** aquí no corre un emulador de Android, y la pasada
+    de `.github/verify.sh` en Alpine necesita la CI (`kit.yml` a mano) cuando una rama toca scripts.
