@@ -15,7 +15,7 @@
 
 | Fase | Objetivo | Depende de | Estado | PR |
 |---|---|---|---|---|
-| 1 | El stack instalable: reglas, plantillas y gates | — | en revisión | #195 |
+| 1 | El stack instalable: reglas, plantillas y gates | — | hecha | #195 |
 | 2 | Las semillas del proyecto | 1 | pendiente | |
 | 3 | El e2e del stack | 2 | pendiente | |
 | 4 | El kit alrededor y la versión 1.0.0 | 3 | pendiente | |
@@ -295,6 +295,53 @@ Criterios de aceptación:
   - **`shellcheck` y `actionlint` sólo en la CI** (fase 1). En el VPS no están, y el modo auto denegó descargar sus
     binarios y firmar el check «kit» con `.github/signoff.sh`; los lanza el Tech Lead (`kit.yml` a mano).
 - **Lo que la siguiente fase necesita saber:**
+  - (fase 1) **La configuración probada en el SDK 58**, de la que salen las semillas de la fase 2. Con ella pasaron
+    `tsc`, Jest (Button, Dialog, el tema en caliente y un aviso de sonner-native), ESLint con `eslint.layers.mjs`,
+    Prettier y `expo export` de las dos plataformas. La prueba vivía fuera del repo y ya no está: esto es lo que queda.
+
+    ```js
+    // jest.config.js
+    module.exports = {
+      preset: 'jest-expo',
+      resolver: 'react-native-reanimated/jest/resolver',
+      testMatch: ['<rootDir>/tests/**/*.test.{ts,tsx}'],
+      setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
+      // lucide-react-native publishes ESM as .mjs for react-native; Jest loads its CommonJS build.
+      moduleNameMapper: {
+        '^lucide-react-native$': '<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js',
+      },
+      transformIgnorePatterns: [
+        'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|expo-router|react-navigation|@react-navigation/.*|uniwind|@rn-primitives/.*|react-native-svg|sonner-native)',
+      ],
+    };
+
+    // jest.setup.ts
+    import { jest } from '@jest/globals';
+    jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
+    require('react-native-reanimated').setUpTests();
+    require('react-native-gesture-handler/jestSetup');
+
+    // eslint.config.mjs
+    import { defineConfig, globalIgnores } from 'eslint/config';
+    import expoConfig from 'eslint-config-expo/flat.js';
+    import layers from './eslint.layers.mjs';
+    export default defineConfig([expoConfig, ...layers, globalIgnores(['dist*/**', '.expo/**', 'src/uniwind-types.d.ts'])]);
+
+    // metro.config.js
+    const { getDefaultConfig } = require('expo/metro-config');
+    const { withUniwindConfig } = require('uniwind/metro');
+    module.exports = withUniwindConfig(getDefaultConfig(__dirname), {
+      cssEntryFile: './src/global.css',
+      dtsFile: './src/uniwind-types.d.ts',
+    });
+    ```
+
+    Y además: `.prettierrc.json` con `"plugins": ["prettier-plugin-tailwindcss"]`, `"tailwindStylesheet":
+    "./src/global.css"` y `"tailwindFunctions": ["cn", "cva"]`; `components.json` (el de shadcn, con `"rsc": false`,
+    `"tailwind.css": "src/global.css"` y todos los alias en `@/shared/ui`, `utils` en `@/shared/ui/utils`); y
+    `src/env.d.ts` con `/// <reference types="expo/types" />`. El layout raíz lleva `GestureHandlerRootView`, el
+    `<Toaster />` de sonner-native y el `<PortalHost />` de `@rn-primitives/portal` como último hijo. En la prueba,
+    el CLI de RN Reusables con `add … --styling-library uniwind --yes` tardó 37 s.
   - (fase 1) **`openapi-typescript` 7.13.0 pide TypeScript `^5.x`**, y el SDK 58 trae la 6.0.3: `npm i` falla con
     ERESOLVE. Con `"overrides": { "openapi-typescript": { "typescript": "$typescript" } }` en `package.json` se instala
     y genera bien con TypeScript 6 (probado con el `openapi.json` de `base-api`: 2 s, y `tsc` en verde). Va en el
