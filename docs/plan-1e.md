@@ -329,7 +329,7 @@ Criterios de aceptación:
     aviso de `zod` y su motivo (decisión 13), las versiones mínimas en `.ai/project/DECISIONS.md` (iOS 16.4, Android
     7.0) y `bin/contract.sh` con el `openapi.json` de `base-api`. Su `--repos` en la carpeta de proyecto es
     `api,web,app`.
-  - **Lo que `base-api` tiene que servir** (por confirmar en su código): el login que devuelve un token Bearer de
+  - **Lo que `base-api` tiene que servir** (revisado el 30 de octubre; resultado en «La revisión de `base-api`»): el login que devuelve un token Bearer de
     Sanctum (la web lo guarda en una cookie de su BFF; la app lo guarda en `expo-secure-store`), el cierre de sesión
     que lo revoca, el listado de espacios del usuario para el selector, `X-Tenant-Id` y `Accept-Language` en todos los
     endpoints de `/api/v1`, y los errores `problem+json` con `code`. Sin CORS: una app nativa no lo necesita.
@@ -341,6 +341,45 @@ Criterios de aceptación:
   - **Pendiente de la persona:** el repo `base-app` como plantilla de GitHub, el *ruleset* de `main` con el check
     `verify`, la primera ejecución de `eas-build.yml` a mano y las casillas `[humano]` de un dispositivo (el VPS no
     tiene `/dev/kvm`).
+- **La revisión de `base-api`** (30 de octubre, lectura de `origin/main`, fff6f37, core 2.29.0 + laravel 3.4.0; sólo
+  lectura, sin cambios en `base-api`). Prefijo `api/v1`. Contrasta con lo que `base-app` necesita (arriba).
+  - **Cumple:**
+    - Login: `POST /auth/login` (`throttle:login`) con `email` y `password`; responde 200 `{token, user}`. El token es un
+      personal access token de Sanctum (`createToken('api')`), sin cookie ni SPA. `register` también da `{token, user}`.
+    - Logout: `POST /auth/logout` (`auth:sanctum`), 204, revoca sólo el token con el que se llama.
+    - Espacios: `GET /tenants` lista los del usuario; hay también `GET /tenants/current` y `POST /tenants`.
+    - `Accept-Language`: middleware global (el primero); idiomas `es` y `en`, `es` por defecto, cualquier otro cae a `es`.
+      Traduce también los 404 y 405.
+    - Errores: `application/problem+json` con `type, title, status, detail, code` (`App\Http\ProblemDetails`).
+      Códigos: 401 `UNAUTHENTICATED`, 403 `FORBIDDEN`, 404 `NOT_FOUND`, 405 `METHOD_NOT_ALLOWED`, 419
+      `SESSION_EXPIRED`, 422 `VALIDATION_FAILED` (con `errors`), 429 `TOO_MANY_REQUESTS` (conserva `Retry-After`), 500
+      `SERVER_ERROR`, 503 `SERVICE_UNAVAILABLE`; otros `HTTP_<n>`; los de negocio, el `errorCode` de su `ApiException`.
+    - CORS: sin `config/cors.php`, rige el del framework (`api/*`, `*`, sin credenciales). Una app nativa no manda
+      `Origin` y usa Bearer: no estorba.
+    - Contrato: `docs/contract/openapi.json`, OpenAPI 3.1.0, 25 operaciones, generado con dedoc/scramble por
+      `sh bin/contract.sh`; `--check` es el gate «contrato» de `bin/verify.sh`.
+  - **Parcial (lo que condiciona la primera épica de `base-app`):**
+    - **Enlaces de los correos.** Reset de contraseña (`{FRONTEND_URL}[/en]/reset-password?token=…&email=…`) e
+      invitación (`{FRONTEND_URL}[/en]/invitations/accept?token=…`) apuntan sólo a la web (`FRONTEND_URL`, una sola
+      config; el prefijo `/en` va si el idioma no es el por defecto). Para enlaces universales, `base-web` tiene que
+      servir `apple-app-site-association` y `assetlinks.json` y esas dos rutas tienen que abrir la app; si no, `base-api`
+      necesita una base de URL distinta para móvil. **Decisión pendiente.**
+    - **`X-Tenant-Id`.** La cabecera la lee `HeaderTenantResolver` y la aplica el middleware `tenant`, pero éste sólo
+      está en `tenants/current*`. La ignoran `auth/*`, `GET` y `POST /tenants` y todo `invitations*`. Con la cabecera,
+      un ULID inválido, inexistente o ajeno da 404; sin ella cae al espacio personal. Hoy no hay más endpoints de
+      negocio, pero un endpoint nuevo tiene que llevar `->middleware('tenant')` o la olvida.
+    - **`openapi.json`** no documenta `X-Tenant-Id` ni `Accept-Language`, así que un cliente generado no los conoce;
+      `info.version` está fija en 0.0.1 y nunca se sube. Tocar el contrato necesita cambio autorizado (`bin/contract.sh`).
+  - **Huecos para móvil, de menor prioridad (decisiones de producto):**
+    - Los tokens no caducan ni se refrescan (`sanctum.expiration=null`) y no hay forma de listar o revocar los de otros
+      dispositivos.
+    - Sin registro de dispositivos ni push (FCM, APNs), y sin versión mínima de app ni forzar actualización.
+    - Sin verificación de email: `MustVerifyEmail` está comentado en `User`, no hay rutas de verify y el registro da
+      el token directamente.
+    - Rate limits sólo por ruta (login, register y password 5/min; tenants 5/min por usuario; invitations 10/min por
+      usuario; invitation-token 10/min por IP, pensado «detrás del BFF»); sin throttle global de `/api`. Con tráfico
+      móvil directo, `config/trustedproxy.php` tiene que estar bien para que la IP sea la real.
+  - **Pendiente:** la revisión equivalente de `base-web` (los archivos de enlaces universales y las rutas de los correos).
 - **Lo que la siguiente fase necesita saber:**
   - (fase 4) **El bloque de Expo del README, probado** en un proyecto de `create-expo-app@5.0.0` (29 de octubre, VPS):
     sin `npm install` antes, `npx expo install` instala `expo` por su cuenta y no termina; con él, los comandos
