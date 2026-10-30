@@ -333,7 +333,7 @@ Criterios de aceptación:
     Sanctum (la web lo guarda en una cookie de su BFF; la app lo guarda en `expo-secure-store`), el cierre de sesión
     que lo revoca, el listado de espacios del usuario para el selector, `X-Tenant-Id` y `Accept-Language` en todos los
     endpoints de `/api/v1`, y los errores `problem+json` con `code`. Sin CORS: una app nativa no lo necesita.
-  - **Lo que `base-web` tiene que servir** (por confirmar): los archivos que validan los enlaces universales,
+  - **Lo que `base-web` tiene que servir** (revisado el 30 de octubre; resultado en «La revisión de `base-web`»): los archivos que validan los enlaces universales,
     `apple-app-site-association` y `assetlinks.json`, que sirve la web (`.ai/rules/plataforma.md §Enlaces`), y las
     rutas que abren los enlaces de los correos del backend (recuperar la contraseña, aceptar una invitación). Los
     tokens de diseño de `base-web` los copia la app a mano a su `src/global.css`; la app no pasa por la web para
@@ -379,7 +379,36 @@ Criterios de aceptación:
     - Rate limits sólo por ruta (login, register y password 5/min; tenants 5/min por usuario; invitations 10/min por
       usuario; invitation-token 10/min por IP, pensado «detrás del BFF»); sin throttle global de `/api`. Con tráfico
       móvil directo, `config/trustedproxy.php` tiene que estar bien para que la IP sea la real.
-  - **Pendiente:** la revisión equivalente de `base-web` (los archivos de enlaces universales y las rutas de los correos).
+  - **Siguiente:** el encargo `Rapp` (ficha en `base/ROADMAP.md §5`, PR base #1) reúne lo parcial de `base-api` y lo que falta
+    en `base-web`. Las decisiones de esa ficha las tomó la sesión sin el Tech Lead y quedan por confirmar.
+- **La revisión de `base-web`** (30 de octubre, lectura de `origin/main`, 3b99ddf; sólo lectura, sin cambios en `base-web`).
+  - **Cumple:**
+    - Rutas de los correos: `src/app/[locale]/(auth)/reset-password/page.tsx` (lee `token` y `email`) e
+      `invitations/accept/page.tsx` (lee `token`; si falta, usa la cookie de la invitación pendiente). Idioma:
+      `locales ["es","en"]`, `defaultLocale es`, `localePrefix: "as-needed"`: español sin prefijo, inglés en `/en/...`; con y
+      sin prefijo funcionan igual y conservan la query. `/es/x` redirige a `/x`, así que los correos de `base-api` deben
+      emitir el español sin prefijo (ya lo hacen).
+    - Tokens de diseño: `src/app/globals.css` es la única fuente (`README.md` lo declara). `:root` (claro) y `.dark`
+      (oscuro) ocupan las líneas 9 a 118; cada bloque tiene 49 variables, 37 en `oklch(...)`, más `success`, `warning` e
+      `info` propios. La app copia sólo esas líneas.
+    - Cómo llama la web a la API: BFF con cookie HttpOnly `session` que guarda el token; `createApi` envía
+      `Accept-Language`, `Authorization: Bearer`, `X-Forwarded-For` y `X-Tenant-Id` (sólo si hay espacio). El navegador no
+      habla con la API. Variables: `API_URL` (sólo servidor, con el prefijo `/api`) y `SITE_URL` (URL pública, fijada al
+      build); ninguna `NEXT_PUBLIC_*`. El equivalente de `FRONTEND_URL` de `base-api` es `SITE_URL`: los dos deben ser el
+      mismo origen.
+    - `src/proxy.ts` no estorba a `/.well-known`: su matcher excluye los paths con punto, así que no hay redirección de
+      idioma, ni login, ni cookie.
+  - **Falta (bloquea los enlaces universales):**
+    - `apple-app-site-association` y `assetlinks.json` no existen (ni `public/`, ni route handler, ni `rewrites`); hoy
+      `/.well-known/x` devuelve 404. Cambio mínimo: dos *route handlers* en `src/app/.well-known/` (fuera de `[locale]`, como
+      `api/`, `robots.ts` y `sitemap.ts`) con `Content-Type: application/json`, que lean de variables de entorno los
+      identificadores de las apps y devuelvan 404 si faltan. Con `public/` el AASA, que no lleva extensión, necesitaría
+      además un `headers()` en `next.config.ts`.
+    - Los dos archivos tienen que declarar `/reset-password*` e `/invitations/accept*`, con y sin `/en`.
+    - No hay dominio de producción (sólo `example.com` y `http://localhost:3000` por defecto): lo da la persona antes de
+      publicar la app, junto con el Team ID de Apple, el *bundle id*, el paquete de Android y su huella SHA-256.
+  - **Para verificar al hacerlo:** `curl -I` sobre las dos rutas (200, JSON, sin redirección); la prioridad de los
+    segmentos estáticos sobre `[locale]` debería bastar, pero no se ha medido.
 - **Lo que la siguiente fase necesita saber:**
   - (fase 4) **El bloque de Expo del README, probado** en un proyecto de `create-expo-app@5.0.0` (29 de octubre, VPS):
     sin `npm install` antes, `npx expo install` instala `expo` por su cuenta y no termina; con él, los comandos
