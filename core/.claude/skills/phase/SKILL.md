@@ -12,7 +12,7 @@ carpeta, `01-auth`) y `<FF>` (`01`, o `03b` si es una fase insertada): la activa
 no, dilo y para.
 El archivo de la fase es `.ai/epics/<epica>/phase-<FF>.md`.
 
-Una sesión por fase: rama → orientación → visto bueno → ejecución → verificación → cierre. Una fase sin cerrar no ha
+Una sesión por fase: rama → orientación → ejecución → verificación → cierre. Una fase sin cerrar no ha
 terminado. El cierre vive en `.claude/skills/phase/cierre.md` y se lee al llegar al Paso C.
 
 ## Paso 0 — Qué fase y en qué rama
@@ -64,12 +64,15 @@ un `allow` de la orden sola, salvo que la herramienta ignore esa variable, y la 
 configuración. Lo que dudes se lista como «puede pedir permiso», no como «no cabe», y no avises de que fallará.
 
 Responde con tres viñetas de lo que vas a construir, los archivos que crearás y modificarás, lo que la fase da por
-hecho y ya no es cierto, y las preguntas abiertas. **Para y espera el visto bueno.** Lo que está en `.ai/DOMAIN.md`
-ya está decidido; lo que no determinan ni el código ni `DOMAIN.md` no se inventa: STOP & ASK
-(`.ai/WORKFLOW.md §STOP & ASK`), escrito también en la fase. Una pregunta en el Paso A no cambia el estado. Una fase
-ligera sin preguntas ni supuestos rotos no espera: da las viñetas y sigue.
+hecho y ya no es cierto, y las preguntas abiertas. **No esperes un visto bueno: da las viñetas y sigue por el Paso B
+en el mismo turno.** Sólo **paras** si hay algo que la persona tiene que decidir o hacer antes, y lo dices en las
+viñetas: una pregunta abierta o un supuesto roto que no es mecánico, una orden que no cabe en el `allow` (las que
+«pueden pedir permiso» no paran) o un bloqueo previsto del entorno. Lo que está en `.ai/DOMAIN.md` ya está decidido;
+lo que no determinan ni el código ni `DOMAIN.md` no se inventa: STOP & ASK (`.ai/WORKFLOW.md §STOP & ASK`), escrito
+también en la fase. Una pregunta en el Paso A no cambia el estado. La persona lee las viñetas mientras ejecutas y
+puede interrumpir.
 
-## Paso B — Ejecución (sólo con visto bueno explícito)
+## Paso B — Ejecución
 
 1. `EN_CURSO` (§Estado de una fase) y commit de arranque.
 2. **Una fila de «Plan de commits» a la vez**, con su commit en cuanto pasa `bash bin/verify.sh --fast`
@@ -102,8 +105,8 @@ ligera sin preguntas ni supuestos rotos no espera: da las viñetas y sigue.
 | `—` | Nada listo: di qué épica sigue en el mapa y que hay que planificarla (`/plan-epic`). |
 
 **Reanudar** es un Paso A abreviado: revalida la fase contra el código, di qué filas de «Plan de commits» ya tienen
-commit en la rama y cuáles faltan, y espera el visto bueno. Con él, `EN_CURSO` (y `Cerrada` a `—`), commit de
-reanudación, y sigues por la primera fila pendiente.
+commit en la rama y cuáles faltan, y sigue sin esperar, salvo por lo mismo que para el Paso A. Después, `EN_CURSO`
+(y `Cerrada` a `—`), commit de reanudación, y sigues por la primera fila pendiente.
 
 ## Rama de la fase
 
@@ -179,7 +182,7 @@ idempotente, y el chequeo «contadores» de `bin/check-docs.sh` las recalcula ig
 
 La **única** regla sobre commits; los demás archivos la citan.
 
-- **La IA commitea sola** mientras avanza: el visto bueno del Paso A cubre todos los commits de la fase.
+- **La IA commitea sola** mientras avanza: arrancar la fase cubre todos sus commits.
 - **Mensajes:** Conventional Commits **en inglés**, con los ámbitos de `.ai/RULES.md §Ámbitos de commit`. La primera
   línea dice qué cambia; el porqué que no es obvio, en el cuerpo. Termina con la atribución que pida la herramienta.
 - **Arranque**, `chore(phase-<NN>-<FF>): start`, con `EN_CURSO`, `STATE.md` y lo escrito en el Paso A.

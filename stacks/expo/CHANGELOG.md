@@ -3,6 +3,15 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [1.0.1] — 2026-10-30
+
+Compatible con el núcleo `>=2.29.0 <3.0.0`. Con el núcleo 2.30.0, el tope de una fase pasa a unos 20 archivos.
+
+### Cambiado
+
+- `.ai/templates/phase.template.md` (§7): el ejemplo de excepción dice «~20 archivos de código», el tope nuevo del
+  núcleo 2.30.0.
+
 ## [1.0.0] — 2026-10-29
 
 Compatible con el núcleo `>=2.29.0 <3.0.0`. La primera versión del stack (`docs/plan-1e.md`): una sola app Expo para

@@ -3,6 +3,22 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.30.0] — 2026-10-30
+
+### Cambiado
+
+- `phase/SKILL.md §Paso A — Orientación`: ninguna fase espera ya un visto bueno. El ejecutor da sus tres viñetas y
+  sigue por el Paso B en el mismo turno; sólo para si hay algo que la persona tiene que decidir o hacer antes (una
+  pregunta abierta o un supuesto roto que no es mecánico, una orden que no cabe en el `allow`, un bloqueo previsto
+  del entorno). Reanudar sigue la misma regla, y el título del Paso B pierde «sólo con visto bueno explícito». La
+  persona dio «Adelante» a todas las fases hasta ahora: la parada no decidía nada y costaba un turno que volvía a
+  cargar la fase. Lo recogen también `plan-phase/SKILL.md`, `phase/cierre.md`, `.ai/WORKFLOW.md`, `README.md` y
+  `docs/guia.md`.
+- `plan-phase/SKILL.md §Fases ligeras`: lo que distingue a una ligera es sólo su revisión y su cierre reducidos; no
+  pararse en el Paso A ya vale para todas.
+- `plan-phase/SKILL.md §Reglas de corte`: una fase llega a **unos 20 archivos de código** (eran 10) y se revisa en
+  veinte minutos (eran diez).
+
 ## [2.29.0] — 2026-10-28
 
 ### Añadido

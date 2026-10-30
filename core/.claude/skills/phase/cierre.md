@@ -219,7 +219,7 @@ El RESULTADO es el reporte: el chat no lo repite. Cinco líneas:
 3. Los commits: cuántos y el rango (`<arranque>^..HEAD`).
 4. Lo que el Tech Lead tiene que decidir o mirar (preguntas abiertas, decisiones tomadas, traspasos, lo que cambia
    en su `.env` local según «Entorno local»), o «nada». Y el protocolo: los issues enviados (o las filas sin enviar
-   y por qué), con la pregunta «¿algo más desde tu papel (preguntas mal planteadas, el visto bueno, la revisión del
-   PR)?». Es una línea del chat, no una pregunta que bloquee.
+   y por qué), con la pregunta «¿algo más desde tu papel (preguntas mal planteadas, las viñetas del Paso A, la revisión
+   del PR)?». Es una línea del chat, no una pregunta que bloquee.
 5. El PR (o la orden que falta para abrirlo), la firma de `bin/signoff.sh` (publicada, lanzada en la CI o la orden
    que falta) y dónde está el RESULTADO. Cuando se fusione, `/sync-main` deja la rama base al día.

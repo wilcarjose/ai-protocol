@@ -502,12 +502,13 @@ Cada rol es una sesión distinta, con su skill, y lee sólo lo que necesita (`bi
 | **Ejecutor** | `/phase` | Una sesión por fase (abajo) |
 | **Revisor** | `/review` | Un subagente de solo lectura que no ve la conversación: compara el diff de la rama con los entregables, los criterios y su evidencia, las reglas, `.ai/project/`, las zonas sensibles y el alcance, y escribe sus hallazgos en la sección «Revisión» de la fase. Con un bloqueante abierto, la fase no se cierra |
 | **Rescate** | `/close` | Documenta lo que de verdad hizo una sesión que se cortó, sin completar nada |
-| **Persona** | — | Aprueba el Paso A, responde los STOP & ASK, aporta la evidencia `[humano]`, dice al cierre qué mejoraría del protocolo y revisa y fusiona cada PR (después, `/sync-main`) |
+| **Persona** | — | Responde las preguntas del Paso A y los STOP & ASK, aporta la evidencia `[humano]`, dice al cierre qué mejoraría del protocolo y revisa y fusiona cada PR (después, `/sync-main`) |
 
 **`/phase`**, paso a paso:
 
 - **Paso 0:** resuelve la fase activa de `.ai/STATE.md` y su rama `phase/<NN-slug>/<FF>`.
-- **Paso A:** lectura en frío, revalidación contra el código, y **se para** a esperar tu visto bueno.
+- **Paso A:** lectura en frío, revalidación contra el código y tres viñetas. Sigue sin esperar tu visto bueno; sólo
+  se para si hay una pregunta, una orden sin permiso o un bloqueo del entorno.
 - **Paso B:** un commit por fila del plan, cada uno con `bash bin/verify.sh --fast` en verde.
 - **Paso C:** `bash bin/verify.sh` completo, el RESULTADO de la fase (sobre todo «Lo que la siguiente fase necesita
   saber», que la siguiente lee con `bin/handoff.sh`; las salidas de más de 40 líneas, en `evidence/`), `/review`,
@@ -532,8 +533,8 @@ cualquier rama. No fusiona ni empuja nada: sólo pone al día lo local. En el re
   `validación externa`. Una fase de los dos últimos tipos cierra en `ESPERA_EVIDENCIA` hasta que la persona aporta su
   evidencia (`/phase <epica> <FF>`): el puntero la salta mientras tanto, `STATE.md §Esperando evidencia` la nombra y
   la épica no se cierra.
-- **Fase ligera** (`> **Modo:** ligero`): uno o dos entregables, sin cambio de contrato ni migraciones; no se para en
-  el Paso A si no hay preguntas, y el cierre es reducido.
+- **Fase ligera** (`> **Modo:** ligero`): uno o dos entregables, sin cambio de contrato ni migraciones; la revisión y
+  el cierre son reducidos.
 - **Desde un plan externo:** la persona copia la parte que toca a este repo en `.ai/stages/<id>.md` (una tabla con ID,
   tarea, repo, criterio de aceptación y dependencias, más las decisiones vigentes), y `/plan-epic` la convierte en
   una épica con una fase por tarea. Cada fase lleva `> **Tarea externa:** <ID>` y el criterio copiado literal; las

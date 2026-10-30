@@ -124,7 +124,7 @@ cuesta otro STOP & ASK.
 (`^function` ante un `export function`), una errata, un número que dejó la fase anterior, y que se corrige **sin
 cambiar lo que el criterio observa** ni su umbral: lo arreglas en el archivo de la fase y no paras. La orden original
 con su salida, y la corregida, van a «Divergencias documentación ↔ código» del RESULTADO. Es la misma corrección que
-el Paso A hace antes del visto bueno (`.claude/skills/phase/SKILL.md §Paso A — Orientación`); sólo cambia el momento
+el Paso A hace antes de ejecutar (`.claude/skills/phase/SKILL.md §Paso A — Orientación`); sólo cambia el momento
 en que se descubre. Si dudas de que sea mecánico, no lo es. Todo lo demás sigue parando: dos criterios que se
 contradicen, uno que mide otra cosa que lo que dice el objetivo, un umbral que habría que mover.
 

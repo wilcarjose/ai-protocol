@@ -33,7 +33,7 @@
   tras subir `@playwright/test`, se instala con `npx playwright install chromium`.
 - **Los servicios de un E2E** (el servidor de desarrollo del repo hermano, un buzón de correo de pruebas en un
   contenedor) los levanta y los para quien ejecuta la fase, sólo con `sh bin/e2e-services.sh up` y
-  `sh bin/e2e-services.sh down`, sueltas; el visto bueno del Paso A las cubre. El script es del proyecto, y lo crea
+  `sh bin/e2e-services.sh down`, sueltas; arrancar la fase las cubre. El script es del proyecto, y lo crea
   (en su §4) la fase que trae el primer E2E: es el único punto de entrada, con las órdenes exactas (los contenedores
   y el servidor del hermano en segundo plano, con su pid y su log fuera de ese repo), y su permiso es el único que
   hace falta. Fuera de él, la IA no arranca contenedores ni procesos del hermano. Lo que cambia el repo hermano
