@@ -118,8 +118,9 @@ vez con `docs/vps/bootstrap.sh` ([`docs/modos.md` §VPS](modos.md#vps)); el mism
    fusiónalo: `/phase` sólo arranca desde una rama cuyo `.ai/STATE.md` ya apunta a la fase.
 2. **`/phase`.** En una sesión nueva (en el VPS, una sesión nueva en la app; antes, `composer install` o `npm ci`).
    - **Paso 0:** crea la rama de la fase, `phase/<NN-slug>/<FF>`.
-   - **Paso A:** lee la memoria y el código, te da en tres viñetas qué hará y **para**. Respóndele o dale el visto
-     bueno.
+   - **Paso A:** lee la memoria y el código, te da en tres viñetas qué hará y sigue sin esperarte. Sólo para si
+     tiene una pregunta, le falta un permiso o el entorno lo bloquea; si algo de las viñetas no te cuadra,
+     interrúmpelo.
    - **Paso B:** un commit por fila del plan de la fase, cada uno con `bash bin/verify.sh --fast` en verde. Si
      algo no está decidido, para con un **STOP & ASK**: opciones y su recomendación. Lo que respondes queda en
      `.ai/DOMAIN.md` y no se vuelve a preguntar.
@@ -127,7 +128,7 @@ vez con `docs/vps/bootstrap.sh` ([`docs/modos.md` §VPS](modos.md#vps)); el mism
      fase; si hay que arreglar algo, la segunda vuelta sólo lee lo nuevo, y en una fase ligera, de operación o de
      validación externa abre menos documentos), el RESULTADO de la fase y la memoria al día. Antes del commit de cierre envía al kit, sin
      preguntarte, las fricciones del protocolo que anotó. Al enseñarte el PR te pregunta si falta algo desde tu
-     papel (una pregunta mal planteada, el visto bueno, la revisión del PR) y, si respondes, lo envía como un issue más.
+     papel (una pregunta mal planteada, las viñetas del Paso A, el PR) y, si respondes, lo envía como un issue más.
 3. **PR.** La fase empuja su rama y abre el PR con la plantilla. La CI repite `bin/verify.sh` completo.
 4. **Revisión y fusión.** Lees el RESULTADO y el diff, y fusionas tú.
 5. **Siguiente fase.** Con el PR fusionado, `/sync-main` (o `sh bin/sync-main.sh`) te deja en `main`, al día y sin
@@ -179,11 +180,11 @@ proyecto de verdad.
    - `.ai/epics/02-paquete/phase-01.md`: de código.
    - `.ai/epics/02-paquete/phase-02.md`: de operación, con una casilla `[humano]`: `dig +short demo.example`.
    - `.ai/epics/02-paquete/phase-03.md`: ligera, con uno o dos entregables.
-3. **Fase 01.** `/phase`: rama `phase/02-paquete/01`, sus viñetas, tu visto bueno, los commits y el PR. La
+3. **Fase 01.** `/phase`: rama `phase/02-paquete/01`, sus viñetas, los commits y el PR. La
    fusionas, y queda `HECHA`.
 4. **Fase 02.** El agente deja versionados los scripts y el runbook del dominio, pero no puede comprobar el DNS:
    cierra en `ESPERA_EVIDENCIA`, con su PR, que también fusionas, y `.ai/STATE.md` apunta a la 03.
-5. **Fase 03.** Ligera: si no tiene preguntas, no para en el Paso A. `sh bin/handoff.sh 02-paquete 01` le dice lo
+5. **Fase 03.** Ligera: la revisión y el cierre son reducidos. `sh bin/handoff.sh 02-paquete 01` le dice lo
    que dejó la 01.
 6. **La evidencia.** Cuando el dominio resuelve, `/phase 02-paquete 02` con la salida de `dig`. La 02 queda `HECHA`
    y, como era la última sin `HECHA`, cierra la épica: `.ai/epics/02-paquete/epic-plan.md` pasa a `CERRADA`.
@@ -193,8 +194,9 @@ proyecto de verdad.
 - **Una sesión por fase**, siempre nueva. Lo que la fase siguiente necesita está en el RESULTADO de la anterior, no
   en el chat.
 - **Fusiona antes de lanzar la siguiente fase**, y `/sync-main`: así sale de `main` con el puntero ya en ella.
-- **Fases que se revisan en diez minutos.** Si una no cabe, pide a `/plan-phase` que la parta.
-- **Decide en el Paso A, no al final.** Una pregunta respondida antes de escribir código es más barata.
+- **Fases que se revisan en veinte minutos.** Si una no cabe, pide a `/plan-phase` que la parta.
+- **Lee las viñetas del Paso A.** La fase no espera tu visto bueno, pero interrumpirla antes de que escriba código
+  es más barato que al final.
 - **Mira los issues que envía cada fase.** Lo que sirve a todos los proyectos va como issue a ai-protocol
   (`bin/protocol-feedback.sh`) y vuelve con una versión del kit, que prepara `/kit-feedback` en una sesión en el
   repo del kit; cuando el reporte te enseña el PR, añade lo que viste desde tu papel.

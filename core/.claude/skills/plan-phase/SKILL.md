@@ -28,9 +28,9 @@ además `.claude/skills/plan-epic/SKILL.md §Desde un paquete de tareas`.
 ### Reglas de corte
 
 - Termina con `bash bin/verify.sh` en verde. Si no puede, está mal cortada.
-- Se revisa en diez minutos. Si no, pártela.
+- Se revisa en veinte minutos. Si no, pártela.
 - **Un solo objetivo**, en una frase. Si necesitas dos, son dos fases.
-- **Entre 3 y 7 entregables** (1 o 2 en una fase ligera, §Fases ligeras), concretos y observables, y **unos 10
+- **Entre 3 y 7 entregables** (1 o 2 en una fase ligera, §Fases ligeras), concretos y observables, y **unos 20
   archivos de código como mucho**. Cuentan el código, los tests, las migraciones, la configuración y los `.md` que
   cambian el comportamiento del protocolo (`.ai/rules/`, `.claude/skills/`, las plantillas). No cuentan la
   documentación (`docs/`, `.ai/project/`, la propia fase, `STATE.md`, `BACKLOG.md`), los archivos generados
@@ -69,10 +69,9 @@ casilla `[entorno]`, de cualquier tipo: no se planifica de antemano, la pone la 
 ### Fases ligeras
 
 `> **Modo:** ligero` para un cambio pequeño y previsible: **uno o dos entregables**, `Contrato HTTP: SIN CAMBIOS`,
-sin migraciones, sin dependencia nueva y sin tocar una zona sensible. El ejecutor no se para en el Paso A si no hay
-preguntas ni supuestos rotos, y el cierre es reducido (`.claude/skills/phase/cierre.md §Cierre ligero`). Si dudas
-de que sea ligera, no lo es. `bin/check-docs.sh` exige uno o dos entregables, el contrato sin cambios y, si la
-plantilla lo pide, «Migraciones: ninguna».
+sin migraciones, sin dependencia nueva y sin tocar una zona sensible. Su revisión y su cierre son reducidos
+(`.claude/skills/phase/cierre.md §Cierre ligero`). Si dudas de que sea ligera, no lo es. `bin/check-docs.sh` exige
+uno o dos entregables, el contrato sin cambios y, si la plantilla lo pide, «Migraciones: ninguna».
 
 ### Coherencia interna
 
@@ -228,8 +227,8 @@ ASK se repite en cada fase redactada a la vez.
      Paso A también.
    - **Cada orden que piden el §3 y el §5, contra `.claude/settings.json`.** La que no encaja con su `allow` (la
      instalación de la dependencia que la fase autoriza, un build) se anota en el §2 con el permiso que hay que
-     abrir, para que el Paso A la ponga en sus viñetas y la persona la abra antes del visto bueno, no a mitad de la
-     ejecución (`.claude/skills/phase/SKILL.md §Paso A`). Una orden con una variable delante (`VAR=valor orden`) no
+     abrir, para que el Paso A la ponga en sus viñetas y la persona la abra antes de que empiece la
+     ejecución, no a mitad (`.claude/skills/phase/SKILL.md §Paso A`). Una orden con una variable delante (`VAR=valor orden`) no
      encaja con un `allow` de la orden sola: si el entorno puede fijarse donde lo diga `.ai/rules/tests.md`, el §5 no
      la escribe así.
    - **Las filas `diferido` de `.ai/BACKLOG.md`, de todas las áreas, contra lo que la fase construye.** La que su
