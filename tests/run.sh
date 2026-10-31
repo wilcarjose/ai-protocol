@@ -48,7 +48,7 @@
 #      .ai/PROTOCOL.md (13p, 13s) y su tabla de antes, sin «Alcance» (13v), una fila
 #      diferida de .ai/BACKLOG.md (13f); y
 #      una fase que cambió .env.example con su nota del .env local (15n, 15v)
-#      o escrita antes de «Entorno local» (15a).
+#      o escrita antes de «Entorno local» (15a); y una fase HECHA con «Ver en staging» sin rellenar (15s).
 #   El fallo 5 (migraciones) sólo existe si la plantilla de fase declara
 #   «Migraciones:»; en un kit que no lo hace, se comprueba en su lugar que el
 #   guardián acepta fases sin ese campo.

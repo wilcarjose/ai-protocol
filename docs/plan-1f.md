@@ -9,7 +9,7 @@
 
 | Fase | Objetivo | Depende de | Estado | PR |
 |---|---|---|---|---|
-| 1 | El bloque «Ver en staging» en el cierre de fase | — | pendiente | — |
+| 1 | El bloque «Ver en staging» en el cierre de fase | — | hecha | rama `plan-1f/fase-1` |
 
 ## Cómo se ejecuta una fase
 
@@ -47,3 +47,6 @@ Si una fase necesita datos que la UI no puede crear, se reabre la decisión de a
 
 - (31 de octubre de 2026) Plan escrito a petición del Tech Lead; datos de staging: pasos manuales; se ejecuta en
   sesión nueva (`/phase`).
+- (31 de octubre de 2026) Fase 1 hecha: núcleo 2.31.0, expo 1.1.0, laravel 3.5.0, nextjs 4.7.0. El bloque vive en
+  la plantilla de fase (3 stacks), la del PR y `cierre.md`; `check-docs.sh` (15) rechaza uno vacío en una `HECHA`
+  (caso 15s). `sh tests/run.sh expo` en verde, 1 min 35 s.

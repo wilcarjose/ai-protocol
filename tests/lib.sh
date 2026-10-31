@@ -91,7 +91,7 @@ make_phase() {
     case "$3" in HECHA|ESPERA_EVIDENCIA) ;; *) return 0 ;; esac
     edit "$f" "s/^- \[ \]/- [x]/; s/^\*\*Fecha:\*\*\$/**Fecha:** $DATE/
         s/^Sin revisar\.\$/**Revisión 1 · $DATE · \`aaaaaaa..bbbbbbb\`:** 0 bloqueantes, 0 no bloqueantes./"
-    awk_edit "$f" '{ print } /^### (Qué se hizo|Lo que la siguiente fase necesita saber)$/ { print ""; print "Fase de prueba." }'
+    awk_edit "$f" '{ print } /^### (Qué se hizo|Lo que la siguiente fase necesita saber)$/ { print ""; print "Fase de prueba." } /^### Ver en staging$/ { print ""; print "—" }'
 }
 
 # header <fase> <línea>: una línea más en la cabecera de la fase, tras «Tipo:».
@@ -278,6 +278,8 @@ estropea() {
                 15a) edit $f '/^### Entorno local$/d' ;;
                 15) awk_edit $f '{ print } /^### Entorno local$/ { print ""; print "—" }' ;;
             esac ;;
+        # Ver en staging (cierre.md §Cierre de fase): una fase HECHA con el bloque sin rellenar.
+        15s) awk_edit .ai/epics/01-demo/phase-02.md '/^### Ver en staging$/ { print; s = 1; next } s && /^—$/ { s = 0; next } { print }' ;;
         # POSPUESTA (.claude/skills/phase/SKILL.md §Estado de una fase): pospuesta la 02-paquete/03, el puntero deja de
         # apuntarle (po, que se acepta), sigue en ella (1p), la fase pierde su línea «Pospuesta:» (2o), otra fase
         # que no está pospuesta la lleva (2b), §Pospuestas no la nombra (7o), una pendiente depende de ella (2d) o
@@ -470,6 +472,7 @@ guardian_cases() {
     accept  15n 'entorno: «Entorno local» dice «ninguno — <motivo>»'
     accept  15v 'entorno: «Entorno local» dice qué variable cambia'
     accept  15a 'entorno: una fase de antes, sin «Entorno local»'
+    provoke 15s 'staging: «Ver en staging» sin rellenar en una fase HECHA' '«Ver en staging» está vacío'
     case_flush
     # Los casos con letra son variantes: no cuentan entre los de la cabecera.
     n=$DETECTED

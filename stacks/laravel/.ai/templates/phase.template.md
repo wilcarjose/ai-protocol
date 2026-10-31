@@ -127,6 +127,14 @@ Sin revisar.
 <!-- Si la fase cambia `.env.example` (un valor o una variable nueva): lo que la persona cambia en su `.env` local,
      una línea por variable (`APP_LOCALE=es`), o «ninguno — <motivo>». Si no lo cambia, «—». -->
 
+### Ver en staging
+
+<!-- Si el cambio se ve (una pantalla, un endpoint, la app), cómo verlo en staging DESPUÉS del merge, que es cuando se
+     despliega: 1. las URLs exactas, sobre los dominios de `.ai/project/README.md`; 2. los pasos para llegar;
+     3. los datos que hacen falta, como pasos manuales («regístrate, crea un anuncio con foto»): staging no tiene
+     semilla; 4. en la app móvil, cómo abrirla (build de preview, Expo Go o export web), o que no hay forma.
+     Si el cambio no se ve, «—». No afirmes que el despliegue haya salido. -->
+
 ### Verificación
 
 <!-- La salida de `bash bin/verify.sh` y la de cada criterio del §5, enteras. Una de más de 40 líneas va a
