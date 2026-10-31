@@ -8,7 +8,7 @@
 
 | Fase | Objetivo | Depende de | Estado | PR |
 |---|---|---|---|---|
-| 1 | `bin/session-tokens.sh` y su línea en el reporte final | — | pendiente | rama `plan-1g/fase-1` |
+| 1 | `bin/session-tokens.sh` y su línea en el reporte final | — | en revisión | rama `plan-1g/fase-1` |
 
 ## Cómo se ejecuta una fase
 
@@ -65,3 +65,9 @@ sesión para ahorrar tokens (eso saldrá de los datos, en otro plan).
 
 - (31 de octubre de 2026) Plan escrito a petición del Tech Lead; alcance: sólo la sesión actual; se ejecuta en
   sesión nueva (`/phase`).
+- (31 de octubre de 2026) Fase 1 hecha: núcleo 2.32.0 (`bin/session-tokens.sh`, línea en `phase/cierre.md §Reporte
+  final` y en los finales de `plan-phase` y `plan-epic`), stacks expo 1.2.0, laravel 3.6.0 y nextjs 4.8.0 (permiso
+  `Bash(sh bin/session-tokens.sh*)` en el `allow`). Test en `tests/run.sh` con `tests/fixtures/session-tokens/`.
+  `tests/run.sh` en verde, pero tarda 2 min 16 s en este VPS (`feedback_scripts_max_2_minutes`): no lo causa esta fase,
+  el caso nuevo cuesta ~0,1 s por stack. Sin cambio en `tests/context-baseline.txt`: `cierre.md` no se lee al arrancar.
+  Pendiente de comprobar en una fase real: que el modo auto no deniega la lectura de `~/.claude`.

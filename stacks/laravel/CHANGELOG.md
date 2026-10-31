@@ -3,6 +3,14 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.6.0] — 2026-10-31
+
+Compatible con el núcleo `>=2.32.0 <3.0.0`.
+
+### Añadido
+
+- `.claude/settings.json`: `Bash(sh bin/session-tokens.sh*)` en el `allow` (núcleo 2.32.0).
+
 ## [3.5.0] — 2026-10-31
 
 Compatible con el núcleo `>=2.31.0 <3.0.0`.

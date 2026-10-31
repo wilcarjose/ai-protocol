@@ -217,7 +217,7 @@ entre fases.
 
 ## Reporte final
 
-El RESULTADO es el reporte: el chat no lo repite. Cinco líneas:
+El RESULTADO es el reporte: el chat no lo repite. Cinco líneas, más la de los tokens:
 
 1. La fase (`NN/FF`) y su estado final; en `ESPERA_EVIDENCIA`, qué evidencia falta y quién la aporta.
 2. `bash bin/verify.sh`: verde, o el gate que falla.
@@ -229,3 +229,7 @@ El RESULTADO es el reporte: el chat no lo repite. Cinco líneas:
    del PR)?». Es una línea del chat, no una pregunta que bloquee.
 5. El PR (o la orden que falta para abrirlo), la firma de `bin/signoff.sh` (publicada, lanzada en la CI o la orden
    que falta) y dónde está el RESULTADO. Cuando se fusione, `/sync-main` deja la rama base al día.
+6. **Tokens de la sesión**, una línea con el total y lo que más gastó. El detalle se genera antes del commit de
+   cierre (paso 15), suelta: `sh bin/session-tokens.sh > .ai/epics/<NN-slug>/evidence/<FF>-tokens.txt`, y entra en
+   él; sólo cuenta esta sesión y no incluye la entrega. El chat resume su primera línea y el primer turno de «los 5
+   más caros». Sin transcript, el archivo dice «sin transcript» y se sigue.
