@@ -11,6 +11,11 @@
 |---|---|---|---|---|
 | 1 | El bloque «Ver en staging» en el cierre de fase | — | pendiente | — |
 
+## Cómo se ejecuta una fase
+
+Igual que en `docs/plan-1a.md §Cómo se ejecuta una fase`, con la rama `plan-1f/fase-N`. Antes de añadir algo, busca
+lo mínimo que cumple el objetivo.
+
 ## Decisiones que no se reabren
 
 - **Los agentes no tocan staging** (`docs/vps-staging.md`, «Quién despliega: la CI, no los agentes») ni lo siembran:
