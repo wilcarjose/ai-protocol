@@ -2,6 +2,14 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## [4.7.0] — 2026-10-31
+
+Compatible con el núcleo `>=2.31.0 <3.0.0`.
+
+### Añadido
+
+- `.ai/templates/phase.template.md`: la subsección «Ver en staging» del RESULTADO (núcleo 2.31.0).
+
 ## [4.6.1] — 2026-10-30
 
 Compatible con el núcleo `>=2.29.0 <3.0.0`. Con el núcleo 2.30.0, el tope de una fase pasa a unos 20 archivos.

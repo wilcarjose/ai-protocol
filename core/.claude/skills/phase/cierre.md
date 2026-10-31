@@ -15,6 +15,11 @@
    los casos que fijan un estado provisional, los que la fase siguiente de la épica va a deshacer a propósito. El
    estado de la fase y del mapa no cambia todavía: va en el paso 12, cuando el RESULTADO, las casillas y la memoria
    ya están escritos, porque el guardián rechaza una `HECHA` sin ellos.
+   **«Ver en staging»**: si el cambio se ve (una pantalla, un endpoint, la app), las URLs exactas sobre los dominios de
+   `.ai/project/README.md`, los pasos para llegar y los datos que hacen falta como pasos manuales («regístrate, crea
+   un anuncio con foto»: staging no tiene semilla); para la app móvil, cómo abrirla (build de preview, Expo Go o
+   export web) o que no hay forma. Valen después del merge, que es cuando se despliega staging: no afirmes que el
+   despliegue haya salido. Si el cambio no se ve, «—». Vuelve a la sección «Ver en staging» del cuerpo del PR (paso 15).
 3. **Criterios de éxito**: cada casilla se ejecuta tal como está escrita y se marca con su salida en «Verificación»
    (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`). Una salida de más de **40 líneas** va entera a
    `.ai/epics/<NN-slug>/evidence/<FF>-<nombre>.txt`, y «Verificación» enlaza esa ruta entre comillas invertidas,
@@ -218,7 +223,8 @@ El RESULTADO es el reporte: el chat no lo repite. Cinco líneas:
 2. `bash bin/verify.sh`: verde, o el gate que falla.
 3. Los commits: cuántos y el rango (`<arranque>^..HEAD`).
 4. Lo que el Tech Lead tiene que decidir o mirar (preguntas abiertas, decisiones tomadas, traspasos, lo que cambia
-   en su `.env` local según «Entorno local»), o «nada». Y el protocolo: los issues enviados (o las filas sin enviar
+   en su `.env` local según «Entorno local»), o «nada». Si el cambio se ve, las URLs de «Ver en staging» (valen tras el
+   merge). Y el protocolo: los issues enviados (o las filas sin enviar
    y por qué), con la pregunta «¿algo más desde tu papel (preguntas mal planteadas, las viñetas del Paso A, la revisión
    del PR)?». Es una línea del chat, no una pregunta que bloquee.
 5. El PR (o la orden que falta para abrirlo), la firma de `bin/signoff.sh` (publicada, lanzada en la CI o la orden

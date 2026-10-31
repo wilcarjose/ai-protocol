@@ -84,6 +84,8 @@
 #                    realmente» dice en «Entorno local» qué cambia la persona
 #                    en su `.env` (o «ninguno — <motivo>»). Sólo las fases que
 #                    ya tienen ese encabezado: las de antes son historia.
+#                    Y toda fase HECHA con «Ver en staging» lo rellena (las
+#                    URLs y los pasos, o «—» si el cambio no se ve).
 #  16. pospuestas  — ninguna fase pendiente cita en «Depende de» una fase
 #                    POSPUESTA de su épica: su Paso A pararía.
 #
@@ -118,7 +120,8 @@
 #       .ai/PROTOCOL.md.
 #   14. pon «> **Tarea externa:** T9-99» en la cabecera de una fase.
 #   15. escribe «.env.example | 2 +-» en «Archivos tocados realmente» de una
-#       fase HECHA y deja «Entorno local» vacío.
+#       fase HECHA y deja «Entorno local» vacío; o deja «Ver en staging»
+#       de una fase HECHA sin rellenar (sólo su comentario).
 #   16. pospón una fase (estado, línea «Pospuesta:», mapa, §Pospuestas y
 #       puntero) y deja otra pendiente con «Depende de» sobre ella; o deja el
 #       puntero en la pospuesta, o quítale su línea «Pospuesta:».
@@ -1007,6 +1010,15 @@ for f in "$AI"/epics/*/phase-*.md; do
         || bad "$(rel "$f"): cambió .env.example y «Entorno local» no dice qué cambia la persona en su .env, ni «ninguno — <motivo>» (.claude/skills/phase/cierre.md §Cierre de fase)"
 done
 report fail 'toda fase que cambió .env.example dice qué cambia en el .env local' 'cambios de .env.example sin su nota para el .env local:'
+
+for f in "$AI"/epics/*/phase-*.md; do
+    [ -f "$f" ] || continue
+    [ "$(phase_state "$f")" = HECHA ] || continue
+    grep -qx '### Ver en staging' "$f" || continue
+    subsection "$f" 'Ver en staging' | grep -qv '^[[:space:]]*$' \
+        || bad "$(rel "$f"): «Ver en staging» está vacío: las URLs y los pasos, o «—» si el cambio no se ve (.claude/skills/phase/cierre.md §Cierre de fase)"
+done
+report fail 'toda fase HECHA con «Ver en staging» lo rellena' 'fases HECHAS con «Ver en staging» sin rellenar:'
 
 # ── Veredicto ───────────────────────────────────────────────────────────────
 printf '\n'

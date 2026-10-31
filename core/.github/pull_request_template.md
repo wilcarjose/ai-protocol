@@ -12,6 +12,13 @@
 
 <!-- Qué cambia, en dos o tres líneas, copiado de «Qué se hizo» del RESULTADO. -->
 
+## Ver en staging
+
+<!-- Copiado de «Ver en staging» del RESULTADO: las URLs, los pasos y los datos manuales. Valen después del merge, que
+     es cuando se despliega staging. Si el cambio no se ve, «—». -->
+
+—
+
 ## Checklist
 
 - [ ] `bash bin/verify.sh` en verde en local, firmado en el commit como el check `verify` (`sh bin/signoff.sh`).

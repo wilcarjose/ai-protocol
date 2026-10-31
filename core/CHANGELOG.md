@@ -3,6 +3,16 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.31.0] — 2026-10-31
+
+### Añadido
+
+- Bloque «Ver en staging» en el cierre de fase (`docs/plan-1f.md`): si el cambio se ve, el RESULTADO y el cuerpo del PR
+  dan las URLs exactas, los pasos y los datos como pasos manuales (staging no tiene semilla), y cómo abrir la app
+  móvil; «—» si no se ve. Valen tras el merge. Lo recogen `phase/cierre.md` (§Cierre de fase y §Reporte final) y
+  `.github/pull_request_template.md`.
+- `bin/check-docs.sh` (15): una fase `HECHA` con el encabezado «Ver en staging» no lo deja sin rellenar.
+
 ## [2.30.0] — 2026-10-30
 
 ### Cambiado
