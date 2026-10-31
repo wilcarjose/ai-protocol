@@ -1353,6 +1353,14 @@ run_kit() {
     else
         fail 'bin/handoff.sh no imprime sólo «Lo que la siguiente fase necesita saber»'
     fi
+    st=$(sh "$BASE/bin/session-tokens.sh" "$ROOT/tests/fixtures/session-tokens/sesion.jsonl" 2>&1)
+    if printf '%s\n' "$st" | grep -q '^Tokens de la sesión: 3,195$' \
+       && printf '%s\n' "$st" | grep -q 'agent-reviewer  *10 ' && printf '%s\n' "$st" | grep -q '2,055  sesión · claude-sonnet-5-5 · Read' \
+       && sh "$BASE/bin/session-tokens.sh" "$WORK/no-existe.jsonl" | grep -q '^sin transcript'; then
+        ok 'bin/session-tokens.sh deduplica por mensaje, suma el subagente, nombra la herramienta y sin transcript sale 0'
+    else
+        fail 'bin/session-tokens.sh no da 3,195 tokens en el fixture de tests/fixtures/session-tokens/'
+    fi
     e=$BASE/.ai/epics/02-paquete
     if grep -qx '> \*\*Tarea externa:\*\* E1-01' "$e/phase-01.md" && grep -qx '> \*\*Tipo:\*\* código' "$e/phase-01.md" \
        && grep -qx '> \*\*Tipo:\*\* operación' "$e/phase-02.md" && grep -qx '> \*\*Estado:\*\* ESPERA_EVIDENCIA' "$e/phase-02.md" \

@@ -307,6 +307,8 @@ ASK se repite en cada fase redactada a la vez.
 4. Revisa `.ai/PROTOCOL.md`: si alguna fase cerrada propuso algo que afecta a lo que acabas de escribir, aplícalo
    ahora o anota por qué no.
 5. Di qué dejaste fuera a propósito, y dónde esperas que la ejecución se bloquee y por qué.
+6. **Tokens de la sesión**: `sh bin/session-tokens.sh` (suelta) y una línea en el chat con el total y lo que más
+   gastó (por origen y el turno más caro). Es sólo de esta sesión.
 
 Planificar no se commitea solo: fuera de una fase, la IA sólo commitea si el Tech Lead lo pide
 (`.claude/skills/phase/SKILL.md §Commits durante la fase`).

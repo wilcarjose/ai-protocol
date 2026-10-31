@@ -3,6 +3,17 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.32.0] — 2026-10-31
+
+### Añadido
+
+- `bin/session-tokens.sh` (`docs/plan-1g.md`): los tokens que gastó la sesión actual (total y desglose input, output,
+  cache_creation y cache_read), por modelo y por origen (sesión y cada subagente) y los 5 turnos más caros con su
+  herramienta. Lee el transcript de `~/.claude/projects/`, deduplica por `message.id` y no depende de nada más que
+  `sh` y `python3`; sin transcript sale 0 y lo dice.
+- `phase/cierre.md §Reporte final` y los finales de `plan-phase/SKILL.md` y `plan-epic/SKILL.md`: una línea con el
+  total de tokens; el detalle va a `evidence/<FF>-tokens.txt`.
+
 ## [2.31.0] — 2026-10-31
 
 ### Añadido

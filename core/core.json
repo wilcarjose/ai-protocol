@@ -1,6 +1,6 @@
 {
   "name": "core",
-  "version": "2.31.0",
+  "version": "2.32.0",
   "files": [
     ".ai/WORKFLOW.md",
     ".ai/handoffs/README.md",
@@ -24,6 +24,7 @@
     "bin/measure-context.sh",
     "bin/protocol-feedback.sh",
     "bin/protocol-upgrade.sh",
+    "bin/session-tokens.sh",
     "bin/signoff.sh",
     "bin/sync-main.sh"
   ],
