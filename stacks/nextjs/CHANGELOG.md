@@ -2,6 +2,16 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## [4.9.0] — 2026-11-01
+
+Compatible con el núcleo `>=2.32.0 <3.0.0`.
+
+### Añadido
+
+- `.claude/settings.json`: `Bash(npx prettier*)` en el `deny` (#211). `.ai/RULES.md`: el formato lo mandan ESLint y la
+  mano, sin formateador, a ~125 columnas (#213).
+
+
 ## [4.8.0] — 2026-10-31
 
 Compatible con el núcleo `>=2.32.0 <3.0.0`.

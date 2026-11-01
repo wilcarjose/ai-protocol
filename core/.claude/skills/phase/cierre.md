@@ -15,11 +15,13 @@
    los casos que fijan un estado provisional, los que la fase siguiente de la épica va a deshacer a propósito. El
    estado de la fase y del mapa no cambia todavía: va en el paso 12, cuando el RESULTADO, las casillas y la memoria
    ya están escritos, porque el guardián rechaza una `HECHA` sin ellos.
-   **«Ver en staging»**: si el cambio se ve (una pantalla, un endpoint, la app), las URLs exactas sobre los dominios de
-   `.ai/project/README.md`, los pasos para llegar y los datos que hacen falta como pasos manuales («regístrate, crea
+   **«Ver en staging»**: si el cambio se ve (una pantalla, un endpoint, la app), la **URL completa** de la pantalla
+   donde se ve (dominio de `.ai/project/README.md §Staging` + ruta, `https://…`, no una descripción) y los pasos para llegar y los datos que hacen falta como pasos manuales («regístrate, crea
    un anuncio con foto»: staging no tiene semilla); para la app móvil, cómo abrirla (build de preview, Expo Go o
    export web) o que no hay forma. Valen después del merge, que es cuando se despliega staging: no afirmes que el
-   despliegue haya salido. Si el cambio no se ve, «—». Vuelve a la sección «Ver en staging» del cuerpo del PR (paso 15).
+   despliegue haya salido. Añade una casilla `[humano]` en «Criterios de éxito» («abrir <URL> tras el merge y ver
+   <qué>»): la fase cierra `ESPERA_EVIDENCIA` y se completa con `/phase <epica> <FF>` cuando la persona la confirma.
+   Si no hay dominio declarado en §Staging, es un bloqueo del Paso A, no del cierre. Si el cambio no se ve, «—». Vuelve a la sección «Ver en staging» del cuerpo del PR (paso 15).
 3. **Criterios de éxito**: cada casilla se ejecuta tal como está escrita y se marca con su salida en «Verificación»
    (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`). Una salida de más de **40 líneas** va entera a
    `.ai/epics/<NN-slug>/evidence/<FF>-<nombre>.txt`, y «Verificación» enlaza esa ruta entre comillas invertidas,

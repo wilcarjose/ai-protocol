@@ -48,6 +48,10 @@ en paralelo con la ejecución, no al llegar al criterio. **Si la comprobación s
 no existe en este entorno** (`docker: not found`, un servicio sin levantar), es un bloqueo previsto: va en las viñetas
 con la orden y su salida, no se descubre al cierre.
 
+**Si el cambio se va a ver** (una pantalla, un endpoint, la app) y `.ai/project/README.md §Staging` falta o está sin
+rellenar, es un bloqueo previsto: **para y pide el dominio** a la persona antes de ejecutar, no al cierre
+(`cierre.md §Cierre de fase`, «Ver en staging»).
+
 **Una comprobación del §2 que escribe archivos** no se hace en el Paso A: es el primer paso del Paso B, con los
 archivos reales de la fase. Si el Paso A necesita ya su resultado, pruébala en un directorio fuera del repo, **si las
 órdenes permitidas dejan montarlo** (`mkdir`, `cp` o `rsync` suelen no estar en el `allow`). Si no, no la sustituyas
@@ -58,7 +62,8 @@ por una medición en el árbol con un cambio temporal: dilo en las viñetas, con
 build, cualquier otra del §3 o del §5), contrástalas con su `allow` y su `deny`, y lista en las viñetas las que no
 caben, cada una con el permiso que hay que abrir. La herramienta la deniega aunque la persona la haya autorizado en
 el chat, y cada denegación a mitad de la ejecución la para. Una orden encadenada tampoco encaja
-(`.claude/skills/phase/cierre.md §Entrega`).
+(`.claude/skills/phase/cierre.md §Entrega`): **desde este paso cada orden va suelta**, sin `&&`, `;`, tuberías ni
+heredocs, y los archivos se escriben con `Write`/`Edit` (§Paso B).
 La comparación es por lectura y no prueba nada. Una orden con una variable delante (`VAR=valor orden`) no encaja con
 un `allow` de la orden sola, salvo que la herramienta ignore esa variable, y la persona pudo abrir más permisos en su
 configuración. Lo que dudes se lista como «puede pedir permiso», no como «no cabe», y no avises de que fallará.
@@ -85,8 +90,12 @@ puede interrumpir.
    Una orden que el `allow` de `.claude/settings.json` ya autoriza tal cual (en Next.js, `npm i --save-exact <paquete>@<versión>`)
    se lanza tal cual, sin redirección ni tubería: con ellas ya no encaja (`.claude/skills/phase/cierre.md §Entrega`)
    y se denegó, mientras que la misma orden suelta pasó a la primera.
-4. Si te bloqueas: STOP & ASK (§Estado de una fase dice cuándo pasa a `BLOQUEADA`).
-5. Al terminar las filas, `bash bin/verify.sh` completo (§Verificación).
+4. **Órdenes sueltas y sin `sleep`.** Cada orden de Bash va sola (`cierre.md §Entrega`): con `defaultMode: dontAsk`
+   un `cmd; echo "exit=$?"` o un `cat >> archivo <<'EOF'` se deniegan y cada denegación cuesta una vuelta. Los archivos
+   se escriben con `Write` o `Edit`, nunca con un heredoc. Para esperar a un proceso largo (un servidor, un build) se
+   lanza con `run_in_background` y se espera su aviso; un `sleep` suelto lo bloquea la herramienta.
+5. Si te bloqueas: STOP & ASK (§Estado de una fase dice cuándo pasa a `BLOQUEADA`).
+6. Al terminar las filas, `bash bin/verify.sh` completo (§Verificación).
 
 ## Paso C — Cierre (siempre, también bloqueada o en rojo)
 

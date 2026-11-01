@@ -3,6 +3,16 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.7.0] — 2026-11-01
+
+Compatible con el núcleo `>=2.32.0 <3.0.0`.
+
+### Añadido
+
+- `.claude/settings.json`: `composer update *`, `composer install*` y `bash -c *` pasan al `allow` (#207); el
+  STOP & ASK antes de actualizar sigue en `.ai/WORKFLOW.md §Dependencia nueva`.
+
+
 ## [3.6.0] — 2026-10-31
 
 Compatible con el núcleo `>=2.32.0 <3.0.0`.

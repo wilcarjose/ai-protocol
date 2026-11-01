@@ -187,6 +187,8 @@ sólo lo que no cabe en el script:
 - **TypeScript** con `strict: true`; `tsconfig.json` nunca se relaja. Cero `@ts-ignore` y `@ts-expect-error` sin
   motivo escrito al lado; cero casts sobre datos de red (se validan).
 - **ESLint** con `--max-warnings=0`. Las reglas no se bajan ni se desactivan por archivo para que algo pase.
+- **Formato**: lo mandan ESLint y la mano. No hay formateador ni se ejecuta `prettier` (`npx prettier --write` reescribe
+  archivos enteros a 80 columnas y el código va a unas 125; `.claude/settings.json` lo deniega). Ancho de línea esperado: ~125.
 - **Supresiones congeladas** (`eslint-suppressions.json`, si existe): **sólo menguan**. Una supresión nueva no se
   añade; `MAX_SUPPRESSIONS` de `.ai/project/verify.conf` lo vigila.
 

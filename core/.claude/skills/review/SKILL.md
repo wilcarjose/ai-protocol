@@ -11,12 +11,14 @@ ejecuta en la rama de la fase, sin nada por commitear fuera de `.ai/`: lo que no
 la memoria que el cierre ya escribió (o una revisión anterior) no es parte del diff.
 
 1. **La base** es el punto donde la rama de la fase sale de su rama base (`epic/<NN-slug>` si la épica la declara,
-   `main` si no; `.claude/skills/phase/SKILL.md §Rama de la fase`), **resuelta a un hash corto** antes de seguir:
-   `git fetch`, y `git rev-parse --short $(git merge-base HEAD origin/<rama base>)`. Es ese hash, y no la expresión,
-   el que se pasa al revisor y el que va en el rango que se escribe. No el padre del commit de arranque: un commit de
-   la fase anterior a ese (un refactor previo, por ejemplo) quedaría fuera del diff y el revisor no lo vería. Sin
-   commit de arranque
-   (`git log --format=%h --grep='^chore(phase-<NN>-<FF>): start'` no da nada) no hay nada que revisar: dilo y para.
+   `main` si no; si la persona abrió la fase desde otra rama, por ejemplo la de un traspaso, esa es la base;
+   `.claude/skills/phase/SKILL.md §Rama de la fase`), **resuelta a un hash corto** antes de seguir. Las órdenes van
+   sueltas, sin `$(…)` (no encaja con el `allow` en modo `dontAsk`): `git fetch`, `git merge-base HEAD origin/<rama base>`
+   y después `git rev-parse --short <hash>`. Es ese hash, y no la expresión, el que se pasa al revisor y el que va en
+   el rango que se escribe. No el padre del commit de arranque: un commit de la fase anterior a ese (un refactor
+   previo, por ejemplo) quedaría fuera del diff y el revisor no lo vería. Sin commit de arranque no hay nada que
+   revisar: se comprueba con `git log --oneline origin/<rama base>..HEAD` (sin `--grep`, que con paréntesis también se
+   deniega) buscando `chore(phase-<NN>-<FF>): start`; si no está, dilo y para.
 2. **Primera revisión o seguimiento.** Si «Revisión» ya tiene alguna, esta es un **seguimiento** y el revisor sólo
    lee lo que entró después: `desde` es el HEAD de la cabecera de la última (`` `<base>..<head>` ``, el segundo
    hash). Si ese commit ya no está en la historia (un rebase, un amend), no hay desde donde seguir: revisión

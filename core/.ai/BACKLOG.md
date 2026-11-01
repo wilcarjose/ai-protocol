@@ -6,7 +6,8 @@
      NO es un registro de decisiones: si un hallazgo pide una decisión de producto o de arquitectura, su pregunta
      va a .ai/DOMAIN.md §Decisiones pendientes y esta fila la cita.
 
-     bin/check-docs.sh lee esta tabla: no cambies sus columnas.
+     bin/check-docs.sh lee esta tabla: no cambies sus columnas. Una fila tiene tantas celdas como la cabecera:
+     una barra vertical dentro del Hallazgo se escribe «\|».
 
      · #: correlativo, nunca se reutiliza.
      · Área: el módulo o la capa de este repo (api, auth, tests, ci…), o el nombre de un repo hermano
