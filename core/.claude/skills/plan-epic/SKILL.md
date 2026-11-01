@@ -26,6 +26,13 @@ eres Haiku, Sonnet u otro modelo inferior a Opus 5.5, **no planifiques**: dile a
 
 ## Antes de escribir
 
+- **Lee por secciones, no documentos enteros.** Cada llamada a una herramienta vuelve a leer todo el contexto, y una
+  épica que lee la hoja de ruta, `.ai/DOMAIN.md` y `FEATURES.md` completos los paga en cada turno. De `.ai/DOMAIN.md`
+  lee los títulos (`grep -n "^##\|^###" .ai/DOMAIN.md`), §Contrato con el otro repositorio y las entradas que cita la
+  épica; de `FEATURES.md` y `GLOSSARY.md`, sólo las filas de su área (`grep`). Las mediciones que escriben archivos
+  (copia temporal, build, servidor, sondas) se delegan a un subagente con un encargo cerrado (qué medir y qué
+  devolver: la salida de cada orden y su conclusión), y las sondas de una misma copia van en un solo script, no una
+  orden por turno.
 - Haz la lectura en frío de `CLAUDE.md §Orden de lectura`, y además `.ai/BACKLOG.md`, `.ai/PROTOCOL.md` y el
   epic-plan si la épica ya existe. Para una fase, lo que dejó la anterior (`sh bin/handoff.sh <epica> <FF>`).
 - Lee `.ai/project/GLOSSARY.md`: los términos del negocio y su nombre en el código, que va en inglés. La épica usa
@@ -55,7 +62,13 @@ y el slug, kebab-case.
 - **Decisiones ya tomadas**: sólo lo específico de la épica; lo general vive en `.ai/DOMAIN.md`.
 - **Fases**: tabla con número, qué cubre y de qué depende. Cada fase se escribe con `/plan-phase`; numeración en
   §Numeración.
-- **Riesgos conocidos**: dónde esperas que la ejecución se bloquee o se equivoque. Un riesgo que dice cómo se mide
+- **Corte de fases con E2E.** Si los E2E de la épica van en una sola fase al final, planifica detrás una fase de
+  corrección con hueco, o adelanta un E2E mínimo de cada recorrido a la fase que lo construye: un fallo que sólo
+  enseña el navegador aparece cuando ya no queda fase que lo arregle (una épica los dejó para la penúltima fase y
+  descubrió dos fallos de `src/` que ninguna podía arreglar).
+- **Riesgos conocidos**: dónde esperas que la ejecución se bloquee o se equivoque. Si la épica afirma una
+  exclusividad («sólo», «nunca»), dicen qué supuesto de identidad usa cada camino que concede lo exclusivo (el token,
+  la sesión, un correo verificado o no). Un riesgo que dice cómo se mide
   algo se contrasta con la «Trampas» de la nota vendorizada de esa herramienta, si el stack la trae (`docs/vendor/`),
   y con `.ai/project/` (`grep -rn "<símbolo>" .ai/project docs/vendor`): uno afirmó una medición que su propia nota
   ya desmentía.
@@ -73,6 +86,9 @@ y el slug, kebab-case.
   casilla: mide que se cerraron, no que el Objetivo se cumple. Una épica cumplió su criterio entero y dos
   afirmaciones del Objetivo quedaron `parcial` porque ninguna casilla las miraba. Lo comprueba, casilla a casilla,
   quien cierra la última fase: escríbelo para que se pueda comprobar sin interpretar.
+- **Una afirmación de exclusividad** del Objetivo («sólo la acepta quien tiene el correo invitado», «nunca») nombra los
+  caminos que conceden lo exclusivo, y su casilla del criterio de cierre los observa **todos**, no sólo el modelo:
+  aceptar por `id` sin el token con un correo sin verificar se escapó porque la casilla miraba un solo camino.
 - **Estado**: nace `SIN_EMPEZAR`; después lo mueve el ejecutor (`.claude/skills/phase/SKILL.md §Estado de una fase`).
 - **Triaje del backlog.** Al planificar una épica, revisa las filas abiertas de `.ai/BACKLOG.md` de su área y ponles
   `Destino` (la épica que las cerrará) o déjalas en `—` a sabiendas. Cuando las filas abiertas **sin** `Destino`
@@ -154,5 +170,12 @@ varios merges intermedios que no se quieren en `main`.
 6. **Tokens de la sesión**: `sh bin/session-tokens.sh` (suelta) y una línea en el chat con el total y lo que más
    gastó (por origen y el turno más caro). Es sólo de esta sesión.
 
-Planificar no se commitea solo: fuera de una fase, la IA sólo commitea si el Tech Lead lo pide
+7. **Entrega de la planificación.** Con `check-docs --strict` en verde, y sin preguntar, crea desde `main` la rama
+   `chore/plan-epic-<NN-slug>`, el commit `chore(planning): plan epic <NN>, <qué>`, `git push -u origin <rama>` y
+   `gh pr create` con el resumen de la épica, sus fases y lo que queda fuera. Cada orden va suelta. **No firmes
+   `verify` (lo firma la persona) ni mergees**: lo hace el Tech Lead. Si el proyecto prefiere revisar antes del
+   commit, lo declara con una línea en `.ai/project/README.md` (§Planificación: «Planificación: revisar antes de commitear») y
+   entonces el commit y el PR esperan a que la persona lo pida.
+
+Fuera de la planificación de una épica, la IA sólo commitea si el Tech Lead lo pide
 (`.claude/skills/phase/SKILL.md §Commits durante la fase`).

@@ -27,7 +27,7 @@
       "Bash(git push *--mirror*)", "Bash(git push *--all*)", "Bash(git push *--tags*)",
       "Bash(gh pr merge*)", "Bash(gh api *statuses*)", "Bash(gh api *check-runs*)", "Bash(git remote*)", "Bash(git reset --hard*)",
       "Bash(npm audit fix*)", "Bash(npm install*)", "Bash(npm uninstall*)", "Bash(npm update*)",
-      "Bash(yarn add*)", "Bash(pnpm add*)",
+      "Bash(yarn add*)", "Bash(pnpm add*)", "Bash(npx prettier*)",
       "Bash(rm -rf *)", "Bash(wget *)", "Bash(ssh *)"
     ]
   }

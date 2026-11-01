@@ -148,6 +148,12 @@ ASK se repite en cada fase redactada a la vez.
 
 ## Antes de dar el plan por listo
 
+**Cuida el contexto.** Cada llamada a una herramienta vuelve a leer todo el contexto: lo que entra entero en la
+sesión se paga en cada turno. Lee por secciones (`grep -n "^##\|^###"` para los títulos y sólo las entradas que la fase
+cita; de `FEATURES.md` y `GLOSSARY.md`, las filas de su área) y delega a un subagente, con un encargo cerrado (qué
+medir y qué devolver: la salida de cada orden y su conclusión), las mediciones que escriben archivos o levantan
+servicios. Las sondas de una misma copia van agrupadas en un solo script, no una orden por turno.
+
 1. **Mide lo que el plan da por hecho**, que es de donde salen las preguntas del Paso A:
    - **Cada criterio de §5, ejecutado contra el árbol de hoy,** tal como está escrito y en el shell de la persona
      (zsh en muchas máquinas). Una orden no usa nombres que un shell reserva (`status` y `path` en zsh, `pwd`, `0`…):
@@ -166,6 +172,12 @@ ASK se repite en cada fase redactada a la vez.
      rama base al planificar y se copia su salida real, no la que se supone. Un ancla que puede aparecer en el texto de
      otras fases (un número de fase: la fila de un BACKLOG que cita «fase 06/06» como referencia hacia delante) se
      ancla a `Origen:` o a un nombre propio de la fase; «imprime 1 (hoy 0)» ya daba 1 al empezar.
+   - **Un criterio no lleva comillas invertidas dentro de la orden**, ni siquiera entre comillas simples: la
+     herramienta las toma por una sustitución de órdenes y la deniega
+     (`grep -cE '| `(resend|revoke)` |' …`). Se busca el término sin ellas, con `.` en su lugar o con `[|]`
+     (`grep -cE "[|] .(resend|revoke). [|]" …`), y se contrasta con el `allow` de `.claude/settings.json` al
+     planificar, como las demás órdenes. Una variable delante (`VAR=5 php artisan tinker`) necesita `bash -c "…"` o una
+     orden que quepa en el `allow`.
    - **Un criterio que afirma algo del contenido de la salida de una orden** (que incluye ciertos casos, que imprime
      cierta línea) lleva la opción que la imprime, y se ejecuta una vez para ver que la salida lo muestra. El
      reporter por defecto de Vitest sólo imprime el total («Tests  29 passed (29)») y no nombra ningún caso:

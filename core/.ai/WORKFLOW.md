@@ -97,7 +97,9 @@ La tarea requiere instalar un paquete que el proyecto no tiene, aunque la fase l
 Una dependencia que la épica o la fase **ya autorizan** no es parada: se instala con su versión exacta (la orden de
 `.ai/RULES.md`, p. ej. `npm i --save-exact <paquete>`) y entra con su fila en `.ai/project/DECISIONS.md`. Si los
 permisos de la herramienta deniegan la orden, no se busca otra que la rodee: se le da a la persona la orden exacta
-para que la lance ella, y se anota entre las fricciones del protocolo. Una autorizada como «lo que pida `<cli>@<versión>`» es la lista
+para que la lance ella, y se anota entre las fricciones del protocolo. Aunque el `allow` de `.claude/settings.json` abra la orden (un `composer update`, un `npm install`), el permiso sólo
+abre la orden: el STOP & ASK antes de actualizar una dependencia que ni la épica ni la fase autorizan sigue siendo del
+Tech Lead. Una autorizada como «lo que pida `<cli>@<versión>`» es la lista
 que imprime ese CLI con `--dry-run`; lo que pida de más sobre esa lista sí es parada.
 
 ### 2.9 Zona sensible
@@ -193,6 +195,11 @@ todas las decisiones abiertas en una sola tabla.
 
 Si `bash bin/verify.sh` se pone rojo por algo que reproduces en la rama base sin tus cambios, no lo arrastres:
 
+- **Un fallo intermitente** se mide, no se supone: repite el test aislado N veces (p. ej. 10) en la rama y en la
+  base, con la carga del host a la vista (`uptime`). Si falla en las dos, es ajeno. Esas repeticiones **no cuentan**
+  como intentos de `.claude/skills/phase/SKILL.md §Verificación`. Se anota en `.ai/BACKLOG.md` con las cuentas
+  (fallos/ejecuciones en cada rama). Ojo: si el paso E2E de `bin/verify.sh` sólo lista los tests
+  (`playwright test --list`), su total no prueba que pasen y el criterio de la fase ejecuta los E2E aparte.
 - Si es configuración trivial (ignorar un directorio generado, por ejemplo), arréglalo en su propio commit y dilo en
   el RESULTADO.
 - Si no lo es, anótalo en `.ai/BACKLOG.md` y **para y pregunta**. Una fase no se cierra en rojo por ruido ajeno.

@@ -26,8 +26,13 @@
 # hoy) porque su .ai/RULES.md §Stack tiene 14 filas (el SDK, Uniwind, i18next, el almacenamiento, el lint…) y su
 # §Lista negra suma las de la app (token, AsyncStorage, secretos en el bundle, listas, android/ e ios/, EAS).
 #
+# 2026-11-01 (core 2.33.0): el ejecutor sube a 66438 (laravel), 68616 (nextjs) y 70960 (expo), ~4000 caracteres (un 6 %).
+# Son las reglas del lote de fricciones (#197-#221) que el ejecutor aplica en cada fase: órdenes sueltas desde el Paso A
+# (#201), «Staging» en el Paso A y en el cierre (#219), el fallo intermitente (#197) y las secciones nuevas de
+# .ai/project/README.md, que se lee en frío.
+#
 # <stack> <sesión> <caracteres>
 laravel cualquiera 4572
-laravel ejecutor 62470
-nextjs ejecutor 64399
-expo ejecutor 67603
+laravel ejecutor 66438
+nextjs ejecutor 68616
+expo ejecutor 70960

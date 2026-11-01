@@ -85,7 +85,8 @@
 #                    en su `.env` (o «ninguno — <motivo>»). Sólo las fases que
 #                    ya tienen ese encabezado: las de antes son historia.
 #                    Y toda fase HECHA con «Ver en staging» lo rellena (las
-#                    URLs y los pasos, o «—» si el cambio no se ve).
+#                    URLs y los pasos, o «—» si el cambio no se ve) con
+#                    al menos una URL http(s) completa.
 #  16. pospuestas  — ninguna fase pendiente cita en «Depende de» una fase
 #                    POSPUESTA de su épica: su Paso A pararía.
 #
@@ -956,6 +957,14 @@ if [ -f "$AI/PROTOCOL.md" ]; then
 fi
 n=$(strip_comments "$STATE" | awk 'index($0, "## Últimos movimientos") == 1 { f = 1; next } f && /^## / { exit } f' | grep -c '^- ')
 [ "$n" -le 10 ] || bad "STATE.md §Últimos movimientos tiene $n líneas; el tope es 10 (el detalle vive en el RESULTADO de cada fase)"
+# Una fila del backlog tiene tantas celdas como su cabecera: una barra vertical sin escapar dentro del Hallazgo sobra una.
+awk -F'|' '/^\| *# *\|/ { n = NF; next } n && /^\| *[0-9]+ *\|/ && NF != n { id = $2; gsub(/[ \t]/, "", id); print id " " NF - 2 " " n - 2 }' "$BACKLOG" | while read -r id got want; do
+    bad "BACKLOG.md #$id: tiene $got celdas y la cabecera $want (¿una «|» sin escapar en el Hallazgo? se escribe «\\|»)"
+done
+# El # de PROTOCOL.md es único entre la tabla y su archivo.
+{ ids "$AI/PROTOCOL.md" '[0-9]+'; ids "$ARCHIVE/PROTOCOL.md" '[0-9]+'; } | sort | uniq -d | while read -r id; do
+    bad "PROTOCOL.md: el # $id se repite entre .ai/PROTOCOL.md y .ai/archive/PROTOCOL.md; los números no se reutilizan"
+done
 for pair in "BACKLOG.md:[0-9]+" "DOMAIN.md:D[0-9]+"; do
     file=${pair%%:*}; re=${pair#*:}
     ids "$AI/$file" "$re" | sort > "$TMPD/active"
@@ -1017,6 +1026,14 @@ for f in "$AI"/epics/*/phase-*.md; do
     grep -qx '### Ver en staging' "$f" || continue
     subsection "$f" 'Ver en staging' | grep -qv '^[[:space:]]*$' \
         || bad "$(rel "$f"): «Ver en staging» está vacío: las URLs y los pasos, o «—» si el cambio no se ve (.claude/skills/phase/cierre.md §Cierre de fase)"
+done
+for f in "$AI"/epics/*/phase-*.md; do
+    [ -f "$f" ] || continue
+    [ "$(phase_state "$f")" = HECHA ] || continue
+    grep -qx '### Ver en staging' "$f" || continue
+    subsection "$f" 'Ver en staging' | grep -v '^[[:space:]]*$' | grep -qvx '[[:space:]]*—[[:space:]]*' || continue
+    subsection "$f" 'Ver en staging' | grep -qE 'https?://[^[:space:]]+' \
+        || bad "$(rel "$f"): «Ver en staging» no trae ninguna URL http(s) completa: dominio + ruta de la pantalla, o «—» (.claude/skills/phase/cierre.md §Cierre de fase)"
 done
 report fail 'toda fase HECHA con «Ver en staging» lo rellena' 'fases HECHAS con «Ver en staging» sin rellenar:'
 

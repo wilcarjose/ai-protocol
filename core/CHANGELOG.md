@@ -3,6 +3,31 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.33.0] — 2026-11-01
+
+Lote de fricciones de `base-web` y `base-api` (#197, #198, #199, #201, #208, #209, #210, #212, #213, #214, #219, #220, #221).
+
+### Añadido
+
+- `bin/check-docs.sh`: una fila del backlog con otro número de celdas que su cabecera avisa (#208), el `#` de
+  `.ai/PROTOCOL.md` es único entre la tabla y su archivo (#210), y una fase `HECHA` con «Ver en staging» rellenado
+  exige una URL http(s) (#219). Casos `8c`, `13d`, `15u` y `15h` en `tests/lib.sh`.
+- `.ai/project/README.md` (semilla): secciones «Staging» (dominios, despliegue al fusionar, semilla) y «Planificación»
+  (#219, #221).
+- `plan-epic/SKILL.md`: entrega de la planificación sin preguntar, con rama `chore/plan-epic-<NN-slug>`, commit y PR
+  (#221); lectura por secciones y mediciones delegadas (#220); fase de corrección tras los E2E finales (#212); las
+  afirmaciones de exclusividad observan todos los caminos (#209).
+- `.ai/WORKFLOW.md §4`: cómo medir un fallo intermitente, que no gasta intentos (#197).
+
+### Cambiado
+
+- `phase/SKILL.md`: órdenes sueltas, `Write`/`Edit` y `run_in_background` desde el Paso A (#201); para si falta
+  «Staging» y el cambio se ve. `phase/cierre.md`: «Ver en staging» lleva la URL completa y una casilla `[humano]`.
+- `review/SKILL.md` paso 1: la base puede ser la rama desde la que se abrió la fase (#214); sin `$(…)` ni `--grep`
+  (#198). `plan-phase/SKILL.md`: sin comillas invertidas en un criterio (#199) y lectura por secciones (#220).
+- `.ai/WORKFLOW.md §2.8`: el permiso de una orden no sustituye el STOP & ASK de un `composer update` (#207).
+
+
 ## [2.32.0] — 2026-10-31
 
 ### Añadido

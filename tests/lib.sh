@@ -279,6 +279,12 @@ estropea() {
                 15) awk_edit $f '{ print } /^### Entorno local$/ { print ""; print "—" }' ;;
             esac ;;
         # Ver en staging (cierre.md §Cierre de fase): una fase HECHA con el bloque sin rellenar.
+        15u) awk_edit .ai/epics/01-demo/phase-02.md '/^### Ver en staging$/ { print; print ""; print "Abre la pantalla de anuncios."; next } /^—$/ && !d { d = 1; next } { print }' ;;
+        15h) awk_edit .ai/epics/01-demo/phase-02.md '/^### Ver en staging$/ { print; print ""; print "Abre https://staging.example.com/anuncios y ve la lista."; next } { print }' ;;
+        # Una fila del backlog con una celda de más (una «|» sin escapar) y un # de PROTOCOL.md repetido en su archivo.
+        8c) printf '| 1 | %s | api | interno | — | Usa a|b. | — | abierto |\n' "$DATE" >> .ai/BACKLOG.md ;;
+        13g) printf '| 2 | %s | fase 01/01 | Prueba. | núcleo | propuesta |\n' "$DATE" >> .ai/PROTOCOL.md
+             printf '| 2 | %s | fase 01/01 | Prueba. | núcleo | aplicada — kit v2.3 |\n' "$DATE" >> .ai/archive/PROTOCOL.md ;;
         15s) awk_edit .ai/epics/01-demo/phase-02.md '/^### Ver en staging$/ { print; s = 1; next } s && /^—$/ { s = 0; next } { print }' ;;
         # POSPUESTA (.claude/skills/phase/SKILL.md §Estado de una fase): pospuesta la 02-paquete/03, el puntero deja de
         # apuntarle (po, que se acepta), sigue en ella (1p), la fase pierde su línea «Pospuesta:» (2o), otra fase
@@ -472,6 +478,10 @@ guardian_cases() {
     accept  15n 'entorno: «Entorno local» dice «ninguno — <motivo>»'
     accept  15v 'entorno: «Entorno local» dice qué variable cambia'
     accept  15a 'entorno: una fase de antes, sin «Entorno local»'
+    provoke 15u 'staging: «Ver en staging» describe la pantalla sin URL' 'no trae ninguna URL http(s) completa'
+    accept  15h 'staging: «Ver en staging» con su URL'
+    provoke 8c 'backlog: una fila con una celda de más' 'BACKLOG.md #1: tiene 9 celdas'
+    provoke 13g 'memoria: un # de PROTOCOL.md repetido en su archivo' 'el # 2 se repite'
     provoke 15s 'staging: «Ver en staging» sin rellenar en una fase HECHA' '«Ver en staging» está vacío'
     case_flush
     # Los casos con letra son variantes: no cuentan entre los de la cabecera.

@@ -33,3 +33,17 @@ hasta tal fecha». Si no hay nada, escribe «Nada que destacar.»}}
 
 > **Repos hermanos:** {{RELLENAR: el nombre de la carpeta de cada repo hermano entre comillas invertidas y
 > separados por comas, p. ej. `frontend` o `backend`, `mobile`; o «—» si este proyecto no tiene ninguno}}
+
+## Staging
+
+> **Staging:** {{RELLENAR: el dominio de la web y el de la API de staging (`https://…`), si se despliega solo al
+> fusionar a `main` y si tiene semilla de datos; o «—» si el proyecto no tiene staging}}
+
+<!-- .claude/skills/phase/SKILL.md §Paso A: una fase cuyo cambio se ve y no encuentra esta sección rellena, para
+     y pide el dominio antes de ejecutar. El cierre pone la URL completa en «Ver en staging»
+     (.claude/skills/phase/cierre.md §Cierre de fase). -->
+
+## Planificación
+
+<!-- Opcional. Para revisar el commit antes de que lo cree la sesión, escribe: «Planificación: revisar antes de
+     commitear». Sin esa línea, /plan-epic crea la rama, el commit y el PR (.claude/skills/plan-epic/SKILL.md). -->

@@ -632,11 +632,11 @@ test_feedback() {
         'esac' > "$stubs/gh"
     chmod +x "$stubs/gh"
     {
-        printf '| 1 | %s | fase 01/01 | Una fricción. **Propuesta:** `cierre.md §Entrega`: otra. | núcleo | propuesta |\n' "$DATE"
-        printf '| 2 | %s | persona — fase 01/01 | Del proyecto. | proyecto | propuesta |\n' "$DATE"
-        printf '| 3 | %s | fase 01/01 | Ya enviada. | núcleo | enviada — ai-protocol#7 |\n' "$DATE"
-        printf '| 4 | %s | fase 01/02 | Con a \\| b en el texto. | stack | propuesta |\n' "$DATE"
-        printf '| 5 | %s | fase 01/03 | Un `grep -c a | grep b` imprime 1. **Propuesta:** medir `x | y` antes. | núcleo | propuesta |\n' "$DATE"
+        printf '| 2 | %s | fase 01/01 | Una fricción. **Propuesta:** `cierre.md §Entrega`: otra. | núcleo | propuesta |\n' "$DATE"
+        printf '| 3 | %s | persona — fase 01/01 | Del proyecto. | proyecto | propuesta |\n' "$DATE"
+        printf '| 4 | %s | fase 01/01 | Ya enviada. | núcleo | enviada — ai-protocol#7 |\n' "$DATE"
+        printf '| 5 | %s | fase 01/02 | Con a \\| b en el texto. | stack | propuesta |\n' "$DATE"
+        printf '| 6 | %s | fase 01/03 | Un `grep -c a | grep b` imprime 1. **Propuesta:** medir `x | y` antes. | núcleo | propuesta |\n' "$DATE"
     } >> "$d/.ai/PROTOCOL.md"
     before=$(sha "$d/.ai/PROTOCOL.md")
 
@@ -654,11 +654,11 @@ test_feedback() {
     : > "$WORK/$KIT-gh.log"
     if out=$(PATH="$stubs:$PATH" GH_LOG="$WORK/$KIT-gh.log" sh "$d/bin/protocol-feedback.sh" 2>&1) \
        && [ "$(wc -l < "$WORK/$KIT-gh.log" | tr -d ' ')" -eq 3 ] \
-       && grep -q '^| 1 | .* | núcleo | enviada — ai-protocol#40 |$' "$d/.ai/PROTOCOL.md" \
-       && grep -q '^| 4 | .* | stack | enviada — ai-protocol#41 |$' "$d/.ai/PROTOCOL.md" \
-       && grep -q '^| 5 | .* | núcleo | enviada — ai-protocol#42 |$' "$d/.ai/PROTOCOL.md" \
-       && grep -q '^| 2 | .* | proyecto | propuesta |$' "$d/.ai/PROTOCOL.md" \
-       && grep -q '^| 3 | .* | núcleo | enviada — ai-protocol#7 |$' "$d/.ai/PROTOCOL.md" \
+       && grep -q '^| 2 | .* | núcleo | enviada — ai-protocol#40 |$' "$d/.ai/PROTOCOL.md" \
+       && grep -q '^| 5 | .* | stack | enviada — ai-protocol#41 |$' "$d/.ai/PROTOCOL.md" \
+       && grep -q '^| 6 | .* | núcleo | enviada — ai-protocol#42 |$' "$d/.ai/PROTOCOL.md" \
+       && grep -q '^| 3 | .* | proyecto | propuesta |$' "$d/.ai/PROTOCOL.md" \
+       && grep -q '^| 4 | .* | núcleo | enviada — ai-protocol#7 |$' "$d/.ai/PROTOCOL.md" \
        && grep -qF -- '--title [núcleo] Una fricción --body-file' "$WORK/$KIT-gh.log" \
        && grep -qF -- "--title [$KIT] Con a | b en el texto --body-file" "$WORK/$KIT-gh.log"; then
         ok 'un issue por fila de núcleo o stack sin enviar, que queda «enviada — ai-protocol#N»; las de proyecto y las enviadas, igual'
