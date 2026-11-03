@@ -5,7 +5,10 @@ declare(strict_types=1);
 /*
  * Imprime el baseline de rutas del contrato HTTP: una línea «MÉTODO|URI|MIDDLEWARE» por ruta, en orden.
  *
- *   php scripts/normalize-routes.php > docs/contract/routes-baseline.txt
+ *   php scripts/normalize-routes.php --write
+ *
+ * `--write` escribe docs/contract/routes-baseline.txt (una redirección `>` no la cubre el `allow` de
+ * .claude/settings.json); sin argumentos imprime el baseline.
  *
  * bin/verify.sh (gate «rutas») compara su salida con el baseline commiteado: una ruta, un verbo o un middleware
  * que cambian sin un cambio de contrato autorizado hacen fallar el gate (.ai/RULES.md §Contrato HTTP).
@@ -38,7 +41,13 @@ foreach ($routes as $route) {
 
 sort($lines, SORT_STRING);
 
-echo '# Baseline de rutas del contrato HTTP — generado por scripts/normalize-routes.php'."\n";
-echo '# Formato: MÉTODO|URI|MIDDLEWARE, en orden. Se regenera sólo con un cambio de contrato autorizado.'."\n";
-echo '# Rutas: '.count($lines)."\n\n";
-echo implode("\n", $lines).($lines === [] ? '' : "\n");
+$out = '# Baseline de rutas del contrato HTTP — generado por scripts/normalize-routes.php'."\n"
+    .'# Formato: MÉTODO|URI|MIDDLEWARE, en orden. Se regenera sólo con un cambio de contrato autorizado.'."\n"
+    .'# Rutas: '.count($lines)."\n\n"
+    .implode("\n", $lines).($lines === [] ? '' : "\n");
+
+if (in_array('--write', $argv, true)) {
+    file_put_contents(__DIR__.'/../docs/contract/routes-baseline.txt', $out);
+} else {
+    echo $out;
+}

@@ -81,7 +81,7 @@ cerrar un agujero, requiere:
    cambio campo por campo y la decisión de `.ai/DOMAIN.md` que lo respalda.
 3. El traspaso al repo hermano que lo consume (`CLAUDE.md §El otro repositorio`).
 4. Los tests de contrato (`tests/Feature/Contract/`) y los baselines actualizados en la misma fase: el OpenAPI
-   (`docs/contract/openapi.json`, con `sh bin/contract.sh`) y las rutas (`php scripts/normalize-routes.php`).
+   (`docs/contract/openapi.json`, con `sh bin/contract.sh`) y las rutas (`php scripts/normalize-routes.php --write`).
 
 Si no cambia, los tests de contrato pasan **sin modificarlos** y los baselines no se tocan: son la red.
 

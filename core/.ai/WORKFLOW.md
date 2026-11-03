@@ -97,7 +97,7 @@ La tarea requiere instalar un paquete que el proyecto no tiene, aunque la fase l
 Una dependencia que la épica o la fase **ya autorizan** no es parada: se instala con su versión exacta (la orden de
 `.ai/RULES.md`, p. ej. `npm i --save-exact <paquete>`) y entra con su fila en `.ai/project/DECISIONS.md`. Si los
 permisos de la herramienta deniegan la orden, no se busca otra que la rodee: se le da a la persona la orden exacta
-para que la lance ella, y se anota entre las fricciones del protocolo. Aunque el `allow` de `.claude/settings.json` abra la orden (un `composer update`, un `npm install`), el permiso sólo
+para que la lance ella, y se anota entre las fricciones del protocolo. Aunque el `allow` de `.claude/settings.json` abra la orden (un `composer update`, un `composer require`, un `npm install`), el permiso sólo
 abre la orden: el STOP & ASK antes de actualizar una dependencia que ni la épica ni la fase autorizan sigue siendo del
 Tech Lead. Una autorizada como «lo que pida `<cli>@<versión>`» es la lista
 que imprime ese CLI con `--dry-run`; lo que pida de más sobre esa lista sí es parada.

@@ -8,7 +8,7 @@
       "Bash(./vendor/bin/pest *)", "Bash(vendor/bin/pest *)", "Bash(PAO_DISABLE=1 ./vendor/bin/pest *)",
       "Bash(./vendor/bin/pint *)", "Bash(vendor/bin/pint *)",
       "Bash(./vendor/bin/phpstan *)", "Bash(vendor/bin/phpstan *)",
-      "Bash(cp -r */vendor vendor)", "Bash(composer dump-autoload*)", "Bash(composer update *)", "Bash(composer install*)", "Bash(bash -c *)", "Bash(composer show*)", "Bash(composer validate*)",
+      "Bash(cp -r */vendor vendor)", "Bash(composer dump-autoload*)", "Bash(composer update *)", "Bash(composer require *)", "Bash(composer install*)", "Bash(bash -c *)", "Bash(composer show*)", "Bash(composer validate*)",
       "Bash(curl -s http://localhost*)",
       "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)", "Bash(git show*)", "Bash(git rev-parse*)",
       "Bash(git branch*)", "Bash(git worktree list*)", "Bash(git switch *)",
@@ -27,7 +27,7 @@
       "Bash(git push -d*)", "Bash(git push * -d*)", "Bash(git push *--delete*)",
       "Bash(git push *--mirror*)", "Bash(git push *--all*)", "Bash(git push *--tags*)",
       "Bash(gh pr merge*)", "Bash(gh api *statuses*)", "Bash(gh api *check-runs*)", "Bash(git remote*)", "Bash(git reset --hard*)",
-      "Bash(composer require*)", "Bash(composer remove*)",
+      "Bash(composer remove*)",
       "Bash(php artisan migrate:fresh*)", "Bash(php artisan db:wipe*)",
       "Bash(rm -rf *)", "Bash(wget *)", "Bash(ssh *)"
     ]

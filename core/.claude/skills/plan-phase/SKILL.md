@@ -75,6 +75,9 @@ uno o dos entregables, el contrato sin cambios y, si la plantilla lo pide, «Mig
 
 ### Coherencia interna
 
+- **Ruta de una evidencia.** La que crea la fase es siempre `.ai/epics/<NN-slug>/evidence/<FF>-<nombre>.txt`, la misma
+  en «Crear», en los criterios y en el epic-plan (`cierre.md §Cierre de fase` paso 3 manda las evidencias ahí). Una
+  ruta que empieza en `evidence/` es otro archivo desde la raíz del repo.
 - **Archivos.** Todo archivo que toque un entregable está en «Crear», «Modificar» o «Borrar». Si una regla de
   arquitectura prohíbe algo que otros archivos hacen hoy, esos archivos entran en la fase o la regla sale de ella.
   Si la fase retira o renombra algo (una ruta, una clase, una clave de traducción), o cambia cómo se llega a ello
@@ -155,6 +158,9 @@ medir y qué devolver: la salida de cada orden y su conclusión), las mediciones
 servicios. Las sondas de una misma copia van agrupadas en un solo script, no una orden por turno.
 
 1. **Mide lo que el plan da por hecho**, que es de donde salen las preguntas del Paso A:
+   - **Lo que la fase afirma que hace una orden o un config, contrastado con el código** antes de pedir que se
+     documente: una orden «de dos pasos» o «que reutiliza el servidor» se lee en el `webServer`, el script o el config
+     que la define. Se documenta lo que hace el código; si difiere de lo que el plan afirma, se corrige el plan.
    - **Cada criterio de §5, ejecutado contra el árbol de hoy,** tal como está escrito y en el shell de la persona
      (zsh en muchas máquinas). Una orden no usa nombres que un shell reserva (`status` y `path` en zsh, `pwd`, `0`…):
      `status=$?` revienta con «read-only variable», la orden copiada literal no se puede ejecutar y deja lo que
