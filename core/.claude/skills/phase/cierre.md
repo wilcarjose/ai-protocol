@@ -19,8 +19,9 @@
    donde se ve (dominio de `.ai/project/README.md §Staging` + ruta, `https://…`, no una descripción) y los pasos para llegar y los datos que hacen falta como pasos manuales («regístrate, crea
    un anuncio con foto»: staging no tiene semilla); para la app móvil, cómo abrirla (build de preview, Expo Go o
    export web) o que no hay forma. Valen después del merge, que es cuando se despliega staging: no afirmes que el
-   despliegue haya salido. Añade una casilla `[humano]` en «Criterios de éxito» («abrir <URL> tras el merge y ver
-   <qué>»): la fase cierra `ESPERA_EVIDENCIA` y se completa con `/phase <epica> <FF>` cuando la persona la confirma.
+   despliegue haya salido. **No añadas casilla `[humano]`** en una fase de código: `bin/check-docs.sh` la rechaza (la evidencia humana es de
+   operación o validación externa) y la comprobación queda en esta sección y en el PR. Una fase de operación o de
+   validación externa sí puede llevar la casilla («abrir <URL> tras el merge y ver <qué>»).
    Si no hay dominio declarado en §Staging, es un bloqueo del Paso A, no del cierre. Si el cambio no se ve, «—». Vuelve a la sección «Ver en staging» del cuerpo del PR (paso 15).
 3. **Criterios de éxito**: cada casilla se ejecuta tal como está escrita y se marca con su salida en «Verificación»
    (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`). Una salida de más de **40 líneas** va entera a
@@ -229,7 +230,9 @@ El RESULTADO es el reporte: el chat no lo repite. Cinco líneas, más la de los 
    merge). Y el protocolo: los issues enviados (o las filas sin enviar
    y por qué), con la pregunta «¿algo más desde tu papel (preguntas mal planteadas, las viñetas del Paso A, la revisión
    del PR)?». Es una línea del chat, no una pregunta que bloquee.
-5. El PR (o la orden que falta para abrirlo), la firma de `bin/signoff.sh` (publicada, lanzada en la CI o la orden
+5. **La URL completa del PR** (`https://github.com/<owner>/<repo>/pull/<N>`), tal como la imprime `gh pr create`, en una
+   línea propia para abrirla con un clic: no basta «PR #N» ni la orden para abrirlo (si no hay PR, la orden que falta).
+   Y la firma de `bin/signoff.sh` (publicada, lanzada en la CI o la orden
    que falta) y dónde está el RESULTADO. Cuando se fusione, `/sync-main` deja la rama base al día.
 6. **Tokens de la sesión**, una línea con el total y lo que más gastó. El detalle se genera antes del commit de
    cierre (paso 15), suelta: `sh bin/session-tokens.sh > .ai/epics/<NN-slug>/evidence/<FF>-tokens.txt`, y entra en

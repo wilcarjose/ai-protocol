@@ -72,7 +72,11 @@ y el slug, kebab-case.
   algo se contrasta con la «Trampas» de la nota vendorizada de esa herramienta, si el stack la trae (`docs/vendor/`),
   y con `.ai/project/` (`grep -rn "<símbolo>" .ai/project docs/vendor`): uno afirmó una medición que su propia nota
   ya desmentía.
-- **Criterio de cierre**: comandos que se pueden cumplir, medidos contra el repo al escribirlos
+- **Criterio de cierre**: una cifra literal que una fase posterior puede mover (25 `X-Request-Id`, 5 filas de un
+  runbook, medidas en un prototipo) se escribe como cota (`≥ 25`) o con la cuenta del final de la épica. Y antes de
+  afirmar «ningún test existente cambia», un `grep` de los tests que aserten sobre lo que la épica cambia, con su salida
+  en el epic-plan.
+  Comandos que se pueden cumplir, medidos contra el repo al escribirlos
   (`.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por listo`) y contra el **estado final previsto** de las
   fases, que es contra el que los ejecuta quien cierra la épica. Un `grep` que exige que desaparezca un texto que
   otro entregable obliga a conservar no se cumplirá nunca, y un `grep -c` de un símbolo cuenta todas sus apariciones

@@ -3,6 +3,19 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.34.0] — 2026-11-04
+
+Lote de fricciones de `base-web` y `base-api` (#225, #226, #227, #228, #229).
+
+### Cambiado
+
+- `plan-epic/SKILL.md`: las cifras del criterio de cierre que una fase posterior puede mover van como cota, y «ningún
+  test existente cambia» exige un `grep` previo (#225).
+- `plan-phase/SKILL.md`: lo que la fase afirma de una orden o un config se contrasta con el código (#228); la ruta de
+  una evidencia es siempre `.ai/epics/<NN-slug>/evidence/<FF>-<nombre>.txt` (#229).
+- `phase/cierre.md`: el reporte final lleva la URL completa del PR en una línea propia (#226); «Ver en staging» no añade
+  casilla `[humano]` en una fase de código, que el guardián rechaza (#227).
+
 ## [2.33.0] — 2026-11-01
 
 Lote de fricciones de `base-web` y `base-api` (#197, #198, #199, #201, #208, #209, #210, #212, #213, #214, #219, #220, #221).

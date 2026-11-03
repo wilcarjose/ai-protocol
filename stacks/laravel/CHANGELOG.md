@@ -3,6 +3,15 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.8.0] — 2026-11-04
+
+Compatible con el núcleo `>=2.32.0 <3.0.0`.
+
+### Cambiado
+
+- `.claude/settings.json`: `composer require *` pasa al `allow` (sale del `deny`; `composer remove*` se queda) (#230).
+- `scripts/normalize-routes.php --write` escribe el baseline sin redirección, que el `allow` no cubre (#231).
+
 ## [3.7.0] — 2026-11-01
 
 Compatible con el núcleo `>=2.32.0 <3.0.0`.

@@ -96,7 +96,7 @@ run() {
 routes_gate() {
     if [ ! -f docs/contract/routes-baseline.txt ]; then
         echo 'falta docs/contract/routes-baseline.txt; genéralo con:'
-        echo '  php scripts/normalize-routes.php > docs/contract/routes-baseline.txt'
+        echo '  php scripts/normalize-routes.php --write'
         return 1
     fi
     php scripts/normalize-routes.php > "$TMPD/routes.txt" || return 1
