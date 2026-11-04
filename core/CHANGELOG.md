@@ -3,6 +3,13 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.35.0] — 2026-11-04
+
+### Cambiado
+
+- El protocolo ya no exige un modelo concreto: `plan-epic` y `plan-phase` pierden su §Modelo (planificar ya no
+  requiere Opus) y el agente `reviewer` ya no fija `model: sonnet`, así que hereda el de la sesión.
+
 ## [2.34.0] — 2026-11-04
 
 Lote de fricciones de `base-web` y `base-api` (#225, #226, #227, #228, #229).

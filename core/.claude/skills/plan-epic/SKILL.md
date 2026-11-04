@@ -18,12 +18,6 @@ argument-hint: "[<NN-slug> | .ai/stages/<id>.md]"
 Argumentos: `$ARGUMENTS`. Una épica que ya existe (`<NN-slug>`), un paquete de tareas (`.ai/stages/<id>.md`,
 §Desde un paquete de tareas) o nada, y entonces pregunta qué épica.
 
-## Modelo
-
-Planificar exige **Opus 5.5 o un modelo superior** (lo mismo que `.claude/skills/plan-phase/SKILL.md §Modelo`). Si
-eres Haiku, Sonnet u otro modelo inferior a Opus 5.5, **no planifiques**: dile a la persona que cambie de modelo
-(`/model`) y para.
-
 ## Antes de escribir
 
 - **Lee por secciones, no documentos enteros.** Cada llamada a una herramienta vuelve a leer todo el contexto, y una
