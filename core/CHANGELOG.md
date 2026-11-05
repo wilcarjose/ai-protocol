@@ -14,6 +14,8 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   `/phase` si la persona lo pide, como una `BLOQUEADA`, sin pasar por `/close` (#238, #239).
 - `phase/SKILL.md §Paso A`: el contraste de órdenes con el `allow` sólo vale en `dontAsk`/`default`; con permisos
   omitidos sólo cuenta el `deny` (#237).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: una fase que alarga una lista cerrada mide la suite con el
+  elemento añadido y autoriza cada aserción que cuente esa lista (#236).
 
 ## [2.35.0] — 2026-11-04
 
