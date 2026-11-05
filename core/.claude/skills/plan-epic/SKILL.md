@@ -87,6 +87,10 @@ y el slug, kebab-case.
 - **Una afirmación de exclusividad** del Objetivo («sólo la acepta quien tiene el correo invitado», «nunca») nombra los
   caminos que conceden lo exclusivo, y su casilla del criterio de cierre los observa **todos**, no sólo el modelo:
   aceptar por `id` sin el token con un correo sin verificar se escapó porque la casilla miraba un solo camino.
+- **Un fallo intermitente** (`.ai/WORKFLOW.md §Cuando un gate se pone rojo por algo ajeno a la fase`) no se cierra con
+  «N pasadas seguidas en verde»: las pasadas «Antes» también salieron en verde y el criterio se cumplía sin arreglo.
+  La casilla que observa el arreglo es un test que reproduce la causa medida (falla en la base, pasa en la rama); las
+  N pasadas sólo valen si en la base fallaron al menos una vez con la misma orden.
 - **Estado**: nace `SIN_EMPEZAR`; después lo mueve el ejecutor (`.claude/skills/phase/SKILL.md §Estado de una fase`).
 - **Triaje del backlog.** Al planificar una épica, revisa las filas abiertas de `.ai/BACKLOG.md` de su área y ponles
   `Destino` (la épica que las cerrará) o déjalas en `—` a sabiendas. Cuando las filas abiertas **sin** `Destino`

@@ -169,7 +169,8 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
      Un criterio que cuenta los tests de un `--filter=<prefijo>` se ejecuta también con los archivos nuevos de la fase:
      si ésta crea un test cuyo nombre empieza igual (`UpdateTenantRequestTest` para `--filter=UpdateTenant`), el número
      sube (44 pasó a 48); o el filtro se nombra de modo que no lo recoja. Un criterio con «hoy N» se ejecuta en la
-     rama base al planificar y se copia su salida real, no la que se supone. Un ancla que puede aparecer en el texto de
+     rama base al planificar y se copia su salida real, no la que se supone. Un fallo intermitente se cierra con un test que falla en la base y
+     pasa en la rama (`.claude/skills/plan-epic/SKILL.md §Épica`), no con N pasadas en verde. Un ancla que puede aparecer en el texto de
      otras fases (un número de fase: la fila de un BACKLOG que cita «fase 06/06» como referencia hacia delante) se
      ancla a `Origen:` o a un nombre propio de la fase; «imprime 1 (hoy 0)» ya daba 1 al empezar.
    - **Un criterio no lleva comillas invertidas dentro de la orden**, ni siquiera entre comillas simples: la
