@@ -183,6 +183,9 @@ cada push: `.github/workflows/verify.yml` corre cada semana sobre `main`, o cuan
      `gh api -X PATCH repos/<owner>/<repo>/pulls/<N> -F body=@.ai/epics/<NN-slug>/evidence/<FF>-pr.md`.
 4. **Lo que falle al entregar** (una orden denegada, la firma sin publicar) va al §Reporte final, no a un commit
    nuevo: otro push volvería a disparar la CI del PR.
+   **Tras empujar, mira `gh pr checks <N>`** (suelta) cuando la CI haya arrancado: un check en rojo (un E2E, por
+   ejemplo) va al §Reporte final con su nombre y el motivo, no se deja a la persona para que lo descubra al abrir
+   el PR. No lo arregles con otro push; si es de la fase, dilo y para.
 5. **Si una orden se deniega**, reinténtala suelta, tal como está escrita aquí, antes de nada más. Si sigue
    denegada, o no hay `gh` o acceso al remoto, dilo en el reporte con la orden exacta que falta: la rama queda
    commiteada en local.

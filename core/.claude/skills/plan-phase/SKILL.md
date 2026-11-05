@@ -169,7 +169,12 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
      Un criterio que cuenta los tests de un `--filter=<prefijo>` se ejecuta también con los archivos nuevos de la fase:
      si ésta crea un test cuyo nombre empieza igual (`UpdateTenantRequestTest` para `--filter=UpdateTenant`), el número
      sube (44 pasó a 48); o el filtro se nombra de modo que no lo recoja. Un criterio con «hoy N» se ejecuta en la
-     rama base al planificar y se copia su salida real, no la que se supone. Un ancla que puede aparecer en el texto de
+     rama base al planificar y se copia su salida real, no la que se supone. Un fallo intermitente se cierra con un test que falla en la base y
+     pasa en la rama (`.claude/skills/plan-epic/SKILL.md §Épica`), no con N pasadas en verde.
+     Cada «(hoy N)» se copia de una salida real. Una orden cuyo «hoy» no es un número ni un texto (una versión, un
+     código de salida) lleva también su «hoy …» literal, para que escribirlo obligue a ejecutarla: un criterio
+     `node -p 'require("eslint-config-next/package.json").version'` falló con `ERR_PACKAGE_PATH_NOT_EXPORTED` también
+     en la base y nadie lo ejecutó al planificar. Un ancla que puede aparecer en el texto de
      otras fases (un número de fase: la fila de un BACKLOG que cita «fase 06/06» como referencia hacia delante) se
      ancla a `Origen:` o a un nombre propio de la fase; «imprime 1 (hoy 0)» ya daba 1 al empezar.
    - **Un criterio no lleva comillas invertidas dentro de la orden**, ni siquiera entre comillas simples: la
@@ -201,6 +206,10 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
      listaba `["dashboard"]` y falla en cuanto el manifiesto gana `settings`) se buscan al planificar y el §4 los
      nombra como cambio autorizado, con su aserción nueva, en vez de «sólo casos nuevos»: la fase que pedía «sólo casos
      nuevos» costó una parada con pregunta al Tech Lead.
+     Si la fase **alarga una lista cerrada** (un enum, un catálogo, `auditActions`), `tsc` y la suite se miden con el
+     elemento ya añadido, no sólo con la copia del contrato, y se autoriza cada aserción que cuente esa lista
+     (`toHaveLength(12)` en un test de otro archivo) con la fila del plan de commits en la que cambia: la fase que
+     autorizó sólo el test de búsqueda paró con STOP & ASK por un segundo test que contaba las opciones del filtro.
    - **Un entregable que es un test que recorre estados** (un menú o un diálogo abierto, un error, una pantalla que
      pide sesión) mide también esos estados, no sólo las pantallas cerradas, y el §2 pone el resultado. Una pantalla
      que pide sesión se mide con un usuario registrado contra el otro repositorio, levantado como diga

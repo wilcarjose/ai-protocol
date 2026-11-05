@@ -3,6 +3,26 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.36.0] — 2026-11-05
+
+Lote de fricciones de `base-web` (#234, #235, #236, #237, #238, #239, #240).
+
+### Cambiado
+
+- `.ai/WORKFLOW.md §6`: un paso de preparación del repo hermano que exigen los E2E va en `bin/e2e-services.sh check` y
+  en el workflow de la misma fase; `phase/cierre.md §Entrega`: tras empujar se mira `gh pr checks` y un check en rojo
+  va al reporte (#240).
+- `phase/SKILL.md §Qué fase se ejecuta` y `close/SKILL.md`: una fase `EN_CURSO` dejada a medias se reanuda con
+  `/phase` si la persona lo pide, como una `BLOQUEADA`, sin pasar por `/close` (#238, #239).
+- `phase/SKILL.md §Paso A`: el contraste de órdenes con el `allow` sólo vale en `dontAsk`/`default`; con permisos
+  omitidos sólo cuenta el `deny` (#237).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: una fase que alarga una lista cerrada mide la suite con el
+  elemento añadido y autoriza cada aserción que cuente esa lista (#236).
+- `plan-epic/SKILL.md §Épica` y `plan-phase/SKILL.md`: un fallo intermitente se cierra con un test que falla en la base
+  y pasa en la rama, no con N pasadas en verde (#235).
+- `plan-phase/SKILL.md` y `plan-epic/SKILL.md §Épica`: cada «(hoy N)» sale de una salida real y una orden de «hoy»
+  no numérico lo lleva literal (#234).
+
 ## [2.35.0] — 2026-11-04
 
 ### Cambiado
