@@ -64,6 +64,9 @@ caben, cada una con el permiso que hay que abrir. La herramienta la deniega aunq
 el chat, y cada denegación a mitad de la ejecución la para. Una orden encadenada tampoco encaja
 (`.claude/skills/phase/cierre.md §Entrega`): **desde este paso cada orden va suelta**, sin `&&`, `;`, tuberías ni
 heredocs, y los archivos se escriben con `Write`/`Edit` (§Paso B).
+Este contraste vale si la sesión corre en `dontAsk` o `default`. Con los permisos omitidos
+(`--dangerously-skip-permissions`) el `allow` no aplica y sólo cuenta el `deny`: no pares por una orden que el
+`allow` no cubre si el `deny` no la prohíbe.
 La comparación es por lectura y no prueba nada. Una orden con una variable delante (`VAR=valor orden`) no encaja con
 un `allow` de la orden sola, salvo que la herramienta ignore esa variable, y la persona pudo abrir más permisos en su
 configuración. Lo que dudes se lista como «puede pedir permiso», no como «no cabe», y no avises de que fallará.

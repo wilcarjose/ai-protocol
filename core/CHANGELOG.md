@@ -12,6 +12,8 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   va al reporte (#240).
 - `phase/SKILL.md §Qué fase se ejecuta` y `close/SKILL.md`: una fase `EN_CURSO` dejada a medias se reanuda con
   `/phase` si la persona lo pide, como una `BLOQUEADA`, sin pasar por `/close` (#238, #239).
+- `phase/SKILL.md §Paso A`: el contraste de órdenes con el `allow` sólo vale en `dontAsk`/`default`; con permisos
+  omitidos sólo cuenta el `deny` (#237).
 
 ## [2.35.0] — 2026-11-04
 
