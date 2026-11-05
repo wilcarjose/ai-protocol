@@ -10,6 +10,8 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 - `.ai/WORKFLOW.md §6`: un paso de preparación del repo hermano que exigen los E2E va en `bin/e2e-services.sh check` y
   en el workflow de la misma fase; `phase/cierre.md §Entrega`: tras empujar se mira `gh pr checks` y un check en rojo
   va al reporte (#240).
+- `phase/SKILL.md §Qué fase se ejecuta` y `close/SKILL.md`: una fase `EN_CURSO` dejada a medias se reanuda con
+  `/phase` si la persona lo pide, como una `BLOQUEADA`, sin pasar por `/close` (#238, #239).
 
 ## [2.35.0] — 2026-11-04
 

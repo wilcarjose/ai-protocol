@@ -106,16 +106,17 @@ puede interrumpir.
 | Estado de la fase activa | Qué haces |
 |---|---|
 | `LISTA_PARA_EJECUTAR` | Desde el Paso A. Si su «Depende de» no está `HECHA` en el mapa, dilo y para. |
-| `EN_CURSO` | Otra sesión la dejó a medias: no la retomes; remite a `/close`. |
+| `EN_CURSO` | Otra sesión la dejó a medias. Si la persona lo pide (la sesión se cortó) y estás en la rama de la fase, **reanúdala** como una `BLOQUEADA`, sobre lo commiteado y lo que está en el stage. Si no lo pide, no la retomes: remite a `/close`. |
 | `BLOQUEADA` o `VERIFICACION_ROJA` | Si el motivo es una pregunta suya sin respuesta en `.ai/DOMAIN.md`, muéstrala y para. Si no, **reanúdala**. |
 | `ESPERA_EVIDENCIA` | Con argumentos: `.claude/skills/phase/cierre.md §Evidencia humana`. |
 | `POSPUESTA` | Con argumentos, la persona la reactiva (§Estado de una fase). Sin ellos el puntero ya la saltó. |
 | `HECHA` | El puntero no avanzó al cerrarla: STOP & ASK. |
 | `—` | Nada listo: di qué épica sigue en el mapa y que hay que planificarla (`/plan-epic`). |
 
-**Reanudar** es un Paso A abreviado: revalida la fase contra el código, di qué filas de «Plan de commits» ya tienen
+**Reanudar** (también una `EN_CURSO` que la persona pide retomar, sin pasar por `/close`) es un Paso A abreviado: revalida la fase contra el código, di qué filas de «Plan de commits» ya tienen
 commit en la rama y cuáles faltan, y sigue sin esperar, salvo por lo mismo que para el Paso A. Después, `EN_CURSO`
-(y `Cerrada` a `—`), commit de reanudación, y sigues por la primera fila pendiente.
+(y `Cerrada` a `—`), commit de reanudación, y sigues por la primera fila pendiente. En una `EN_CURSO` con árbol sucio, lo que está sin
+commitear se revisa contra la fila que le corresponde antes de commitearlo, no se da por bueno.
 
 ## Rama de la fase
 
