@@ -87,6 +87,9 @@ y el slug, kebab-case.
 - **Una afirmación de exclusividad** del Objetivo («sólo la acepta quien tiene el correo invitado», «nunca») nombra los
   caminos que conceden lo exclusivo, y su casilla del criterio de cierre los observa **todos**, no sólo el modelo:
   aceptar por `id` sin el token con un correo sin verificar se escapó porque la casilla miraba un solo camino.
+- **Cada «(hoy N)» de un criterio** se copia de una salida real, y una orden cuyo «hoy» no es un número ni un texto
+  (una versión, un código de salida) lleva también su «hoy …» literal (`.claude/skills/plan-phase/SKILL.md §Antes de dar
+  el plan por listo`).
 - **Un fallo intermitente** (`.ai/WORKFLOW.md §Cuando un gate se pone rojo por algo ajeno a la fase`) no se cierra con
   «N pasadas seguidas en verde»: las pasadas «Antes» también salieron en verde y el criterio se cumplía sin arreglo.
   La casilla que observa el arreglo es un test que reproduce la causa medida (falla en la base, pasa en la rama); las

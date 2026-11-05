@@ -18,6 +18,8 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   elemento añadido y autoriza cada aserción que cuente esa lista (#236).
 - `plan-epic/SKILL.md §Épica` y `plan-phase/SKILL.md`: un fallo intermitente se cierra con un test que falla en la base
   y pasa en la rama, no con N pasadas en verde (#235).
+- `plan-phase/SKILL.md` y `plan-epic/SKILL.md §Épica`: cada «(hoy N)» sale de una salida real y una orden de «hoy»
+  no numérico lo lleva literal (#234).
 
 ## [2.35.0] — 2026-11-04
 
