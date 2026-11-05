@@ -238,6 +238,9 @@ baseline (conteo de tests, deuda congelada) nunca empeora: si un cierre la empeo
 - **Cobertura obligatoria para todo cambio:** un test que falla antes del cambio y pasa después. Si el cambio es
   un fix, el test reproduce el bug.
 - ⛔ Prohibido llamar a la red real en un test.
+- **Un paso de preparación del repo hermano** (migrar su base, sembrar datos) que los E2E de la fase exigen se refleja
+  en la misma fase donde `bin/e2e-services.sh check` (que ejecutan la CI y la persona) y en el workflow de la CI,
+  no sólo en el §2 de la fase: en local pasa porque la base de la persona ya tiene los datos, y la CI sale en rojo.
 - Los procedimientos propios del stack (baselines de análisis estático, supresiones del linter) viven en
   `.ai/RULES.md §Verificación del stack`.
 
