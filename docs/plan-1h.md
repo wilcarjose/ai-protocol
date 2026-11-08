@@ -16,7 +16,7 @@
 | 3 | `check-docs` incremental y cachés de las herramientas | 2 | hecha | #253 |
 | 4 | La memoria que se lee en frío, a dieta | — | hecha | #254 |
 | 5 | El cierre mecánico, por script | 4 | hecha | #255 |
-| 6 | E2E, permisos de lectura y redacción del kit | 2 | en revisión | PR de `plan-1h/fase-6` |
+| 6 | E2E, permisos de lectura y redacción del kit | 2 | hecha | #256 y el de `plan-1h/fase-6b` |
 
 El orden es el del impacto medido. La 1 no depende de ninguna y es la que más tiempo devuelve; la 4 y la 2 se pueden
 ejecutar en cualquier orden entre sí.
@@ -323,7 +323,31 @@ tras `--fix`; `cierre.md` baja de tamaño (medido).
   `labels.*.name` (`test_e2e_warning`, 2 comprobaciones); el arreglo de `base-web` es de su sesión de planificación.
   (2) `tests.md` (nextjs), `plan-epic` y `review-epic`: specs propios en la fase, suite entera al cerrar la épica.
   (3) `sed -n`, `head`, `tail`, `wc` y `jq` en el `allow` de los tres stacks. (4) `phase/SKILL.md §Tope de la fase`.
-  (5) **Redacción: sólo se quitó la regla repetida de las órdenes sueltas y un incidente de `phase/SKILL.md`; no se
-  midió el −20 % ni se tocó `cierre.md` ni `WORKFLOW.md`: queda pendiente.** (6) `e2e-expo` fallaba porque
+  (5) **Redacción: pasó a la fase 6b** (abajo). (6) `e2e-expo` fallaba porque
   `create-expo-app` trae un SDK que espera `expo-sqlite` 58.0.15 y `jest-expo` 58.0.14 (la fixture fijaba 58.0.14 y
   58.0.13): subidas en `tests/fixtures/expo/package.json`; se confirma con la CI del PR.
+- (8 de noviembre de 2026) **Fase 6b hecha** (núcleo 2.44.0, laravel 3.15.0, nextjs 4.17.0, expo 1.9.0; los stacks piden
+  núcleo `>=2.44.0`): cierra lo que dejó pendiente la 6. **Redacción, medida** con `bin/measure-context.sh` sobre una
+  instalación limpia de cada stack (el ejecutor lee `phase/SKILL.md` y `WORKFLOW.md`; `cierre.md` entra en la sesión
+  «cierre»):
+
+  | Sesión | Antes | Después | Cambio |
+  |---|---|---|---|
+  | ejecutor, laravel | 68 113 | 62 658 | −8,0 % |
+  | ejecutor, nextjs | 70 283 | 64 828 | −7,8 % |
+  | ejecutor, expo | 72 627 | 67 172 | −7,5 % |
+  | `cierre` (cualquier stack) | 25 093 | 23 047 | −8,2 % |
+
+  Por archivo: `phase/SKILL.md` 17 821 → 15 266, `cierre.md` 19 793 → 17 714, `WORKFLOW.md` 19 198 → 16 204 (de
+  56 812 a 49 184, −13,4 %). **No se llegó al −20 % del plan:** el ejecutor baja un ~8 %. Lo que queda son reglas y
+  chequeos que `bin/check-docs.sh` busca y que no se quitaron; recortar más habría sido quitar reglas, no repetirlas.
+  Los incidentes del cuerpo pasaron al `CHANGELOG` del núcleo; las líneas base de `tests/context-baseline.txt` bajan.
+  **`e2e-expo`** seguía en rojo tras la 6, pero ya no por las versiones: el caso «AUDIT_ALLOW vacío» esperaba el aviso
+  `GHSA-mrhx-c7xc-m3w5`, que afecta a `zod < 4.6.6`, y la fixture fijaba 4.6.7; ahora fija 4.6.5
+  (`tests/fixtures/expo/package.json`).
+  **Sin medir, porque no hay `base-web` ni `base-api` en el VPS:** el ahorro del `verify` según lo que cambió y de las
+  cachés (fases 2 y 3), la migración de memoria de la fase 4, el cierre mecánico de la fase 5 sobre una fase real y los
+  tiempos de `gitleaks`, `eslint` y `tsc` antes y después. Los mide la primera fase que cierre allí con el kit nuevo.
+  **Sigue sin comprobarse** si una sesión cerrada se retoma desde claude.ai (`--resume`). **No es del kit:** la sesión
+  de planificación de `base-web` debe filtrar su `e2e.yml` por la etiqueta `e2e`, y un VPS ya preparado copia a mano
+  el timer del reaper (`docs/modos.md §VPS`).
