@@ -3,7 +3,9 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
-## Sin publicar
+## [2.37.0] — 2026-11-08
+
+Lote de fricciones de `base-web` y `base-api` (#243, #245, #246, #247, #248).
 
 ### Cambiado
 
