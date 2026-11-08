@@ -178,7 +178,8 @@ defecto es que gane el archivo de la fase, que lleva el RESULTADO.
 ## Sincronización post-lectura
 
 Antes de trabajar, y antes de responder algo que dependa del estado, regenera estas zonas de `.ai/STATE.md`. Es
-idempotente, y el chequeo «contadores» de `bin/check-docs.sh` las recalcula igual:
+idempotente, y el chequeo «contadores» de `bin/check-docs.sh` las recalcula igual. **Las escribe
+`sh bin/close-phase.sh --sync`** (y el cierre, con su estado): no las cuadres a mano. Qué son:
 
 - **`Decisiones abiertas: N (M bloquean la épica activa)`.** `N`, las filas `pendiente` de
   `.ai/DOMAIN.md §Decisiones pendientes`; `M`, las que en `Bloquea` citan la épica activa (`NN` o `NN/FF`).
