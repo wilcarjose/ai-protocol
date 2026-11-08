@@ -3,6 +3,13 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Cambiado
+
+- `reviewer.md §Qué devuelves` y `review/SKILL.md` (paso 4): el informe llega como el último bloque de texto de
+  asistente del subagente, no como un registro `"type":"result"` (#248).
+
 ## [2.36.0] — 2026-11-05
 
 Lote de fricciones de `base-web` (#234, #235, #236, #237, #238, #239, #240).
