@@ -219,6 +219,9 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
      página o el layout que lo llama) está en «Archivos» y cuenta en el tope. Una fase pedía que Perfil dijera «Sin
      verificar» o «Verificado» sin listar la única página que podía pasarle la fecha: paró con pregunta y el código
      acabó un archivo sobre el tope.
+   - **Un entregable que acepta `null` con significado** (borrar o quitar una clave) nombra también qué hace la
+     cadena vacía y lo pide en sus tests: el middleware del framework que la convierte en `null` la hace borrar
+     también. El mismo no bloqueante de `/review` salió en dos fases seguidas por un `PATCH` sin caso para `""`.
    - **Un entregable que es un test que recorre estados** (un menú o un diálogo abierto, un error, una pantalla que
      pide sesión) mide también esos estados, no sólo las pantallas cerradas, y el §2 pone el resultado. Una pantalla
      que pide sesión se mide con un usuario registrado contra el otro repositorio, levantado como diga

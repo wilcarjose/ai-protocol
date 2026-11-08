@@ -15,6 +15,8 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   está en la rama de la fase; sólo remite a `/close` si la persona lo pide o no se está en su rama (#246).
 - `plan-phase/SKILL.md §Antes de dar el plan por listo`: quien pasa el dato a lo que el entregable muestra está en
   «Archivos» y cuenta en el tope (#245).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que acepta `null` con significado nombra qué
+  hace `""` y lo pide en sus tests (#243).
 
 ## [2.36.0] — 2026-11-05
 
