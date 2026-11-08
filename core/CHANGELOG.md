@@ -9,6 +9,8 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 
 - `reviewer.md §Qué devuelves` y `review/SKILL.md` (paso 4): el informe llega como el último bloque de texto de
   asistente del subagente, no como un registro `"type":"result"` (#248).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que compone un componente compartido se
+  contrasta con sus props, y un dato nuevo que cruza `src/shared/`, con el esquema o el tipo que lo recibe (#247).
 
 ## [2.36.0] — 2026-11-05
 
