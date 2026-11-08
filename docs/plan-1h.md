@@ -11,7 +11,7 @@
 
 | Fase | Objetivo | Depende de | Estado | PR |
 |---|---|---|---|---|
-| 1 | Cerrar solas las sesiones de Remote Control inactivas | — | pendiente | — |
+| 1 | Cerrar las sesiones que ya terminaron (`/end-session`, `/sync-main` y un reaper) | — | pendiente | — |
 | 2 | `verify` según lo que cambió, y `signoff` que reutiliza el verde | — | pendiente | — |
 | 3 | `check-docs` incremental y cachés de las herramientas | 2 | pendiente | — |
 | 4 | La memoria que se lee en frío, a dieta | — | pendiente | — |
@@ -42,44 +42,62 @@ después: cada fase pega en su PR la medición que la justifica (tiempo de la or
 - **Sin dependencias nuevas** en los proyectos ni en el VPS: `sh`, `awk`, `git` y lo que cada stack ya trae.
 - **Ningún script ni test pasa de 2 minutos** (`feedback_scripts_max_2_minutes`).
 
-## Fase 1 — Cerrar solas las sesiones de Remote Control inactivas
+## Fase 1 — Cerrar las sesiones que ya terminaron
 
-**Objetivo.** Que una sesión de Remote Control que nadie usa no se quede para siempre en la memoria del VPS.
+**Objetivo.** Que una sesión de Remote Control que terminó su trabajo deje de ocupar memoria en el VPS, sin cerrar
+nunca una que sólo está esperando: a la persona (una fase lanzada por la noche que se revisa 7 h después) o al límite
+de uso (el de 5 h o el semanal).
 
 **Por qué.** Cada `remote-control@<proyecto>.service` lanza un proceso por sesión abierta desde claude.ai, y ese
-proceso no termina cuando la sesión se deja de usar. El 8 de noviembre había 52 procesos que ocupaban ~7,5 GB de los
-8 GB, con 3 GB en swap; 47 llevaban más de 3 h sin escribir en su transcript (6,9 GB), algunos 9 días. Con la RAM
-llena, `tsc`, `eslint`, `phpstan` y `pest` tiran de swap, y dos `verify` a la vez (web y api) pasan de ~4 a ~12 min.
-`base-web` tenía 29 de las 32 sesiones que admite `--capacity`.
+proceso no termina cuando la sesión deja de usarse. El 8 de noviembre había 52 procesos (~7,5 GB de 8 GB, 3 GB de
+swap); 47 llevaban más de 12 h inactivos, algunos 10 días. Con la RAM llena, `tsc`, `eslint`, `phpstan` y `pest`
+tiran de swap, y dos `verify` a la vez pasan de ~4 a ~12 min. `base-web` tenía 29 de las 32 sesiones que admite
+`--capacity`. Cerrarlas a mano liberó 5,2 GB (§Registro).
 
-**Prueba previa, antes de escribir nada** (la hace la persona o la sesión con su permiso): matar con `SIGTERM` una
-sesión de más de 7 días y escribir en ella desde claude.ai. Si el servidor la relanza con `--resume` (el proceso lo
-lleva en sus argumentos), el umbral puede ser corto; si la sesión queda muerta, el umbral es largo y el reporte lo
-dice. El resultado va al §Registro.
+**Por qué una marca y no sólo la inactividad.** El transcript no distingue una sesión acabada de una que espera: una
+fase parada por el límite de uso no deja rastro en él (no hay ningún error de límite en los transcripts del VPS), y
+una que espera la revisión de la mañana tiene la misma inactividad que una abandonada. Quien sabe que la sesión
+terminó es el propio flujo: tras `/sync-main`, el PR está fusionado y el repo en su rama base, y el Paso 0 de
+`/phase` ya manda abrir una sesión nueva.
 
-**Qué hace.** `docs/vps/rc-reaper.sh`, lanzado por un `rc-reaper.timer` de systemd cada 15 minutos:
+**Qué hace.**
 
-1. Recorre los hijos de cada `claude remote-control` (`pgrep -P` del proceso del servidor).
-2. De cada hijo saca su transcript: el directorio `/tmp/claude-<uid>/<proyecto>/<id>/tasks` que tiene abierto da
-   `~/.claude/projects/<proyecto>/<id>.jsonl`. La inactividad es la antigüedad de su última escritura.
-3. **No toca:** un hijo con procesos hijos (está ejecutando algo: un verify, una tarea en segundo plano), un hijo sin
-   transcript (la sesión que el servidor crea al arrancar y que nadie ha usado) ni uno más reciente que el umbral.
-4. Al resto, `SIGTERM`; si a los 10 s sigue vivo, `SIGKILL`. Una línea por sesión cerrada en el journal: proyecto,
-   id, horas inactiva y MB liberados.
-5. **Umbral:** `IDLE_HOURS` (por omisión 2 si la prueba previa sale bien, 12 si no), y la mitad si `MemAvailable`
-   baja de 1 GB. Dos horas pasan de largo la caché de 1 h: retomar después ya cuesta reescribir todo el contexto
-   (`feedback-token-economy`). Las más viejas primero.
+1. **`bin/end-session.sh` y la skill `/end-session`** (no `/close`, que ya rescata fases interrumpidas). Escribe la
+   marca `~/.claude/session-close/<CLAUDE_CODE_SESSION_ID>` con `CLAUDE_PID`, la fecha y el motivo. Las dos
+   variables las da Claude Code a cada orden de Bash de la sesión. No mata el proceso: haría perder la respuesta del
+   turno en curso. Sin esas variables (otra herramienta, fuera de Claude Code), no hace nada y lo dice.
+2. **`/sync-main` la lanza al final**, sólo si terminó bien (la rama base al día y la rama del PR borrada) y no con
+   `--wait` sin fusionar. Su mensaje final dice que la sesión se cerrará sola y que la siguiente es nueva. Se lanza
+   también a mano en las sesiones que no acaban en `/sync-main` (las del kit, una pregunta suelta).
+3. **`docs/vps/rc-reaper.sh`, con `rc-reaper.timer` cada 10 minutos.** Recorre los hijos de cada
+   `claude remote-control` y encuentra el transcript de cada uno por el directorio
+   `/tmp/claude-<uid>/<proyecto>/<id>/tasks` que tiene abierto.
+   - **Con marca:** la cierra en cuanto su transcript lleva 5 minutos sin escribirse (el turno terminó) y no tiene
+     procesos hijos. Comprueba que el `CLAUDE_PID` de la marca sigue siendo esa sesión (un pid se reutiliza).
+   - **Sin marca, la red de seguridad:** 72 h de inactividad (pasa una noche, un fin de semana y el límite de 5 h; el
+     semanal puede durar más, pero lo hecho está en git y una fase `EN_CURSO` se reanuda en una sesión nueva). Si
+     `MemAvailable` baja de 1 GB, 24 h, las más viejas primero.
+   - **Nunca:** una sesión con procesos hijos (está ejecutando algo), la que el servidor crea al arrancar (sin
+     transcript) ni una con actividad más reciente que el umbral.
+   - `SIGTERM`, y `SIGKILL` si a los 10 s sigue viva. Una línea por sesión en el journal: proyecto, id, motivo
+     (marca o inactividad), horas y MB. `--dry-run` sólo lista.
+4. **`docs/vps/doctor.sh`** avisa si el timer no está activo o si hay más de 10 sesiones vivas en un servidor.
 
-**Archivos probables:** `docs/vps/rc-reaper.sh`, `docs/vps/rc-reaper.service`, `docs/vps/rc-reaper.timer`,
-`docs/vps/admin-setup.sh` (los instala), `docs/vps/doctor.sh` (avisa si hay más de N sesiones inactivas o el timer no
-está activo), `docs/modos.md §VPS` y el comentario de `docs/vps/remote-control@.service`.
+**Comprobar al ejecutar.** Si una sesión cerrada se puede retomar escribiendo en ella desde claude.ai (el proceso se
+lanza con `--resume=<url>`): si sí, la red de seguridad puede bajar; el resultado va al §Registro. Que `/sync-main`
+desde el móvil no pide permiso para `sh bin/end-session.sh` (va al `allow` de los tres stacks).
 
-**Criterios.** `sh docs/vps/rc-reaper.sh --dry-run` lista lo que cerraría sin cerrar nada, y lo que lista coincide
-con un recuento a mano; tras una pasada real, `free -m` y el número de procesos bajan, y ninguna sesión con hijos o
-activa en la última hora cae; el script tarda menos de 5 s.
+**Archivos probables:** `core/bin/end-session.sh`, `core/.claude/skills/end-session/SKILL.md`,
+`core/.claude/skills/sync-main/SKILL.md`, `core/CLAUDE.md` (fila de la skill), `stacks/*/.claude/settings.json`,
+`docs/vps/rc-reaper.sh`, `.service` y `.timer`, `docs/vps/admin-setup.sh` (los instala), `docs/vps/doctor.sh`,
+`docs/modos.md §VPS`, el comentario de `docs/vps/remote-control@.service`, tests, `CHANGELOG` y versión del núcleo.
 
-**Fuera de alcance.** Bajar `--capacity` (con el reaper no hace falta y rechazaría sesiones), reiniciar los servicios
-por la noche (relanzaría también las sesiones que el servidor recupera), y archivar sesiones en claude.ai.
+**Criterios.** `rc-reaper.sh --dry-run` lista lo que cerraría y coincide con un recuento a mano; una sesión de prueba
+que lanza `/end-session` desaparece en la siguiente pasada y una sin marca inactiva 1 h no; ninguna con hijos cae; el
+script tarda menos de 5 s.
+
+**Fuera de alcance.** Bajar `--capacity` (rechazaría sesiones), reiniciar los servicios por la noche (mata las
+activas, y el servidor recupera las que servía) y archivar sesiones en claude.ai.
 
 ## Fase 2 — `verify` según lo que cambió, y `signoff` que reutiliza el verde
 
@@ -208,7 +226,7 @@ tras `--fix`; `cierre.md` baja de tamaño (medido).
 
 ## Preguntas abiertas
 
-- **Fase 1:** el umbral (`IDLE_HOURS`) depende de la prueba previa: ¿2 h si la sesión se relanza sola, 12 h si no?
+- **Fase 1:** ¿72 h de red de seguridad para las sesiones sin marca, o menos si se pueden retomar desde claude.ai?
 - **Fase 4:** ¿el contrato con el repo hermano sale de `DOMAIN.md` a `.ai/project/CONTRACT.md`, o se queda en
   `DOMAIN.md` y sólo se archivan las decisiones?
 - **Fase 5:** ¿`check-docs --fix` o un script de cierre aparte?
@@ -233,3 +251,9 @@ tras `--fix`; `cierre.md` baja de tamaño (medido).
     mapa), `RULES.md` 12 431. `cierre.md` (20 126) se suma en el Paso C.
   - **CI:** el `e2e.yml` de `base-web` corre en cada PR, 6–10 min; en la épica 24 falló en las fases 06 a 10 y esos
     PR se fusionaron. En el kit, `e2e-expo` falla en los PR de los días 3, 4, 5 y 8 de noviembre.
+- (8 de noviembre de 2026) Cerradas a mano, con permiso del Tech Lead, las 47 sesiones de Remote Control con más de
+  12 h sin escribir en su transcript y sin procesos hijos (`SIGTERM`; todas terminaron solas). Antes: 625 MB
+  disponibles y 2,3 GB de swap; después: 6,1 GB disponibles y 509 MB de swap. Quedaron vivas la sesión que lo hizo,
+  dos con actividad en las 3 h anteriores y las dos que cada servidor crea al arrancar. Ningún servidor relanzó las
+  cerradas. Cada orden de Bash de una sesión recibe `CLAUDE_PID` (el proceso de la sesión) y
+  `CLAUDE_CODE_SESSION_ID` (el id de su transcript): es lo que usa `/end-session`.
