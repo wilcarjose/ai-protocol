@@ -40,6 +40,8 @@ después: cada fase pega en su PR la medición que la justifica (tiempo de la or
 - **Lo que deja de leerse en frío no se borra:** se mueve a un sitio que se lee cuando hace falta (`.ai/archive/`,
   la épica, `.ai/project/`), y el guardián lo sigue encontrando.
 - **Sin dependencias nuevas** en los proyectos ni en el VPS: `sh`, `awk`, `git` y lo que cada stack ya trae.
+- **Una sesión sin marca de `/end-session` se cierra a las 72 h de inactividad** (24 h si falta RAM): lo decidió el
+  Tech Lead el 8 de noviembre de 2026, para no cerrar una fase que espera su revisión o el límite de uso.
 - **Ningún script ni test pasa de 2 minutos** (`feedback_scripts_max_2_minutes`).
 
 ## Fase 1 — Cerrar las sesiones que ya terminaron
@@ -226,7 +228,6 @@ tras `--fix`; `cierre.md` baja de tamaño (medido).
 
 ## Preguntas abiertas
 
-- **Fase 1:** ¿72 h de red de seguridad para las sesiones sin marca, o menos si se pueden retomar desde claude.ai?
 - **Fase 4:** ¿el contrato con el repo hermano sale de `DOMAIN.md` a `.ai/project/CONTRACT.md`, o se queda en
   `DOMAIN.md` y sólo se archivan las decisiones?
 - **Fase 5:** ¿`check-docs --fix` o un script de cierre aparte?
