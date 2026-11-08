@@ -20,6 +20,7 @@
 #   5. En la rama protocol/upgrade-core-X.Y.Z-<stack>-X.Y.Z: el upgrade; las
 #      filas de .ai/PROTOCOL.md que resuelve, marcadas «aplicada — kit core
 #      X.Y.Z + <stack> X.Y.Z» y pasadas enteras a .ai/archive/PROTOCOL.md; el
+#      archivo de la memoria (bin/archive-memory.sh); el
 #      guardián (bin/check-docs.sh --strict --all); el commit
 #      `chore(protocol): upgrade ai-protocol to core X.Y.Z + <stack> X.Y.Z`;
 #      el push, la firma del verify (bin/signoff.sh, el check «verify» del
@@ -250,6 +251,8 @@ if [ "$(level "$was_core" 2.22.0)" != older ] && [ "$(level "$was_core" 2.22.0)"
     echo "  .ai/project/verify.conf: EVIDENCE_FROM=$(date +%Y-%m-%d) (la regla de la evidencia vale desde hoy)"
 fi
 
+# La memoria a dieta (core 2.41.0): lo de las épicas cerradas pasa a .ai/archive/ antes de que el guardián lo mire.
+[ -f bin/archive-memory.sh ] && { sh bin/archive-memory.sh | sed 's/^/  /'; }
 sh bin/check-docs.sh --strict --all > "$TMPD/docs.log" 2>&1 \
     || { tail -n 30 "$TMPD/docs.log" | sed 's/^/  │ /'; die "el guardián falla tras el upgrade: la rama $B queda sin commitear para arreglarlo"; }
 

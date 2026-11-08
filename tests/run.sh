@@ -218,6 +218,38 @@ test_incremental() {
     else ok 'una fase cerrada que cambió respecto a la base se revisa'; fi
 }
 
+# ── Archivo de la memoria: lo de las épicas cerradas sale de lo que se lee en frío (plan 1h, fase 4) ──
+test_archive() {
+    printf '  ◆ bin/archive-memory.sh: decisiones, mapa y contrato de épicas cerradas\n'
+    d=$(fresh arch)
+    # La épica 01-demo de la instalación de prueba está CERRADA: una decisión suya y el contrato con texto.
+    sed -i '/^## Decisiones tomadas/,/^## /{/^Ninguna todavía\./c\
+### 2026-01-02 — Usar tokens (fase 01/01)\
+\
+Texto de la decisión.\
+
+}' "$d/.ai/DOMAIN.md"
+    sed -i '/^## Contrato con el otro repositorio/,/^## /{/^Nada todavía\./c\
+GET /api/x devuelve 404 si no existe.
+}' "$d/.ai/DOMAIN.md"
+    if (cd "$d" && sh bin/archive-memory.sh --check > "$WORK/arch.log" 2>&1); then fail 'archive --check no vio la decisión de la épica cerrada'
+    else ok 'archive --check lista lo que queda por archivar'; fi
+    if (cd "$d" && sh bin/check-docs.sh --strict > "$WORK/arch.log" 2>&1); then fail 'el guardián dejó pasar una decisión de épica cerrada sin archivar'
+    else ok 'el guardián exige archivar la decisión'; fi
+    (cd "$d" && sh bin/archive-memory.sh > "$WORK/arch.log" 2>&1)
+    if grep -qF '### 2026-01-02 — Usar tokens (fase 01/01)' "$d/.ai/archive/DOMAIN.md" \
+       && ! grep -q '^### 2026-01-02' "$d/.ai/DOMAIN.md" \
+       && grep -qxF -- '- 2026-01-02 — Usar tokens (fase 01/01)' "$d/.ai/DOMAIN.md"; then ok 'la decisión pasó entera al archivo y dejó su línea en el índice'
+    else fail 'la decisión no se archivó bien:'; sed 's/^/      /' "$WORK/arch.log"; fi
+    if grep -q 'GET /api/x' "$d/.ai/project/CONTRACT.md" && ! grep -q 'GET /api/x' "$d/.ai/DOMAIN.md"; then ok 'el contrato pasó a .ai/project/CONTRACT.md'
+    else fail 'el contrato no pasó a CONTRACT.md'; fi
+    if (cd "$d" && sh bin/archive-memory.sh 2>&1 | grep -qF 'nada que archivar' && sh bin/check-docs.sh --strict > "$WORK/arch.log" 2>&1); then ok 'es idempotente y el guardián queda en verde'
+    else fail 'tras archivar, el guardián falla o el script no es idempotente:'; sed 's/^/      /' "$WORK/arch.log"; fi
+    sed -i 's/^- 2026-01-02 — Usar tokens (fase 01\/01)$/&\n- 2026-09-09 — Fantasma (fase 01\/01)/' "$d/.ai/DOMAIN.md"
+    if (cd "$d" && sh bin/check-docs.sh --strict > "$WORK/arch.log" 2>&1); then fail 'una línea del índice sin texto pasó el guardián'
+    else ok 'una línea del índice sin su texto en el archivo falla'; fi
+}
+
 # ── Lo que lee cada sesión, frente a tests/context-baseline.txt ─────────────
 # Sobre una instalación limpia: la de prueba tiene la épica y los marcadores rellenos, y mide otra cosa.
 test_context() {
@@ -496,7 +528,7 @@ test_new_project() {
 
     differ=$(for f in $(reset_seeds); do cmp -s "$np/$f" "$ROOT/core/$f" || printf '%s ' "$f"; done)
     left=$(cd "$np" && find .ai/archive .ai/epics .ai/handoffs .ai/stages | sort | tr '\n' ' ')
-    want='.ai/archive .ai/archive/BACKLOG.md .ai/archive/DOMAIN.md .ai/archive/PROTOCOL.md .ai/epics .ai/epics/.gitkeep '
+    want='.ai/archive .ai/archive/BACKLOG.md .ai/archive/DOMAIN.md .ai/archive/PROTOCOL.md .ai/archive/STATE.md .ai/epics .ai/epics/.gitkeep '
     want="$want.ai/handoffs .ai/handoffs/README.md .ai/stages .ai/stages/README.md "
     if [ -z "$differ" ] && [ "$left" = "$want" ]; then
         ok 'la memoria, README.md y SENSITIVE-ZONES.md son la semilla, sin épicas, paquetes ni entregas'
@@ -1502,6 +1534,7 @@ run_kit() {
         group test_upgrade
         group test_signoff
         group test_incremental
+        group test_archive
         group test_sync
         group test_new_project
         group test_protocol

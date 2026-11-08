@@ -15,3 +15,11 @@ puerta: una ruta nueva se añade ahí, nunca se abre otro proxy.}}
      .ai/RULES.md. -->
 
 Lo que dice `.ai/RULES.md`.
+
+## Contrato con el otro repositorio
+
+<!-- Sólo si hay repo hermano (CLAUDE.md §El otro repositorio). Lo que este repo da por cierto del otro, escrito
+     como hecho observable por HTTP («GET /api/x devuelve 404 si…»), con la decisión o el traspaso que lo fijó.
+     Se lee cuando la fase toca el contrato. Si no hay repo hermano: «No aplica.» -->
+
+Nada todavía.

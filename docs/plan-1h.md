@@ -13,8 +13,8 @@
 |---|---|---|---|---|
 | 1 | Cerrar las sesiones que ya terminaron (`/end-session`, `/sync-main` y un reaper) | — | hecha | #251 |
 | 2 | `verify` según lo que cambió, y `signoff` que reutiliza el verde | — | hecha | #252 |
-| 3 | `check-docs` incremental y cachés de las herramientas | 2 | en revisión | PR de `plan-1h/fase-3` |
-| 4 | La memoria que se lee en frío, a dieta | — | pendiente | — |
+| 3 | `check-docs` incremental y cachés de las herramientas | 2 | hecha | #253 |
+| 4 | La memoria que se lee en frío, a dieta | — | en revisión | PR de `plan-1h/fase-4` |
 | 5 | El cierre mecánico, por script | 4 | pendiente | — |
 | 6 | E2E, permisos de lectura y redacción del kit | 2 | pendiente | — |
 
@@ -228,8 +228,6 @@ tras `--fix`; `cierre.md` baja de tamaño (medido).
 
 ## Preguntas abiertas
 
-- **Fase 4:** ¿el contrato con el repo hermano sale de `DOMAIN.md` a `.ai/project/CONTRACT.md`, o se queda en
-  `DOMAIN.md` y sólo se archivan las decisiones?
 - **Fase 5:** ¿`check-docs --fix` o un script de cierre aparte?
 
 ## Registro
@@ -295,3 +293,16 @@ tras `--fix`; `cierre.md` baja de tamaño (medido).
   de `phpstan` (ya guarda la suya en el directorio temporal). **Sin medir** `eslint`/`tsc`/`gitleaks` antes y después
   (no hay `base-web` en el VPS): lo mide la primera fase que corra allí con el kit nuevo. `tests/run.sh nextjs`:
   ~2 min, verde, con 3 comprobaciones nuevas (`test_incremental`).
+- (8 de noviembre de 2026) **Fase 4 hecha** (núcleo 2.41.0, laravel 3.12.0, nextjs 4.14.0, expo 1.6.0; los stacks piden
+  núcleo `>=2.41.0`). **Decisión del Tech Lead:** el contrato con el repo hermano sale de `DOMAIN.md` a
+  `.ai/project/CONTRACT.md`. `bin/archive-memory.sh` (`--check` lo usa el guardián) mueve: decisiones de épicas
+  `CERRADA` (por «fase NN/FF» o «épica NN» en el título; las de «sesión de planificación» se quedan) con índice en
+  `DOMAIN.md`, las reemplazadas y respondidas, el contrato, el mapa de las épicas cerradas (una fila; las demás a
+  `.ai/archive/STATE.md`) y las filas cerradas del backlog. El mapa colapsado se expande en el guardián a filas `HECHA`,
+  así que el resto de chequeos no cambió. `protocol-upgrade.sh` lo lanza; el cierre de épica, según `cierre.md`.
+  **Medido** en un proyecto sintético (45 decisiones de ~2,2k, 190 rutas de contrato, 60 filas de mapa; no hay
+  `base-web` en el VPS): `measure-context` del ejecutor 192 457 → 72 215 caracteres (objetivo < 120k). Las líneas base
+  de una instalación limpia suben un ~2 % (`cierre.md`). `tests/run.sh nextjs`: ~2 min, verde, con `test_archive`
+  (6 comprobaciones). **Sin probar** sobre copias reales de `base-web`/`base-api`: lo hace la primera actualización
+  de cada uno (`protocol-upgrade.sh`), que falla si el guardián no queda en verde. **Fase 5:** `--fix` puede llamar a
+  `archive-memory.sh`.

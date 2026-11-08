@@ -160,6 +160,8 @@ make_test_epics() {
         s/^- \*\*Fase activa:\*\* .*/- **Fase activa:** 03/
         s#^- \*\*Archivo de la fase:\*\* .*#- **Archivo de la fase:** \`.ai/epics/02-paquete/phase-03.md\`#
         s/^- \*\*Última actualización:\*\* .*/- **Última actualización:** $DATE/"
+    # La épica cerrada queda en una fila, como la deja el cierre de épica (bin/archive-memory.sh).
+    sh bin/archive-memory.sh > /dev/null
 }
 
 # ── Los fallos de la cabecera de bin/check-docs.sh («CÓMO PROVOCAR CADA FALLO») ──

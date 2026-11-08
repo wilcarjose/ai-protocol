@@ -3,6 +3,33 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.41.0] — 2026-11-08
+
+Plan 1h, fase 4: la memoria que se lee en frío, a dieta.
+
+### Añadido
+
+- `bin/archive-memory.sh` (idempotente; `--check` sólo lista): las decisiones de épicas `CERRADA` pasan enteras a
+  `.ai/archive/DOMAIN.md` y dejan una línea en `DOMAIN.md §Decisiones archivadas (índice)`; las `Reemplazada por` y las
+  filas `respondida` van igual, sin índice; las épicas cerradas quedan en una fila del `§Mapa de fases` (`| épica | 01
+  02 03 | CERRADA | fecha |`) y sus filas por fase van a `.ai/archive/STATE.md` (semilla nueva); las filas cerradas del
+  backlog van a `.ai/archive/BACKLOG.md`. Sintético de 45 decisiones, 190 rutas de contrato y 60 filas: el ejecutor
+  lee 192 457 → 72 215 caracteres.
+- El contrato con el repo hermano vive en `.ai/project/CONTRACT.md §Contrato con el otro repositorio` (se lee cuando la
+  fase toca el contrato). Un proyecto que lo tenía en `DOMAIN.md` lo mueve el script y deja un puntero.
+
+### Cambiado
+
+- `bin/check-docs.sh`: el mapa admite la fila colapsada de una épica `CERRADA`; el chequeo «memoria» falla si queda por
+  archivar algo de una épica cerrada o si una línea del índice no tiene su texto en el archivo.
+- `bin/protocol-upgrade.sh` lanza `bin/archive-memory.sh` antes del guardián; `cierre.md §Archivo de la memoria` lo
+  pide en vez de mover a mano.
+
+### Al actualizar un proyecto
+
+- Lanza `sh bin/archive-memory.sh` y commitea (`protocol-upgrade.sh` ya lo hace). Quien cita
+  `.ai/DOMAIN.md §Contrato con el otro repositorio` pasa a `.ai/project/CONTRACT.md`.
+
 ## [2.40.0] — 2026-11-08
 
 Plan 1h, fase 3: `check-docs` incremental.
