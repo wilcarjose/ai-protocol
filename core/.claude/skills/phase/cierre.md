@@ -155,7 +155,8 @@ La fila se escribe en la fase que causa el cambio. `bin/check-docs.sh` no deja c
 ## Entrega
 
 Toda fase termina igual, se ejecute en la nube o en local: su rama en GitHub, empujada una sola vez, y un PR con
-el check `verify` firmado por `bin/verify.sh` completo sobre ese commit (`bin/signoff.sh`). La CI no lo repite en
+el check `verify` firmado por `bin/verify.sh` completo sobre ese commit (`bin/signoff.sh`; si desde el último verde
+completo sólo cambiaron documentos, la firma reutiliza ese verde y lo dice en el status). La CI no lo repite en
 cada push: `.github/workflows/verify.yml` corre cada semana sobre `main`, o cuando la firma no puede publicarse.
 
 **Cada orden, suelta**: sin `&&`, `;`, tuberías ni heredocs, y escrita como aquí. Así encaja con los permisos de

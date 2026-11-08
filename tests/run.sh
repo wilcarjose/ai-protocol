@@ -921,6 +921,42 @@ test_signoff() {
         'sin status ni CI: sale 3'
     if printf '%s\n' "$out" | grep -qF 'gh workflow run verify.yml --ref phase/x'; then ok 'y dice la orden que falta'
     else fail 'sin status ni CI, no dice la orden que falta'; fi
+
+    # El sello (bin/verify-seal.sh): sin él, todo; con él, sólo lo que no son documentos invalida.
+    seal() { (cd "$d" && sh bin/verify-seal.sh "$@" 2>&1); }
+    out=$(seal scope); rc=$?
+    if [ "$rc" -eq 1 ] && [ "$out" = full ]; then ok 'sin sello, el alcance es todo'
+    else fail "sin sello, el alcance no fue «full» (salida $rc): $out"; fi
+    seal write; out=$(seal scope); rc=$?
+    if [ "$rc" -eq 0 ] && [ "$out" = "docs $(git -C "$d" rev-parse --short HEAD)" ]; then ok 'con el sello y sin cambios, sólo documentos'
+    else fail "con el sello y sin cambios, el alcance fue «$out» (salida $rc)"; fi
+    mkdir -p "$d/docs/x" "$d/evidence"
+    printf 'n\n' > "$d/docs/x/n.md"; printf 'n\n' > "$d/evidence/e.txt"; printf 'n\n' >> "$d/README.md"
+    out=$(seal scope); rc=$?
+    if [ "$rc" -eq 0 ]; then ok 'un documento nuevo, uno editado y evidencia no invalidan el sello'
+    else fail "cambiar documentos invalidó el sello: $out"; fi
+    printf 'c\n' > "$d/suelto.js"
+    out=$(seal scope); rc=$?
+    if [ "$rc" -eq 1 ]; then ok 'un archivo no versionado fuera de los documentos invalida el sello'
+    else fail 'un archivo suelto de código no invalidó el sello'; fi
+    rm "$d/suelto.js"
+    printf 'MIN_TESTS=1\n' >> "$d/.ai/project/verify.conf"
+    out=$(seal scope); rc=$?
+    if [ "$rc" -eq 1 ]; then ok 'cambiar .ai/project/verify.conf (la baseline) invalida el sello'
+    else fail 'cambiar verify.conf no invalidó el sello'; fi
+    up_git "$d" checkout -q .ai/project/verify.conf
+    printf 'q\n' >> "$d/x.txt"
+    out=$(seal scope); rc=$?
+    if [ "$rc" -eq 1 ]; then ok 'cambiar un archivo de código invalida el sello'
+    else fail 'cambiar código no invalidó el sello'; fi
+    up_git "$d" checkout -q x.txt
+    # La firma de un commit que sólo trae documentos lo dice en el status.
+    up_git "$d" add -A && up_git "$d" commit -q -m docs && up_git "$d" push -q
+    sha=$(git -C "$d" rev-parse HEAD)
+    : > "$log"; out=$(signoff "$d"); rc=$?
+    if [ "$rc" -eq 0 ] && grep -qF -- "statuses/$sha" "$log" && grep -qF -- 'reutiliza el verde de' "$log"; then
+        ok 'la firma de un commit sólo de documentos dice «reutiliza el verde»'
+    else fail "la firma de un commit sólo de documentos no lo dijo (salida $rc):"; { printf '%s\n' "$out"; cat "$log"; } | sed 's/^/      /'; fi
 }
 
 # ── bin/verify.sh sin node_modules/: falla al empezar, no se queda esperando a un «npx» que pregunta ─────

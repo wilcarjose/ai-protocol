@@ -1,6 +1,6 @@
 {
   "name": "core",
-  "version": "2.38.0",
+  "version": "2.39.0",
   "files": [
     ".ai/WORKFLOW.md",
     ".ai/handoffs/README.md",
@@ -28,7 +28,8 @@
     "bin/protocol-upgrade.sh",
     "bin/session-tokens.sh",
     "bin/signoff.sh",
-    "bin/sync-main.sh"
+    "bin/sync-main.sh",
+    "bin/verify-seal.sh"
   ],
   "seed": [
     ".ai/BACKLOG.md",

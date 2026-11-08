@@ -22,6 +22,10 @@
 #      entonces el PR sigue BLOCKED). Si tampoco puede,
 #      imprime esa orden, para lanzarla desde otra máquina.
 #
+#      Si desde el último verde completo sólo cambiaron documentos
+#      (bin/verify-seal.sh), bin/verify.sh corre sólo sus gates y el status
+#      dice «reutiliza el verde de <sha>».
+#
 #   Lo corre la entrega de una fase (.claude/skills/phase/cierre.md §Entrega)
 #   después del push, y bin/protocol-upgrade.sh (con --fast). Un status no se publica a
 #   mano: sólo éste, que antes corre el verify.
@@ -66,6 +70,9 @@ sha=$(git rev-parse HEAD)
     || die "HEAD no es lo que hay en origin: empuja «$branch» antes de firmar"
 
 # ── 2. El verify ────────────────────────────────────────────────────────────
+# El árbol está limpio: si sólo cambiaron documentos desde el último verde completo (bin/verify-seal.sh), el verify
+# que sigue corre sólo los gates de documentos y el status lo dice.
+reuse=$(sh bin/verify-seal.sh scope 2> /dev/null) || reuse=''
 start=$(date +%s)
 # shellcheck disable=SC2086  # FAST es vacío o --fast
 bash bin/verify.sh $FAST
@@ -74,6 +81,7 @@ secs=$(($(date +%s) - start))
 if [ "$rc" -eq 0 ]; then state=success; else state=failure; fi
 host=$(hostname 2> /dev/null || uname -n)
 desc="bin/verify.sh${FAST:+ $FAST} local · $host · $((secs / 60))m$((secs % 60))s"
+[ -z "$reuse" ] || desc="$desc · reutiliza el verde de ${reuse#docs }"
 
 # ── 3. El status, en el commit ──────────────────────────────────────────────
 repo=''

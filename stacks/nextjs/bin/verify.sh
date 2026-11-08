@@ -4,6 +4,8 @@
 #
 # ◆ CÓMO SE EJECUTA
 #   bash bin/verify.sh            todos los gates: el del cierre de una fase
+#   bash bin/verify.sh --all      igual, aunque desde el último verde sólo
+#                                 hayan cambiado documentos (bin/verify-seal.sh)
 #   bash bin/verify.sh --fast     sólo los baratos (sin la auditoría, los
 #                                 tests, los E2E ni el build): el de cada
 #                                 commit de fila
@@ -49,7 +51,13 @@ cd "$(dirname "$0")/.." || exit 1
 : "${MAX_SUPPRESSIONS:?falta en .ai/project/verify.conf}"
 
 FAST=0
-[ "${1:-}" = "--fast" ] && FAST=1
+ALL=0
+case "${1:-}" in --fast) FAST=1 ;; --all) ALL=1 ;; esac
+# El sello del último verify en verde (bin/verify-seal.sh): si desde entonces sólo cambiaron documentos, los tests y el
+# build ya pasaron sobre este mismo código. Sin sello, con otro código o con --all, corre todo.
+DOCS_ONLY=
+[ "$ALL" -eq 1 ] || DOCS_ONLY=$(sh bin/verify-seal.sh scope 2> /dev/null) || DOCS_ONLY=
+[ -z "$DOCS_ONLY" ] || printf '▸ sólo documentos desde el verde de %s: tests y build reutilizados (corren docs, protocolo y secretos; --all lo fuerza todo)\n' "${DOCS_ONLY#docs }"
 # Sin node_modules/, npx pregunta si descarga cada herramienta, y como la salida de cada gate va a un archivo, la pregunta
 # no se ve y el verify se queda esperando una respuesta: falla antes, diciendo qué falta.
 [ -d node_modules ] || { echo '✗ verify: falta node_modules/: instala las dependencias con «npm ci» y vuelve a lanzarlo'; exit 1; }
@@ -62,6 +70,9 @@ export NO_COLOR=1 NEXT_TELEMETRY_DISABLED=1
 run() {
     name=$1
     shift
+    if [ -n "$DOCS_ONLY" ]; then
+        case $name in docs|protocolo|secretos) ;; *) return 0 ;; esac
+    fi
     printf '\n▸ %s\n' "$name"
     if "$@" > "$TMPD/gate.log" 2>&1 < /dev/null; then
         tail -n 1 "$TMPD/gate.log" | sed 's/^/  │ /'
@@ -167,6 +178,9 @@ if [ "$FAST" -eq 0 ]; then
 else
     printf '\n▸ dependencias, tests, e2e y build  (omitidos con --fast; el cierre de una fase exige el verify completo)\n'
 fi
+
+# Sólo un verde completo sobre código nuevo sella; uno que reutiliza el sello no lo mueve.
+[ "$FAIL" -eq 0 ] && [ "$FAST" -eq 0 ] && [ -z "$DOCS_ONLY" ] && sh bin/verify-seal.sh write
 
 printf '\n'
 if [ "$FAIL" -eq 0 ]; then echo '✅ VERDE'; else echo '❌ ROJO'; fi
