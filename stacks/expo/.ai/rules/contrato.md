@@ -14,7 +14,7 @@ Por este orden:
    cambia el backend, no antes: en una fase con `Contrato HTTP: CAMBIO AUTORIZADO`, y los tipos se regeneran en el
    mismo commit (el gate «contrato» falla si no).
 2. **Los fixtures y snapshots** de respuestas reales anonimizadas (`tests/contract-snapshots/`).
-3. **`.ai/DOMAIN.md §Contrato con el otro repositorio`**: lo ya cambiado por el backend que este repo da por hecho.
+3. **`.ai/project/CONTRACT.md §Contrato con el otro repositorio`**: lo ya cambiado por el backend que este repo da por hecho.
 4. **`.ai/handoffs/`**: las entregas del backend, copiadas.
 5. **El código del backend**, cuando haga falta una clase, un método o un enum (`CLAUDE.md §El otro repositorio`).
 

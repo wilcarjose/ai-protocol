@@ -1,6 +1,6 @@
 {
   "name": "core",
-  "version": "2.40.0",
+  "version": "2.41.0",
   "files": [
     ".ai/WORKFLOW.md",
     ".ai/handoffs/README.md",
@@ -19,6 +19,7 @@
     ".github/pull_request_template.md",
     "AGENTS.md",
     "CLAUDE.md",
+    "bin/archive-memory.sh",
     "bin/check-docs.sh",
     "bin/check-protocol.sh",
     "bin/end-session.sh",
@@ -39,6 +40,7 @@
     ".ai/archive/BACKLOG.md",
     ".ai/archive/DOMAIN.md",
     ".ai/archive/PROTOCOL.md",
+    ".ai/archive/STATE.md",
     ".ai/epics/.gitkeep",
     ".ai/project/ARCHITECTURE.md",
     ".ai/project/COMMIT-SCOPES.md",

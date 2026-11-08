@@ -101,20 +101,27 @@ sigue siendo sólo de operación y de validación externa.
 
 ## Archivo de la memoria
 
-La memoria activa sólo guarda lo vigente. Lo cerrado pasa entero, sin reescribirlo, al archivo del mismo nombre de
-`.ai/archive/` (lo más reciente arriba), en el cierre de la fase que lo cierra:
+La memoria activa sólo guarda lo vigente. Lo cerrado pasa entero, sin reescribirlo, a `.ai/archive/` (lo más reciente
+arriba), en el cierre de la fase que lo cierra. **Lo mueve `sh bin/archive-memory.sh`, no la IA**: lánzalo antes del
+guardián (idempotente; sin nada que mover, no toca nada). Mueve:
 
 - `.ai/BACKLOG.md`: las filas `cerrado — …` y `descartado — …`. Sus `#` no se reutilizan. Una fila `planificado — NN/FF`
-  que cita la fase que estás dejando `HECHA` se cierra (`cerrado — NN/FF`, con su «Cerrado por») y se archiva en este
-  mismo commit, aunque la hiciera una fase anterior de la épica: en `base-web`, el #22 siguió `planificado — 13/03` cuatro
-  fases después de que la 03 hiciera `can()`, y lo encontró el criterio de cierre de la épica.
-- `.ai/DOMAIN.md`: las entradas de §Decisiones tomadas que llevan `**Reemplazada por:**` y las filas `respondida` de
-  §Decisiones pendientes. Sus ids se pueden seguir citando: el guardián los busca también en el archivo.
-- `.ai/PROTOCOL.md`: las filas `aplicada — …` y `descartada — …`.
+  que cita la fase que estás dejando `HECHA` la cierras tú a mano (`cerrado — NN/FF`, con su «Cerrado por»): el script
+  la archiva en el mismo commit, aunque la hiciera una fase anterior de la épica.
+- `.ai/DOMAIN.md`: las entradas de §Decisiones tomadas con `**Reemplazada por:**`, las filas `respondida` de
+  §Decisiones pendientes y, al cerrarse una épica, sus decisiones (por «fase NN/FF» o «épica NN» en el título): en
+  DOMAIN.md queda una línea de §Decisiones archivadas (índice) y el texto entero en `.ai/archive/DOMAIN.md`. Los ids
+  se pueden seguir citando: el guardián los busca también en el archivo. El contrato con el repo hermano vive en
+  `.ai/project/CONTRACT.md`.
+- `.ai/STATE.md §Mapa de fases`: una épica `CERRADA` queda en una fila (`| épica | 01 02 03 | CERRADA | fecha |`); sus
+  filas por fase van a `.ai/archive/STATE.md`.
+- `.ai/PROTOCOL.md`: las filas `aplicada — …` y `descartada — …` (a mano; `bin/protocol-upgrade.sh` archiva las que
+  resuelve).
 - `.ai/STATE.md §Últimos movimientos`: como mucho **10 líneas**; las más viejas se borran, porque el detalle vive en
   el RESULTADO de cada fase.
 
-El chequeo «memoria» de `bin/check-docs.sh` falla si queda algo por archivar.
+El chequeo «memoria» de `bin/check-docs.sh` falla si queda algo por archivar o si una línea del índice no tiene su
+texto en el archivo.
 
 ## Cierre de épica
 
@@ -126,7 +133,8 @@ la persona la saque de la épica (es planificar).
 1. **Comprueba cada casilla del «Criterio de cierre»** del epic-plan igual que las de una fase, con su salida en
    «Verificación» del RESULTADO de esta última fase.
 2. **Marca las que se cumplen.** No reescribas un criterio para que se cumpla: cambiarlo es planificar.
-3. **Si se cumplen todas**, el epic-plan pasa a `Estado: CERRADA` y `§Últimos movimientos` lo dice en una línea. Si
+3. **Si se cumplen todas**, el epic-plan pasa a `Estado: CERRADA`, `§Últimos movimientos` lo dice en una línea y
+   `sh bin/archive-memory.sh` archiva sus decisiones y colapsa su fila del mapa (§Archivo de la memoria). Si
    la épica declaró rama base, di en el reporte que `epic/<NN-slug>` está lista para `main`, y que la persona puede
    lanzar `/review-epic` en una sesión nueva.
 4. **Si alguna no se cumple**, la épica sigue `EN_CURSO` con esa casilla sin marcar: STOP & ASK con cada criterio

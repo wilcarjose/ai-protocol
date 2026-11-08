@@ -6,6 +6,10 @@
      Este archivo describe DECISIONES, no el estado del código: antes de citar una línea de aquí como evidencia
      de que algo «vive en tal sitio», compruébalo en el código (.ai/WORKFLOW.md §El ciclo obligatorio).
 
+     El contrato con el repo hermano vive en .ai/project/CONTRACT.md. Las decisiones de una épica CERRADA pasan,
+     enteras, a .ai/archive/DOMAIN.md y aquí queda una línea en §Decisiones archivadas (índice): lo hace
+     bin/archive-memory.sh (.claude/skills/phase/cierre.md §Archivo de la memoria).
+
      Lo anterior no se reescribe: una decisión que cambia se escribe como enmienda nueva que cita la anterior, y la
      anterior, con «**Reemplazada por:** <fecha> — <título>», pasa a .ai/archive/DOMAIN.md. Allí van también las
      filas respondidas de §Decisiones pendientes (.claude/skills/phase/cierre.md §Archivo de la memoria). -->
@@ -29,14 +33,6 @@ producción, temporada baja…).}}
      fijó (id o fecha). -->
 
 Ninguna todavía.
-
-## Contrato con el otro repositorio
-
-<!-- Sólo si hay repo hermano (CLAUDE.md §El otro repositorio). Lo que este repo da por cierto del otro, escrito
-     como hecho observable por HTTP («GET /api/x devuelve 404 si…»), con la decisión o el traspaso que lo fijó.
-     Si no hay repo hermano: «No aplica.» -->
-
-Nada todavía.
 
 ## Decisiones tomadas
 

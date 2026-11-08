@@ -31,8 +31,13 @@
 # (#201), «Staging» en el Paso A y en el cierre (#219), el fallo intermitente (#197) y las secciones nuevas de
 # .ai/project/README.md, que se lee en frío.
 #
+# 2026-11-08 (core 2.41.0, plan 1h fase 4): laravel cualquiera 4665, ejecutor 67894 (laravel), 70064 (nextjs) y 72408
+# (expo). En una instalación limpia sube un ~2 %: cierre.md §Archivo de la memoria explica el script nuevo y los
+# cambios de fases anteriores del plan (end-session, sync-main) no se habían anotado. El recorte de la fase 4 está en
+# los proyectos con épicas: DOMAIN.md, STATE.md y BACKLOG.md dejan de crecer con lo cerrado, que va a .ai/archive/.
+#
 # <stack> <sesión> <caracteres>
-laravel cualquiera 4572
-laravel ejecutor 66438
-nextjs ejecutor 68616
-expo ejecutor 70960
+laravel cualquiera 4665
+laravel ejecutor 67894
+nextjs ejecutor 70064
+expo ejecutor 72408

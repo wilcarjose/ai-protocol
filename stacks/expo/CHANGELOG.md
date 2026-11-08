@@ -3,6 +3,15 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [1.6.0] — 2026-11-08
+
+Compatible con el núcleo `>=2.41.0 <3.0.0`.
+
+### Cambiado
+
+- `.claude/settings.json` permite `sh bin/archive-memory.sh`.
+- `.ai/rules/contrato.md` cita el contrato en `.ai/project/CONTRACT.md`.
+
 ## [1.5.0] — 2026-11-08
 
 Compatible con el núcleo `>=2.40.0 <3.0.0`.

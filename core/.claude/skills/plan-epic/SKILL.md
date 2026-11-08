@@ -22,7 +22,7 @@ Argumentos: `$ARGUMENTS`. Una épica que ya existe (`<NN-slug>`), un paquete de 
 
 - **Lee por secciones, no documentos enteros.** Cada llamada a una herramienta vuelve a leer todo el contexto, y una
   épica que lee la hoja de ruta, `.ai/DOMAIN.md` y `FEATURES.md` completos los paga en cada turno. De `.ai/DOMAIN.md`
-  lee los títulos (`grep -n "^##\|^###" .ai/DOMAIN.md`), §Contrato con el otro repositorio y las entradas que cita la
+  lee los títulos (`grep -n "^##\|^###" .ai/DOMAIN.md`; el contrato con el repo hermano está en `.ai/project/CONTRACT.md`), y las entradas que cita la
   épica; de `FEATURES.md` y `GLOSSARY.md`, sólo las filas de su área (`grep`). Las mediciones que escriben archivos
   (copia temporal, build, servidor, sondas) se delegan a un subagente con un encargo cerrado (qué medir y qué
   devolver: la salida de cada orden y su conclusión), y las sondas de una misma copia van en un solo script, no una

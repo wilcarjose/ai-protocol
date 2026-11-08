@@ -257,9 +257,13 @@ epic_table() {
 # ── Datos compartidos ───────────────────────────────────────────────────────
 # El mapa: «épica fase estado», una fila por fase, en el orden de STATE.md.
 MAP="$TMPD/map"
+# Una épica CERRADA puede ocupar una sola fila («| épica | 01 02 02b | CERRADA | fecha |», bin/archive-memory.sh): se
+# expande a una fila HECHA por fase, y el resto del guardián no se entera.
 section "$STATE" 'Mapa de fases' | awk -F'|' '/^\|/ {
     e = $2; p = $3; s = $4
-    gsub(/[ \t`]/, "", e); gsub(/[ \t`]/, "", p); gsub(/[ \t`]/, "", s)
+    gsub(/[ \t`]/, "", e); gsub(/[ \t`]/, "", s)
+    if (s == "CERRADA") { n = split(p, a, /[ ,\t`]+/); for (i = 1; i <= n; i++) if (a[i] ~ /^[0-9][0-9][a-z]?$/) print e, a[i], "HECHA"; next }
+    gsub(/[ \t`]/, "", p)
     if (p ~ /^[0-9][0-9][a-z]?$/) print e, p, s
 }' > "$MAP"
 
@@ -971,6 +975,8 @@ awk -F'\t' '
 done
 report warn 'todas las referencias a secciones existen y van por su nombre' 'referencias a secciones que no existen o van por su número:'
 
+section_of() { awk -v t="## $1" 'index($0, t) == 1 { f = 1; next } f && /^## / { exit } f'; }
+
 # ── 13. Memoria ─────────────────────────────────────────────────────────────
 printf '◆ memoria (lo cerrado está en .ai/archive/ y «Últimos movimientos» no pasa de 10 líneas)\n'
 
@@ -1024,6 +1030,16 @@ for pair in "BACKLOG.md:[0-9]+" "DOMAIN.md:D[0-9]+"; do
     comm -12 "$TMPD/active" "$TMPD/archived" | while read -r id; do
         bad "$file: el id $id ya está en .ai/archive/$file; los ids no se reutilizan"
     done
+done
+# Lo de las épicas CERRADA que debería estar archivado, y el índice de DOMAIN.md: cada línea tiene su texto entero.
+if [ -f "$ROOT/bin/archive-memory.sh" ]; then
+    sh "$ROOT/bin/archive-memory.sh" --check 2> /dev/null | while read -r l; do
+        bad "$l (sh bin/archive-memory.sh, .claude/skills/phase/cierre.md §Archivo de la memoria)"
+    done
+fi
+strip_comments "$DOMAIN" | section_of 'Decisiones archivadas (índice)' | grep '^- ' | sed 's/^- //' | while IFS= read -r t; do
+    grep -qxF "### $t" "$DOMAIN" $(ls "$ARCHIVE/DOMAIN.md" 2> /dev/null) \
+        || bad "DOMAIN.md §Decisiones archivadas (índice): «$t» no tiene su texto («### $t») en .ai/archive/DOMAIN.md"
 done
 report fail 'la memoria activa sólo guarda lo vigente' 'la memoria tiene algo por archivar (.claude/skills/phase/cierre.md §Archivo de la memoria):'
 
