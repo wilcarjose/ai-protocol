@@ -11,6 +11,8 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
   asistente del subagente, no como un registro `"type":"result"` (#248).
 - `plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que compone un componente compartido se
   contrasta con sus props, y un dato nuevo que cruza `src/shared/`, con el esquema o el tipo que lo recibe (#247).
+- `phase/SKILL.md §Qué fase se ejecuta` y `close/SKILL.md`: `/phase` reanuda sin preguntar una `EN_CURSO` si se
+  está en la rama de la fase; sólo remite a `/close` si la persona lo pide o no se está en su rama (#246).
 
 ## [2.36.0] — 2026-11-05
 
