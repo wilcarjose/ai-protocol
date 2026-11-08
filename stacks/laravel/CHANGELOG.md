@@ -3,6 +3,17 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.11.0] — 2026-11-08
+
+Compatible con el núcleo `>=2.40.0 <3.0.0`.
+
+### Cambiado
+
+- `bin/verify.sh`: el gate `docs` lanza `check-docs.sh --strict`, que salta las fases cerradas sin cambios; con
+  `--all` o en la CI (`CI` definida) lanza `--strict --all`. Con `--fast`, `gitleaks` mira sólo los commits que la
+  rama añade a `origin/main` (o `main`); el completo, el historial entero. Sin caché nueva: `phpstan` ya guarda la suya en el directorio temporal
+  (plan 1h, fase 3).
+
 ## [3.10.0] — 2026-11-08
 
 Compatible con el núcleo `>=2.39.0 <3.0.0`.

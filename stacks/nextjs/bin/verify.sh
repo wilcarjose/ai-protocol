@@ -108,7 +108,19 @@ secrets_gate() {
         echo 'falta gitleaks (https://github.com/gitleaks/gitleaks#installing; en la nube, docs/modos.md del kit)'
         return 1
     }
-    gitleaks git --no-banner --no-color --redact --verbose --log-level=warn . && echo 'secretos: ninguno en el historial de git'
+    # Con --fast, sólo los commits que la rama añade a la base (el historial entero lo mira el verify completo).
+    range=
+    if [ "$FAST" -eq 1 ]; then
+        for b in origin/main main; do
+            git rev-parse --verify -q "$b^{commit}" > /dev/null 2>&1 && { range="$b..HEAD"; break; }
+        done
+    fi
+    if [ -n "$range" ]; then
+        gitleaks git --no-banner --no-color --redact --verbose --log-level=warn --log-opts="$range" . \
+            && echo "secretos: ninguno en los commits de $range (el verify completo mira el historial entero)"
+    else
+        gitleaks git --no-banner --no-color --redact --verbose --log-level=warn . && echo 'secretos: ninguno en el historial de git'
+    fi
 }
 
 # Los tipos de las rutas (LayoutProps, PageProps…) los genera Next en .next/types, que no se versiona: en un clon
@@ -120,7 +132,7 @@ secrets_gate() {
 types_gate() {
     rm -rf .next/dev/types
     npx next typegen > "$TMPD/typegen.log" 2>&1 || { cat "$TMPD/typegen.log"; return 1; }
-    npx tsc --noEmit
+    npx tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/verify.tsbuildinfo
 }
 
 # La regla de capas sigue activa: eslint.config.mjs es del proyecto, y uno que no importa eslint.layers.mjs (o que
@@ -158,13 +170,17 @@ tests_gate() {
 # ─────────────────────────────────────────────────────────────────────────────
 # Gates — barato primero
 # ─────────────────────────────────────────────────────────────────────────────
-run 'docs'         sh bin/check-docs.sh --strict
+# check-docs salta las fases cerradas que no cambiaron; --all (y la CI, que no tiene sello ni historia que comparar) las revisa.
+DOCS_ARGS=--strict
+{ [ "$ALL" -eq 1 ] || [ -n "${CI:-}" ]; } && DOCS_ARGS='--strict --all'
+# shellcheck disable=SC2086  # son dos opciones
+run 'docs'         sh bin/check-docs.sh $DOCS_ARGS
 run 'protocolo'    sh bin/check-protocol.sh
 run 'secretos'     secrets_gate
 # Antes de «tipos», que compila contra lo que genera.
 run 'contrato'     sh bin/contract.sh --check
 run 'tipos'        types_gate
-run 'estilo'       npx eslint . --max-warnings=0
+run 'estilo'       npx eslint . --max-warnings=0 --cache --cache-location node_modules/.cache/eslint/
 run 'capas'        layers_gate
 run 'supresiones'  suppressions_gate
 # La auditoría consulta la red, y los tests y el build son lo más lento: sólo en el verify completo. De los E2E sólo

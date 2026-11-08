@@ -366,7 +366,7 @@ provoke_now() {
     if ! ( cd "$d" && estropea "$1" ); then
         printf '  ✗ %-3s %s: no se pudo provocar\n' "$1" "$2"; FAIL=1; return
     fi
-    out=$(sh "$d/bin/check-docs.sh" --strict 2>&1)
+    out=$(sh "$d/bin/check-docs.sh" --strict --all 2>&1)
     rc=$?
     if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -qF -- "$3"; then
         printf '  ✓ %-3s %s\n' "$1" "$2"
@@ -382,7 +382,7 @@ provoke_now() {
 accept_now() {
     d=$(fresh "$1") || { printf '  ✗ %-3s %s: no hay una instalación limpia\n' "$1" "$2"; FAIL=1; return; }
     ( cd "$d" && estropea "$1" ) || { printf '  ✗ %-3s %s: no se pudo preparar\n' "$1" "$2"; FAIL=1; return; }
-    if out=$(sh "$d/bin/check-docs.sh" --strict 2>&1); then printf '  ✓ %-3s %s\n' "$1" "$2"
+    if out=$(sh "$d/bin/check-docs.sh" --strict --all 2>&1); then printf '  ✓ %-3s %s\n' "$1" "$2"
     else
         printf '  ✗ %-3s %s: el guardián lo rechaza\n' "$1" "$2"
         printf '%s\n' "$out" | grep -E '✗|⚠' | sed 's/^/        /'
@@ -432,7 +432,7 @@ guardian_cases() {
         provoke 5 'despliegue: migraciones sin fila en el manifiesto' 'declara migraciones y no tiene fila'
     else
         TOTAL=15
-        if sh "$1/bin/check-docs.sh" --strict 2>&1 | grep -qF 'no declara migraciones: no aplica' \
+        if sh "$1/bin/check-docs.sh" --strict --all 2>&1 | grep -qF 'no declara migraciones: no aplica' \
            && ! grep -q '^> \*\*Migraciones:\*\*' "$1"/.ai/epics/*/phase-*.md; then
             printf '  ✓ 5   despliegue: no aplica; el guardián acepta fases sin «Migraciones:»\n'
         else

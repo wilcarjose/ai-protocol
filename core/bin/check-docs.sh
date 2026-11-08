@@ -141,6 +141,10 @@
 # ◆ USO
 #   sh bin/check-docs.sh             # desde cualquier directorio del repo
 #   sh bin/check-docs.sh --strict    # los avisos también fallan
+#   sh bin/check-docs.sh --all       # revisa también las fases HECHA de épicas CERRADA que no cambiaron respecto a
+#                                    # la rama base (origin/main, o main); sin él se saltan, porque no cambian. Lo
+#                                    # usan la CI semanal, /review-epic, protocol-upgrade y tests/run.sh. Sin git,
+#                                    # sin rama base o con el archivo cambiado, se revisan siempre.
 #
 # ◆ CONTRATO
 #   Sale 0 si todo está en verde y != 0 si algo falla. Sólo lee el repo.
@@ -171,7 +175,10 @@ MANIFEST="$ROOT/docs/runbooks/release.md"
 TAB=$(printf '\t')
 
 STRICT=0
-[ "${1:-}" = "--strict" ] && STRICT=1
+ALL=0
+for arg in "$@"; do
+    case "$arg" in --strict) STRICT=1 ;; --all) ALL=1 ;; esac
+done
 
 for f in "$CLAUDE_MD" "$RULES" "$AI/WORKFLOW.md" "$SKILLS/phase/SKILL.md" "$SKILLS/phase/cierre.md" "$STATE" "$DOMAIN" \
          "$BACKLOG" "$TPL_PHASE" "$PROJECT/README.md" "$DECISIONS"; do
@@ -335,8 +342,52 @@ printf '◆ fases (estado igual al del mapa, cabecera, «Plan de commits», «De
 TPL_HEADS="$TMPD/tpl-heads"
 awk '/^## RESULTADO DE LA EJECUCI/ { f = 1; next } f && /^### / { print }' "$TPL_PHASE" > "$TPL_HEADS"
 
+# Fases que pueden saltarse: HECHA, de una épica CERRADA y sin cambios respecto a la rama base. Una sola consulta a git;
+# sin base (o con --all) la lista queda vacía y se revisan todas.
+SKIP="$TMPD/skip-phases"
+: > "$SKIP"
+if [ "$ALL" -eq 0 ]; then
+    base=''
+    for b in origin/main main; do
+        git -C "$ROOT" rev-parse --verify -q "$b^{commit}" > /dev/null 2>&1 && { base=$b; break; }
+    done
+    if [ -n "$base" ]; then
+        {
+            git -C "$ROOT" diff --name-only "$base" -- .ai/epics
+            git -C "$ROOT" ls-files --others --exclude-standard -- .ai/epics
+        } > "$TMPD/changed-phases" 2> /dev/null
+        for plan in "$AI"/epics/*/epic-plan.md; do
+            [ -f "$plan" ] || continue
+            [ "$(sed -n 's/.*\*\*Estado:\*\* *\([A-Z_]*\).*/\1/p' "$plan" | head -n 1)" = CERRADA ] || continue
+            d=${plan%/*}
+            for f in "$d"/phase-*.md; do
+                [ -f "$f" ] || continue
+                grep -qxF "${f#"$ROOT"/}" "$TMPD/changed-phases" || printf '%s\n' "$f" >> "$SKIP"
+            done
+        done
+    fi
+fi
+# Las que se saltan siguen comparando su cabecera con el mapa, pero en una sola pasada y no una por fase.
+skipped=$(wc -l < "$SKIP" | tr -d ' ')
+if [ "$skipped" -gt 0 ]; then
+    awk -v root="$ROOT/" '
+        NR == FNR { m[$1 "/" $2] = $3; next }
+        FNR == 1 { done = 0 }
+        !done && /^> \*\*Estado:\*\*/ {
+            done = 1; st = $0; sub(/^> \*\*Estado:\*\* */, "", st)
+            n = split(FILENAME, a, "/"); e = a[n - 1]; p = a[n]; sub(/^phase-/, "", p); sub(/\.md$/, "", p)
+            if (st != "HECHA" || m[e "/" p] != "HECHA") { r = FILENAME; sub(root, "", r); print r ": dice " st " y el mapa dice " m[e "/" p] "; se escriben a la vez (.claude/skills/phase/SKILL.md §Estado de una fase)" }
+        }' "$MAP" $(cat "$SKIP") | while IFS= read -r l; do bad "$l"; done
+fi
+SKIPNL="
+$(cat "$SKIP")
+"
+
 for f in "$AI"/epics/*/phase-*.md; do
     [ -f "$f" ] || continue
+    case "$SKIPNL" in *"
+$f
+"*) continue ;; esac
     r=${f#"$ROOT"/}
     e=${f%/*}; e=${e##*/}
     p=${f##*/}; p=${p%.md}; p=${p#phase-}
@@ -497,6 +548,7 @@ for f in "$AI"/epics/*/phase-*.md; do
     fi
 done
 report fail 'las fases están bien formadas y coinciden con el mapa' 'problemas en las fases:'
+[ "$skipped" -eq 0 ] || printf '    (%d fase(s) HECHA de épicas CERRADA sin cambios respecto a %s: no se repiten; --all las revisa)\n' "$skipped" "$base"
 
 # ── 3. Épicas ───────────────────────────────────────────────────────────────
 printf '◆ épicas (estado frente al mapa, tabla «Fases», ids de DOMAIN.md)\n'
@@ -987,7 +1039,9 @@ for s in "$STAGES"/*.md; do
     awk -F'|' '/^\|/ && !/^\| *-/ { id = $2; c = $5; gsub(/[ \t`]/, "", id); sub(/^[ \t]+/, "", c); sub(/[ \t]+$/, "", c)
         if (id != "" && id != "ID") print id "\t" c }' "$s" >> "$TMPD/tasks"
 done
-for f in "$AI"/epics/*/phase-*.md; do
+# Sólo las fases que declaran una tarea: un grep sobre todas, no un sed por fase.
+# shellcheck disable=SC2013,SC2046  # una ruta por palabra: las fases no llevan espacios
+for f in $(grep -l '^> \*\*Tarea externa:\*\*' "$AI"/epics/*/phase-*.md 2> /dev/null); do
     [ -f "$f" ] || continue
     t=$(sed -n 's/^> \*\*Tarea externa:\*\* *//p' "$f" | head -n 1 | tr -d '`' | awk '{ print $1 }')
     [ -n "$t" ] || continue
@@ -1010,30 +1064,46 @@ printf '◆ entorno (una fase HECHA que cambió .env.example dice qué cambia la
 
 # Líneas de la subsección «### <título>» de una fase, sin comentarios, hasta el siguiente encabezado.
 subsection() { awk -v t="### $2" '$0 == t { f = 1; next } f && /^##/ { exit } f' "$1" | strip_comments -; }
-for f in "$AI"/epics/*/phase-*.md; do
+# Sólo las fases que tienen la subsección: un grep sobre todas, no varios procesos por fase.
+STAGING_PHASES=$(grep -lx '### Ver en staging' "$AI"/epics/*/phase-*.md 2> /dev/null)
+# shellcheck disable=SC2013,SC2046  # una ruta por palabra: las fases no llevan espacios
+for f in $(grep -lx '### Entorno local' "$AI"/epics/*/phase-*.md 2> /dev/null); do
     [ -f "$f" ] || continue
     [ "$(phase_state "$f")" = HECHA ] || continue
-    grep -qx '### Entorno local' "$f" || continue
     subsection "$f" 'Archivos tocados realmente' | grep -qF '.env.example' || continue
     subsection "$f" 'Entorno local' | grep -v '^[[:space:]]*$' | grep -qvx '[[:space:]]*—[[:space:]]*' \
         || bad "$(rel "$f"): cambió .env.example y «Entorno local» no dice qué cambia la persona en su .env, ni «ninguno — <motivo>» (.claude/skills/phase/cierre.md §Cierre de fase)"
 done
 report fail 'toda fase que cambió .env.example dice qué cambia en el .env local' 'cambios de .env.example sin su nota para el .env local:'
 
-for f in "$AI"/epics/*/phase-*.md; do
-    [ -f "$f" ] || continue
-    [ "$(phase_state "$f")" = HECHA ] || continue
-    grep -qx '### Ver en staging' "$f" || continue
-    subsection "$f" 'Ver en staging' | grep -qv '^[[:space:]]*$' \
-        || bad "$(rel "$f"): «Ver en staging» está vacío: las URLs y los pasos, o «—» si el cambio no se ve (.claude/skills/phase/cierre.md §Cierre de fase)"
-done
-for f in "$AI"/epics/*/phase-*.md; do
-    [ -f "$f" ] || continue
-    [ "$(phase_state "$f")" = HECHA ] || continue
-    grep -qx '### Ver en staging' "$f" || continue
-    subsection "$f" 'Ver en staging' | grep -v '^[[:space:]]*$' | grep -qvx '[[:space:]]*—[[:space:]]*' || continue
-    subsection "$f" 'Ver en staging' | grep -qE 'https?://[^[:space:]]+' \
-        || bad "$(rel "$f"): «Ver en staging» no trae ninguna URL http(s) completa: dominio + ruta de la pantalla, o «—» (.claude/skills/phase/cierre.md §Cierre de fase)"
+# «Ver en staging» de todas las fases HECHA en una sola pasada de awk (sin los comentarios HTML, que son guía).
+# shellcheck disable=SC2086  # una ruta por palabra: las fases no llevan espacios
+[ -z "$STAGING_PHASES" ] || awk '
+    function verdict() {
+        if (!(st == "HECHA" && has)) return
+        if (!nb) print "E " FILENAME_PREV
+        else if (real && !url) print "U " FILENAME_PREV
+    }
+    FNR == 1 { if (NR > 1) verdict(); FILENAME_PREV = FILENAME; st = ""; has = 0; sec = 0; nb = 0; real = 0; url = 0; c = 0 }
+    { line = $0 }
+    c { e = index(line, "-->"); if (e == 0) next; line = substr(line, e + 3); c = 0 }
+    { while ((s = index(line, "<!--")) > 0) {
+          rest = substr(line, s + 4); e = index(rest, "-->")
+          if (e > 0) line = substr(line, 1, s - 1) substr(rest, e + 3)
+          else { line = substr(line, 1, s - 1); c = 1; break } } }
+    st == "" && /^> \*\*Estado:\*\*/ { st = $0; sub(/^> \*\*Estado:\*\* */, "", st); sub(/[^A-Z_].*/, "", st) }
+    line == "### Ver en staging" { has = 1; sec = 1; next }
+    sec && line ~ /^##/ { sec = 0 }
+    sec && line !~ /^[ \t]*$/ {
+        nb = 1
+        if (line !~ /^[ \t]*—[ \t]*$/) real = 1
+        if (line ~ /https?:\/\/[^ \t]+/) url = 1
+    }
+    END { verdict() }' $STAGING_PHASES | while read -r k f; do
+    case "$k" in
+        E) bad "$(rel "$f"): «Ver en staging» está vacío: las URLs y los pasos, o «—» si el cambio no se ve (.claude/skills/phase/cierre.md §Cierre de fase)" ;;
+        U) bad "$(rel "$f"): «Ver en staging» no trae ninguna URL http(s) completa: dominio + ruta de la pantalla, o «—» (.claude/skills/phase/cierre.md §Cierre de fase)" ;;
+    esac
 done
 report fail 'toda fase HECHA con «Ver en staging» lo rellena' 'fases HECHAS con «Ver en staging» sin rellenar:'
 

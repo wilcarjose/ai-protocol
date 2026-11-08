@@ -12,8 +12,8 @@
 | Fase | Objetivo | Depende de | Estado | PR |
 |---|---|---|---|---|
 | 1 | Cerrar las sesiones que ya terminaron (`/end-session`, `/sync-main` y un reaper) | — | hecha | #251 |
-| 2 | `verify` según lo que cambió, y `signoff` que reutiliza el verde | — | en revisión | PR de `plan-1h/fase-2` |
-| 3 | `check-docs` incremental y cachés de las herramientas | 2 | pendiente | — |
+| 2 | `verify` según lo que cambió, y `signoff` que reutiliza el verde | — | hecha | #252 |
+| 3 | `check-docs` incremental y cachés de las herramientas | 2 | en revisión | PR de `plan-1h/fase-3` |
 | 4 | La memoria que se lee en frío, a dieta | — | pendiente | — |
 | 5 | El cierre mecánico, por script | 4 | pendiente | — |
 | 6 | E2E, permisos de lectura y redacción del kit | 2 | pendiente | — |
@@ -281,3 +281,17 @@ tras `--fix`; `cierre.md` baja de tamaño (medido).
   firma). Con un proyecto de mentira se vio que, con el sello y sólo un `.md` nuevo, corren 3 gates y con `--all`
   los 12. **Sin medir** en `base-web`/`base-api` (ahorro esperado ~4,5 min por repetición): lo mide la primera fase
   que cierre allí con el kit nuevo.
+- (8 de noviembre de 2026) **Fase 3 hecha** (núcleo 2.40.0, laravel 3.11.0, nextjs 4.13.0, expo 1.5.0; los stacks
+  piden núcleo `>=2.40.0`). Medido en el VPS (lento: ~10 ms por proceso) sobre una instalación nextjs sintética con
+  26 épicas y 135 fases, 24 de ellas `CERRADA`, en un repo git (`/tmp/mkbig.sh`, no versionado): `check-docs
+  --strict --all` 49 s → `--strict` 12 s. Lo que costaba era el número de procesos, no el cómputo: la sección 2 pasó de
+  9 s a 1,2 s (las fases saltadas comparan su cabecera con el mapa en una sola pasada de `awk`), la 14 sólo recorre
+  las fases con «Tarea externa» y la 15 revisa «Ver en staging» con un `awk` para todas. **Decisión al implementar:** el
+  guardián sin opciones extra (`--strict`) es el incremental y `--all` el completo; `verify.sh` pasa `--all` con
+  `--all` o con `CI` definida (el runner no tiene historia fiable que comparar), `protocol-upgrade.sh`, `tests/run.sh` y
+  los e2e también. Sin git o sin `origin/main`/`main`, se revisa todo. Cachés: `eslint --cache` y `tsc --incremental`
+  en `node_modules/.cache/` (nextjs y expo); `gitleaks` con `--log-opts=<base>..HEAD` sólo en `--fast`. **No se hizo:**
+  `pest --parallel` (necesita `brianium/paratest`, una dependencia nueva; decisión §sin dependencias) ni una caché
+  de `phpstan` (ya guarda la suya en el directorio temporal). **Sin medir** `eslint`/`tsc`/`gitleaks` antes y después
+  (no hay `base-web` en el VPS): lo mide la primera fase que corra allí con el kit nuevo. `tests/run.sh nextjs`:
+  ~2 min, verde, con 3 comprobaciones nuevas (`test_incremental`).

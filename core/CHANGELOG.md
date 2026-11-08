@@ -3,6 +3,19 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.40.0] — 2026-11-08
+
+Plan 1h, fase 3: `check-docs` incremental.
+
+### Cambiado
+
+- `bin/check-docs.sh`: la sección «2. Fases» salta las fases `HECHA` de épicas `CERRADA` cuyo archivo no cambió
+  respecto a `origin/main` (o `main`); sólo comprueba que su cabecera sigue igual que el mapa, en una pasada. Nuevo
+  `--all`, que las revisa todas (sin git ni rama base también se revisan). Las secciones 14 y 15 miran sólo las fases
+  que tienen lo que comprueban (un `grep` sobre todas, y «Ver en staging» en una sola pasada de `awk`).
+  25 épicas y 125 fases en el VPS: 49 s → 12 s.
+- `bin/protocol-upgrade.sh` lanza el guardián con `--all`.
+
 ## [2.39.0] — 2026-11-08
 
 Plan 1h, fase 2: `verify` según lo que cambió.
