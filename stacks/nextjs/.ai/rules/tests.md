@@ -27,7 +27,9 @@
   en la interfaz del navegador (decenas de Tab para volver al documento), y se reintenta entero con
   `expect(…).toPass()`, porque antes de hidratar el foco puede caer en el `body`. La fase que crea o cambia un caso
   E2E lo corre con `--repeat-each=5` antes de cerrar y pega el recuento en su «Verificación»; un fallo es un
-  intermitente que se arregla en la fase, no una fila del backlog. Necesitan el backend
+  intermitente que se arregla en la fase, no una fila del backlog. **Una fase corre sólo los specs que crea o
+  cambia** (`npx playwright test <spec>`); **la suite entera va en el criterio de cierre de la épica y en
+  `/review-epic`**, que cuesta minutos y no aporta señal en cada fase. Necesitan el backend
   levantado, así que `bin/verify.sh` sólo comprueba que cargan: se corren con `npx playwright test` si la fase lo
   pide. Lo que necesitan del entorno (la URL de la API…) lo fija el proyecto en un solo sitio que la orden lee sola,
   `webServer.env` de `playwright.config.ts`, y no delante de la orden: así `npx playwright test` es la misma en el

@@ -8,6 +8,7 @@
       "Bash(npx tsc *)", "Bash(npx eslint *)", "Bash(npx vitest *)", "Bash(npx playwright test*)", "Bash(npx shadcn@*)", "Bash(npx playwright install chromium)", "Bash(npx --yes @lhci/cli@*)",
       "Bash(sh bin/contract.sh*)", "Bash(sh bin/e2e-services.sh*)", "Bash(npx next build*)", "Bash(npx next typegen*)",
       "Bash(node -p *)", "Bash(node -e *)",
+      "Bash(sed -n *)", "Bash(head *)", "Bash(tail *)", "Bash(wc *)", "Bash(jq *)",
       "Bash(curl -s http://localhost*)",
       "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)", "Bash(git show*)", "Bash(git rev-parse*)",
       "Bash(git branch*)", "Bash(git worktree list*)", "Bash(git switch *)",

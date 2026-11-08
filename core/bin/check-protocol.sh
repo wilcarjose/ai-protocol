@@ -12,6 +12,12 @@
 #   la configuración que el proyecto ajusta) es del proyecto y no se mira.
 #   Fuera de una rama de fase, o fuera de un repositorio git, no aplica.
 #
+# ◆ EL E2E EN LA CI
+#   Además, y en cualquier rama, avisa (sin fallar) si un workflow de
+#   .github/workflows/ que lanza `playwright test` corre en `pull_request` sin
+#   el filtro de la etiqueta `e2e` (`labels.*.name`): ese e2e gasta 5-12 min en
+#   cada push de cada PR de fase (.ai/rules/tests.md §Tests, en el stack que trae Playwright).
+#
 # ◆ LA RAMA Y SU BASE
 #   La rama es GITHUB_HEAD_REF en la CI de un PR; si no, la actual. La base,
 #   por orden: PROTOCOL_BASE; origin/$GITHUB_BASE_REF en la CI de un PR;
@@ -41,6 +47,14 @@ export LC_ALL=C
 
 cd "$(dirname "$0")/.." || exit 1
 LOCK=.ai/protocol.lock
+
+for wf in .github/workflows/*.yml .github/workflows/*.yaml; do
+    [ -f "$wf" ] || continue
+    grep -q 'playwright test' "$wf" || continue
+    grep -qE '^[[:space:]]*pull_request:?([[:space:]]|$)' "$wf" || continue
+    grep -q 'labels\.\*\.name' "$wf" && continue
+    echo "protocolo: aviso: $wf lanza «playwright test» en pull_request sin el filtro de la etiqueta e2e; corre en cada push de cada PR (.ai/rules/tests.md §Tests)"
+done
 
 command -v git > /dev/null 2>&1 || { echo 'protocolo: falta git, y sin él no puedo ver los commits de la rama'; exit 1; }
 if ! err=$(git rev-parse --git-dir 2>&1 > /dev/null); then

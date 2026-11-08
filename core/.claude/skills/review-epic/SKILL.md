@@ -41,7 +41,8 @@ Cada hallazgo cita la evidencia (archivo y fragmento, o un comando y su salida);
 1. **Objetivo.** Parte el «Objetivo» en las afirmaciones que contiene y, de cada una, di si el repo la cumple
    (`cumple` · `parcial` · `no`), con la prueba que **tú** ejecutaste o leíste. Las del «Por qué ahora» también:
    si la ventana que justificó la épica sigue abierta, no cumplió.
-2. **Criterio de cierre.** Cada casilla marcada: ¿su salida prueba lo que dice o sólo que un comando pasó? Un
+2. **Criterio de cierre.** Si el stack tiene suite E2E, córrela entera aquí (las fases sólo corrieron sus specs) y
+   cita el recuento. Cada casilla marcada: ¿su salida prueba lo que dice o sólo que un comando pasó? Un
    criterio que se cumplió sin acercar el Objetivo es un hallazgo sobre el plan, no sobre la ejecución.
 3. **Fronteras.** «Fuera de alcance» respetado, y el «Contrato HTTP» y las «Migraciones» como la épica declaró
    (`git diff` de rutas, verbos, campos y migraciones).

@@ -66,6 +66,8 @@ y el slug, kebab-case.
   algo se contrasta con la «Trampas» de la nota vendorizada de esa herramienta, si el stack la trae (`docs/vendor/`),
   y con `.ai/project/` (`grep -rn "<símbolo>" .ai/project docs/vendor`): uno afirmó una medición que su propia nota
   ya desmentía.
+- **El e2e en el criterio de cierre**: si el stack tiene suite E2E, el criterio de cierre de la épica incluye una
+  casilla con la suite entera (`npx playwright test`); las fases sólo corren los specs que crean o cambian.
 - **Criterio de cierre**: una cifra literal que una fase posterior puede mover (25 `X-Request-Id`, 5 filas de un
   runbook, medidas en un prototipo) se escribe como cota (`≥ 25`) o con la cuenta del final de la épica. Y antes de
   afirmar «ningún test existente cambia», un `grep` de los tests que aserten sobre lo que la épica cambia, con su salida

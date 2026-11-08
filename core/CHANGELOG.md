@@ -3,6 +3,27 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.43.0] — 2026-11-08
+
+Plan 1h, fase 6: E2E, permisos de lectura y redacción.
+
+### Añadido
+
+- `bin/check-protocol.sh` avisa (sin fallar) de un workflow que lanza `playwright test` en `pull_request` sin el filtro
+  de la etiqueta `e2e`.
+- `phase/SKILL.md §Tope de la fase`: pasado un contexto de ~150k o unas 150 llamadas, la fase se cierra `BLOQUEADA` con
+  lo que la siguiente sesión necesita.
+
+### Cambiado
+
+- `plan-epic` y `review-epic`: la suite E2E entera va en el criterio de cierre de la épica y en la revisión; las fases
+  sólo corren los specs que crean o cambian.
+- `phase/SKILL.md` deja de repetir la regla de las órdenes sueltas y su historia (vive en `cierre.md §Entrega`).
+
+### Al actualizar un proyecto
+
+- Si `bin/check-protocol.sh` avisa de un e2e en cada PR, el proyecto lo filtra por etiqueta (`tests.md §Tests`).
+
 ## [2.42.0] — 2026-11-08
 
 Plan 1h, fase 5: el cierre mecánico, por script.
