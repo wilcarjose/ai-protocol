@@ -196,6 +196,12 @@ sudo systemctl enable --now remote-control@base-api remote-control@base
 
 El arranque a mano de arriba, una vez por carpeta.
 
+**Las sesiones terminadas.** Cada sesión abierta desde claude.ai deja un proceso (~150 MB) que no termina al dejar de
+usarse. `bootstrap.sh` instala `rc-reaper.timer` (cada 10 minutos, `docs/vps/rc-reaper.sh`), que cierra la sesión que
+lanzó `/end-session` (lo hace `/sync-main` al terminar) en cuanto su turno acaba, y una sin marca tras 72 h de
+inactividad (24 h si queda menos de 1 GB de RAM). Nunca cierra una con procesos hijos. `sh rc-reaper.sh --dry-run`
+lista lo que cerraría; `doctor.sh` avisa si el timer no corre.
+
 **El modo `worktree`** (`SPAWN=worktree` en ese archivo) da a cada sesión su propio worktree de git en
 `.claude/worktrees/<nombre>`, para tener varias a la vez en la misma carpeta. Cada worktree es un checkout nuevo, sin
 dependencias (y sin `.env`, salvo por el `.worktreeinclude`), y en la carpeta de proyecto no lleva dentro los repos

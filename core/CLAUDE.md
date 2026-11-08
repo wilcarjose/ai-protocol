@@ -31,6 +31,7 @@
 | Revisar la rama de una fase | `/review` | `.claude/skills/review/SKILL.md` |
 | Revisar una épica cerrada | `/review-epic` | `.claude/skills/review-epic/SKILL.md` |
 | Subir el protocolo, entre fases | `/protocol-upgrade` | `.claude/skills/protocol-upgrade/SKILL.md` |
+| Marcar la sesión como terminada | `/end-session` | `.claude/skills/end-session/SKILL.md` |
 | Volver a main tras un merge | `/sync-main` | `.claude/skills/sync-main/SKILL.md` |
 
 «Ejecuta la siguiente fase» equivale a `/phase` sin argumentos. Una sesión, una fase

@@ -31,6 +31,12 @@ Claude Code, `run_in_background`).
 | `✗ … la CI … falla` | Di qué check falla. Arreglarlo es trabajo de la rama del PR, no de esta skill. |
 | `✗ … cambios sin commitear`, `se cerró sin fusionar`, `no tiene PR` o `no avanza en línea recta` | Di qué pasa y para: lo decide la persona. Nunca descartes cambios ni fuerces la rama. |
 
+## 3. Cerrar la sesión
+
+Sólo si terminó bien (primera o segunda fila: la rama base al día y la del PR borrada) y no fue un `--wait` sin
+fusionar: `sh bin/end-session.sh sync-main`. Tu mensaje final dice que la sesión se cerrará sola y que la siguiente
+(`/phase`) es nueva. Con cualquier otra salida, no la marques.
+
 En un worktree de sesión, `git switch main` puede fallar («main is already used by worktree»): no lo propongas
 como rodeo; el script ya cubre ese caso.
 

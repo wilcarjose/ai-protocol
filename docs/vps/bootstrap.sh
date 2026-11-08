@@ -58,7 +58,7 @@ case "$domain" in
     *[!a-z0-9.-]* | .* | *. | *..* ) die "dominio no válido: $domain" 2 ;;
 esac
 here=$(cd "$(dirname "$0")" && pwd)
-for f in staging-newapp.sh staging-deploy.sh staging-rmapp.sh dev-setup.sh remote-control@.service templates/nginx-default.conf; do
+for f in staging-newapp.sh staging-deploy.sh staging-rmapp.sh dev-setup.sh rc-reaper.sh rc-reaper.service rc-reaper.timer remote-control@.service templates/nginx-default.conf; do
     [ -r "$here/$f" ] || die "falta $here/$f: lanza el script desde una copia completa del kit"
 done
 
@@ -205,14 +205,17 @@ if [ "$container" -eq 0 ]; then
 fi
 
 # ── Los scripts del kit ─────────────────────────────────────────────────────
-step 'staging-newapp, staging-deploy, staging-rmapp y dev-setup'
+step 'staging-newapp, staging-deploy, staging-rmapp, dev-setup y rc-reaper'
 install -d /usr/local/lib/staging/templates /etc/staging /etc/staging/apps /etc/remote-control
 for t in "$here"/templates/*; do install -m 644 "$t" /usr/local/lib/staging/templates/; done
 for s in newapp deploy rmapp; do install -m 755 "$here/staging-$s.sh" "/usr/local/bin/staging-$s"; done
 install -m 755 "$here/dev-setup.sh" /usr/local/bin/dev-setup
 printf 'STAGING_DOMAIN=%s\nPHP_VERSION=%s\n' "$domain" "$PHP_VERSION" > /etc/staging/staging.conf
 install -m 644 "$here/remote-control@.service" /etc/systemd/system/remote-control@.service
+install -m 755 "$here/rc-reaper.sh" /usr/local/bin/rc-reaper
+install -m 644 "$here/rc-reaper.service" "$here/rc-reaper.timer" /etc/systemd/system/
 systemctl daemon-reload
+systemctl enable --now rc-reaper.timer
 
 cat <<TXT
 

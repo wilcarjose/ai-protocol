@@ -11,7 +11,7 @@
 
 | Fase | Objetivo | Depende de | Estado | PR |
 |---|---|---|---|---|
-| 1 | Cerrar las sesiones que ya terminaron (`/end-session`, `/sync-main` y un reaper) | — | pendiente | — |
+| 1 | Cerrar las sesiones que ya terminaron (`/end-session`, `/sync-main` y un reaper) | — | en revisión | PR de `plan-1h/fase-1` |
 | 2 | `verify` según lo que cambió, y `signoff` que reutiliza el verde | — | pendiente | — |
 | 3 | `check-docs` incremental y cachés de las herramientas | 2 | pendiente | — |
 | 4 | La memoria que se lee en frío, a dieta | — | pendiente | — |
@@ -258,3 +258,13 @@ tras `--fix`; `cierre.md` baja de tamaño (medido).
   dos con actividad en las 3 h anteriores y las dos que cada servidor crea al arrancar. Ningún servidor relanzó las
   cerradas. Cada orden de Bash de una sesión recibe `CLAUDE_PID` (el proceso de la sesión) y
   `CLAUDE_CODE_SESSION_ID` (el id de su transcript): es lo que usa `/end-session`.
+- (8 de noviembre de 2026) **Fase 1 hecha** (núcleo 2.38.0, laravel 3.9.0, nextjs 4.11.0, expo 1.3.0).
+  `rc-reaper.sh --dry-run` tarda 0,5 s y, con el umbral a 0 h, lista las 3 sesiones sin hijos que hay vivas (la
+  propia, con hijos, no). `tests/run.sh nextjs`: 1 min 54 s, verde, con la prueba nueva `test_reaper` (procesos de
+  mentira: marca con turno acabado, marca reciente, 1 h y 80 h sin marca, con hijos, pid ajeno, sin transcript).
+  Cómo encuentra la sesión: es hija de `claude remote-control` y mantiene abierto
+  `/tmp/claude-<uid>/<proyecto>/<id>/tasks`; su transcript es `~/.claude/projects/<proyecto>/<id>.jsonl`.
+  `bootstrap.sh` instala y activa el timer; un VPS ya preparado necesita copiarlo a mano (`docs/modos.md §VPS`).
+  **Sin comprobar:** si una sesión cerrada se retoma desde claude.ai (`--resume`) y que `/sync-main` desde el móvil no
+  pide permiso para `end-session.sh`: lo primero requiere cerrar una de verdad. Queda para la persona; hasta
+  entonces la red de seguridad se queda en 72 h.

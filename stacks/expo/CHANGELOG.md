@@ -3,6 +3,14 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [1.3.0] — 2026-11-08
+
+Compatible con el núcleo `>=2.32.0 <3.0.0`.
+
+### Añadido
+
+- `.claude/settings.json`: `sh bin/end-session.sh*` en el `allow` (plan 1h, fase 1; núcleo 2.38.0).
+
 ## [1.2.0] — 2026-10-31
 
 Compatible con el núcleo `>=2.32.0 <3.0.0`.

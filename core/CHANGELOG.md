@@ -3,6 +3,17 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.38.0] — 2026-11-08
+
+Plan 1h, fase 1: las sesiones terminadas dejan de ocupar memoria.
+
+### Añadido
+
+- `bin/end-session.sh` y la skill `/end-session`: marcan la sesión como terminada
+  (`~/.claude/session-close/<id>`); en el VPS, `rc-reaper.timer` la cierra cuando el turno acaba.
+- `sync-main/SKILL.md §3`: tras un sync correcto, lanza `/end-session`. Los `settings.json` de los tres stacks
+  permiten `sh bin/end-session.sh*`.
+
 ## [2.37.0] — 2026-11-08
 
 Lote de fricciones de `base-web` y `base-api` (#243, #245, #246, #247, #248).
