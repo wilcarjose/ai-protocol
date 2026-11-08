@@ -2,6 +2,16 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## [4.12.0] — 2026-11-08
+
+Compatible con el núcleo `>=2.39.0 <3.0.0`.
+
+### Cambiado
+
+- `bin/verify.sh`: tras un verde completo sella el código (`bin/verify-seal.sh`); si después sólo cambian documentos,
+  corre `docs`, `protocolo` y `secretos` y lo dice en una línea. Nuevo `--all`, que fuerza todos los gates (plan 1h,
+  fase 2; núcleo 2.39.0).
+
 ## [4.11.0] — 2026-11-08
 
 Compatible con el núcleo `>=2.32.0 <3.0.0`.

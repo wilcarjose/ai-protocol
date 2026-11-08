@@ -3,6 +3,20 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.39.0] — 2026-11-08
+
+Plan 1h, fase 2: `verify` según lo que cambió.
+
+### Añadido
+
+- `bin/verify-seal.sh`: sella en `.git/verify-green` el hash del árbol de código tras un `bin/verify.sh` completo en
+  verde, y dice si desde entonces sólo cambiaron documentos. La lista de rutas de documentos vive sólo ahí.
+
+### Cambiado
+
+- `bin/signoff.sh`: si sólo cambiaron documentos desde el verde, el status dice «reutiliza el verde de `<sha>`».
+- `phase/SKILL.md §Verificación` y `cierre.md §Entrega` explican el sello; la regla (`bash bin/verify.sh`) no cambia.
+
 ## [2.38.0] — 2026-11-08
 
 Plan 1h, fase 1: las sesiones terminadas dejan de ocupar memoria.

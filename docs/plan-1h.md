@@ -11,8 +11,8 @@
 
 | Fase | Objetivo | Depende de | Estado | PR |
 |---|---|---|---|---|
-| 1 | Cerrar las sesiones que ya terminaron (`/end-session`, `/sync-main` y un reaper) | — | en revisión | PR de `plan-1h/fase-1` |
-| 2 | `verify` según lo que cambió, y `signoff` que reutiliza el verde | — | pendiente | — |
+| 1 | Cerrar las sesiones que ya terminaron (`/end-session`, `/sync-main` y un reaper) | — | hecha | #251 |
+| 2 | `verify` según lo que cambió, y `signoff` que reutiliza el verde | — | en revisión | PR de `plan-1h/fase-2` |
 | 3 | `check-docs` incremental y cachés de las herramientas | 2 | pendiente | — |
 | 4 | La memoria que se lee en frío, a dieta | — | pendiente | — |
 | 5 | El cierre mecánico, por script | 4 | pendiente | — |
@@ -268,3 +268,16 @@ tras `--fix`; `cierre.md` baja de tamaño (medido).
   **Sin comprobar:** si una sesión cerrada se retoma desde claude.ai (`--resume`) y que `/sync-main` desde el móvil no
   pide permiso para `end-session.sh`: lo primero requiere cerrar una de verdad. Queda para la persona; hasta
   entonces la red de seguridad se queda en 72 h.
+- (8 de noviembre de 2026) **Fase 2 hecha** (núcleo 2.39.0, laravel 3.10.0, nextjs 4.12.0, expo 1.4.0; los stacks
+  piden núcleo `>=2.39.0`). `bin/verify-seal.sh` (`write`, `scope`, `tree`) guarda en `.git/verify-green` el hash del
+  árbol de código tras un verde completo; las rutas de documentos viven sólo ahí (`.ai/`, `docs/`, `evidence/`,
+  `.claude/` y `*.md` de la raíz). **Decisión al implementar:** `.ai/project/verify.conf` y `docs/contract/` cuentan
+  como código, porque un gate los lee (la baseline y el contrato). Los tres `verify.sh` saltan en `run()` todo gate
+  salvo `docs`, `protocolo` y `secretos` cuando el alcance es «docs», y `--all` lo fuerza; `signoff.sh` sólo añade
+  «reutiliza el verde de `<sha>`» al status, porque el `verify.sh` que lanza ya decide solo. El hash es del árbol,
+  no de la rama; un archivo suelto fuera de los documentos invalida el sello; en un runner limpio no hay sello, así
+  que `verify.yml` corre completo. `verify-seal.sh tree` tarda ~0,1 s. `tests/run.sh nextjs`: 1 min 57 s, verde, con
+  7 comprobaciones nuevas en `test_signoff` (sin sello, sólo documentos, archivo suelto, `verify.conf`, código y la
+  firma). Con un proyecto de mentira se vio que, con el sello y sólo un `.md` nuevo, corren 3 gates y con `--all`
+  los 12. **Sin medir** en `base-web`/`base-api` (ahorro esperado ~4,5 min por repetición): lo mide la primera fase
+  que cierre allí con el kit nuevo.

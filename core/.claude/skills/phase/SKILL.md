@@ -218,3 +218,6 @@ La **única** regla sobre commits; los demás archivos la citan.
 documento. `--fast` es el de cada fila; **el cierre exige el completo**. Hay como mucho **3 intentos** de ponerlo
 en verde, cada corrección en su commit; al tercero, la fase se cierra `VERIFICACION_ROJA` con los fallos en el
 RESULTADO. Si se pone rojo por algo ajeno: `.ai/WORKFLOW.md §Cuando un gate se pone rojo por algo ajeno a la fase`.
+Repetirlo es barato: un verde completo sella el código (`bin/verify-seal.sh`), y si después sólo cambian documentos
+(la memoria del cierre, la fase, `.ai/STATE.md`), `bin/verify.sh` corre sólo `docs`, `protocolo` y `secretos`; con
+cualquier otro cambio, o sin sello, corre todo. `--all` lo fuerza.
