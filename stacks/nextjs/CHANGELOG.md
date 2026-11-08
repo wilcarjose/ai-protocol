@@ -8,6 +8,8 @@ El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semve
 
 - `.ai/rules/tests.md §1`: una fase que borra tests cuenta los que salen y los que entran, y con neto negativo lista
   `verify.conf` en «Archivos» con la baja de `MIN_TESTS` autorizada (#244).
+- `.ai/rules/tests.md §1`: la fase que crea o cambia un caso E2E lo corre con `--repeat-each=5` y pega el recuento;
+  un fallo se arregla en la fase (#242).
 
 ## [4.9.0] — 2026-11-01
 
