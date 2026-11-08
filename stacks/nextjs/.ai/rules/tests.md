@@ -13,6 +13,9 @@
   revienta con `Cannot read properties of null (reading 'edgesOut')`. Un paquete que importa `next/server` o
   `next/navigation` sin extensión (next-intl) va en `test.server.deps.inline` de `vitest.config.mts`: fuera del bundle
   de Vite, Node no lo resuelve (`Cannot find module '…/next/server'`).
+- **Una fase que borra tests** cuenta los casos que salen y los que entran al planificar. Con neto negativo, el
+  conteo cae por debajo de `MIN_TESTS` y `bin/verify.sh` sale ROJO: la fase lista `.ai/project/verify.conf` en sus
+  «Archivos» con la baja autorizada. Una que borró 3 y añadió 2 paró en el cierre (966 < 967) por no hacerlo.
 - **Contrato:** cada snapshot de `tests/contract-snapshots/` se importa en un test tipado con su tipo generado
   (`satisfies components["schemas"]["…"]`), así que `tsc` lo comprueba contra la copia del OpenAPI
   (`.ai/rules/contrato.md`). El cliente y sus errores problem+json tienen su test en `tests/shared/api/`.

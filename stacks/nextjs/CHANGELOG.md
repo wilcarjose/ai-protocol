@@ -2,6 +2,13 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## Sin publicar
+
+### Añadido
+
+- `.ai/rules/tests.md §1`: una fase que borra tests cuenta los que salen y los que entran, y con neto negativo lista
+  `verify.conf` en «Archivos» con la baja de `MIN_TESTS` autorizada (#244).
+
 ## [4.9.0] — 2026-11-01
 
 Compatible con el núcleo `>=2.32.0 <3.0.0`.
