@@ -14,8 +14,8 @@
 | 1 | Cerrar las sesiones que ya terminaron (`/end-session`, `/sync-main` y un reaper) | — | hecha | #251 |
 | 2 | `verify` según lo que cambió, y `signoff` que reutiliza el verde | — | hecha | #252 |
 | 3 | `check-docs` incremental y cachés de las herramientas | 2 | hecha | #253 |
-| 4 | La memoria que se lee en frío, a dieta | — | en revisión | PR de `plan-1h/fase-4` |
-| 5 | El cierre mecánico, por script | 4 | pendiente | — |
+| 4 | La memoria que se lee en frío, a dieta | — | hecha | #254 |
+| 5 | El cierre mecánico, por script | 4 | en revisión | PR de `plan-1h/fase-5` |
 | 6 | E2E, permisos de lectura y redacción del kit | 2 | pendiente | — |
 
 El orden es el del impacto medido. La 1 no depende de ninguna y es la que más tiempo devuelve; la 4 y la 2 se pueden
@@ -228,7 +228,7 @@ tras `--fix`; `cierre.md` baja de tamaño (medido).
 
 ## Preguntas abiertas
 
-- **Fase 5:** ¿`check-docs --fix` o un script de cierre aparte?
+- Ninguna.
 
 ## Registro
 
@@ -306,3 +306,15 @@ tras `--fix`; `cierre.md` baja de tamaño (medido).
   (6 comprobaciones). **Sin probar** sobre copias reales de `base-web`/`base-api`: lo hace la primera actualización
   de cada uno (`protocol-upgrade.sh`), que falla si el guardián no queda en verde. **Fase 5:** `--fix` puede llamar a
   `archive-memory.sh`.
+- (8 de noviembre de 2026) **Fase 5 hecha** (núcleo 2.42.0, laravel 3.13.0, nextjs 4.15.0, expo 1.7.0; los stacks
+  piden núcleo `>=2.42.0`). **Decisión al implementar:** un script aparte, `bin/close-phase.sh <ESTADO> [-m línea]`
+  (y `--sync` sólo para el puntero y las zonas), no `check-docs --fix`: el guardián sigue siendo de sólo lectura y
+  quien escribe y quien comprueba no son el mismo archivo. Archiva la memoria, escribe el estado en la fase (también
+  «Estado final» y «Fecha» del RESULTADO) y en el mapa, mueve el puntero, regenera los contadores y las secciones
+  derivadas de `STATE.md`, añade la línea de `§Últimos movimientos` (10 como mucho, sin repetirla) y deja el esqueleto
+  de `evidence/<FF>-pr.md` desde la plantilla del PR (sólo si no existe). `cierre.md` pasa de 17 a 16 pasos (el 11 es
+  la orden) y de 20 879 a 19 793 caracteres (−5 %); los pasos 12 a 16 eran 13 a 17. **Probado** en la instalación
+  sintética del kit (`test_close`, 5 comprobaciones): cierra una fase `BLOQUEADA` con `check-docs --strict` en verde
+  a la primera, es idempotente, `HECHA` mueve el puntero y `--sync` repara un contador. `tests/run.sh nextjs`
+  ~2 min, verde. **Sin probar** sobre copias reales de `base-web`/`base-api` ni con épicas que se cierran en el mismo
+  cierre (§Cierre de épica sigue a mano, y después `archive-memory.sh`): lo mide la primera fase que cierre allí.

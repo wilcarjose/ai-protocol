@@ -13,8 +13,7 @@
 2. **RESULTADO** del archivo de la fase, sin borrar encabezados. Lo más importante es «Lo que la siguiente fase
    necesita saber»: la próxima sesión empieza sin memoria y sólo leerá eso (`bin/handoff.sh` lo imprime). Nombra ahí
    los casos que fijan un estado provisional, los que la fase siguiente de la épica va a deshacer a propósito. El
-   estado de la fase y del mapa no cambia todavía: va en el paso 12, cuando el RESULTADO, las casillas y la memoria
-   ya están escritos, porque el guardián rechaza una `HECHA` sin ellos.
+   estado de la fase y del mapa lo escribe el paso 11, no tú.
    **«Ver en staging»**: si el cambio se ve (una pantalla, un endpoint, la app), la **URL completa** de la pantalla
    donde se ve (dominio de `.ai/project/README.md §Staging` + ruta, `https://…`, no una descripción) y los pasos para llegar y los datos que hacen falta como pasos manuales («regístrate, crea
    un anuncio con foto»: staging no tiene semilla); para la app móvil, cómo abrirla (build de preview, Expo Go o
@@ -38,7 +37,8 @@
    por su número: lo que sólo está en su prosa no llega a nadie.
 6. **Fricciones del protocolo**: lo anotado en «Qué mejorarías del protocolo» pasa a filas de `.ai/PROTOCOL.md`
    (§Fricciones del protocolo).
-7. **Memoria archivada** (§Archivo de la memoria), también las filas del BACKLOG `planificado` para esta fase.
+7. **Las filas del BACKLOG `planificado` para esta fase** se cierran a mano (`cerrado — NN/FF`, con su «Cerrado por»),
+   aunque las hiciera una fase anterior de la épica: el paso 11 las archiva.
 8. **Si la fase añade algo que hacer en producción al desplegarla** (una migración, un comando, una variable de
    entorno o de configuración, un cambio de cron o de colas, una restricción de orden), una fila por paso en
    `docs/runbooks/release.md §Pasos por fase`. Es lo que evita olvidarlo en un despliegue meses después.
@@ -51,26 +51,24 @@
     dirección mala. Es un cambio que endurece el gate, no que lo salta: si la herramienta lo deniega (el modo auto
     de Claude Code puede tomarlo por saltarse la CI), no lo rodees; pide a la persona que escriba la línea exacta
     (`MIN_TESTS=48`) y sigue.
-11. **Zonas derivadas** de `.ai/STATE.md` (`.claude/skills/phase/SKILL.md §Sincronización post-lectura`),
-    regeneradas en cuanto la memoria está escrita (pasos 4 a 9) y antes de cualquier otro `bash bin/verify.sh`: su
-    `bin/check-docs.sh` falla si no cuadran con `.ai/DOMAIN.md` y `.ai/BACKLOG.md`.
-12. **Estado final** en la fase y en el mapa, con la fecha en `Cerrada`, y el puntero de `.ai/STATE.md`
-    (`.claude/skills/phase/SKILL.md §Estado de una fase`), después del último `bash bin/verify.sh`: es lo que la
-    siguiente sesión ejecutará sin preguntar. `ESPERA_EVIDENCIA` si sólo quedan casillas `[humano]` o `[entorno]` abiertas. Añade
-    el cierre, en una línea, arriba de `§Últimos movimientos`.
-13. **Si la fase queda `HECHA` y era la última sin `HECHA` de su épica**, §Cierre de épica.
-14. **Enviar las fricciones**, siempre y sin preguntar: `sh bin/protocol-feedback.sh` (§Fricciones del protocolo), y
+11. **`sh bin/close-phase.sh <ESTADO> -m "<línea de Últimos movimientos>"`**, con el RESULTADO y las casillas escritos
+    (pasos 2 a 10) y después del último `bash bin/verify.sh`. Escribe lo derivado: memoria archivada, estado de la fase
+    (con «Estado final» y «Fecha») y del mapa con `Cerrada`, puntero, zonas derivadas de `.ai/STATE.md`, la línea de
+    `§Últimos movimientos` y el esqueleto de `evidence/<FF>-pr.md`. `ESPERA_EVIDENCIA` si sólo quedan casillas
+    `[humano]` o `[entorno]` abiertas. Idempotente.
+12. **Si la fase queda `HECHA` y era la última sin `HECHA` de su épica**, §Cierre de épica.
+13. **Enviar las fricciones**, siempre y sin preguntar: `sh bin/protocol-feedback.sh` (§Fricciones del protocolo), y
     después `sh bin/check-docs.sh --strict` en verde.
-15. **El cuerpo del PR** en `.ai/epics/<NN-slug>/evidence/<FF>-pr.md` (§Entrega), con los issues del paso 14 en su
-    sección «Protocolo», y commit `chore(phase-<NN>-<FF>): close` con él, el RESULTADO, la evidencia, la revisión,
-    la memoria, `.ai/PROTOCOL.md` y, si cambiaron, el manifiesto de despliegue, el epic-plan y la baseline de
+14. **El cuerpo del PR**: completa «Para el Tech Lead» y «Protocolo» (los issues del paso 13) del esqueleto, y commit
+    `chore(phase-<NN>-<FF>): close` con él, el RESULTADO, la evidencia, la revisión, la memoria,
+    `.ai/PROTOCOL.md` y, si cambiaron, el manifiesto de despliegue, el epic-plan y la baseline de
     `.ai/project/verify.conf`. `git status` limpio.
-16. §Entrega.
-17. §Reporte final.
+15. §Entrega.
+16. §Reporte final.
 
 ## Cierre ligero
 
-Una fase con `> **Modo:** ligero` hace los pasos 1 a 3, el 7, el 11, el 12 y del 14 al 17 de §Cierre de fase; los
+Una fase con `> **Modo:** ligero` hace los pasos 1 a 3, el 7, el 11 y del 13 al 16 de §Cierre de fase; los
 demás, sólo si tienen algo que escribir (una decisión, un hallazgo, una fricción, un paso de despliegue, un traspaso). Los
 encabezados del RESULTADO se quedan, y los que no aplican dicen «—».
 
@@ -102,26 +100,13 @@ sigue siendo sólo de operación y de validación externa.
 ## Archivo de la memoria
 
 La memoria activa sólo guarda lo vigente. Lo cerrado pasa entero, sin reescribirlo, a `.ai/archive/` (lo más reciente
-arriba), en el cierre de la fase que lo cierra. **Lo mueve `sh bin/archive-memory.sh`, no la IA**: lánzalo antes del
-guardián (idempotente; sin nada que mover, no toca nada). Mueve:
-
-- `.ai/BACKLOG.md`: las filas `cerrado — …` y `descartado — …`. Sus `#` no se reutilizan. Una fila `planificado — NN/FF`
-  que cita la fase que estás dejando `HECHA` la cierras tú a mano (`cerrado — NN/FF`, con su «Cerrado por»): el script
-  la archiva en el mismo commit, aunque la hiciera una fase anterior de la épica.
-- `.ai/DOMAIN.md`: las entradas de §Decisiones tomadas con `**Reemplazada por:**`, las filas `respondida` de
-  §Decisiones pendientes y, al cerrarse una épica, sus decisiones (por «fase NN/FF» o «épica NN» en el título): en
-  DOMAIN.md queda una línea de §Decisiones archivadas (índice) y el texto entero en `.ai/archive/DOMAIN.md`. Los ids
-  se pueden seguir citando: el guardián los busca también en el archivo. El contrato con el repo hermano vive en
-  `.ai/project/CONTRACT.md`.
-- `.ai/STATE.md §Mapa de fases`: una épica `CERRADA` queda en una fila (`| épica | 01 02 03 | CERRADA | fecha |`); sus
-  filas por fase van a `.ai/archive/STATE.md`.
-- `.ai/PROTOCOL.md`: las filas `aplicada — …` y `descartada — …` (a mano; `bin/protocol-upgrade.sh` archiva las que
-  resuelve).
-- `.ai/STATE.md §Últimos movimientos`: como mucho **10 líneas**; las más viejas se borran, porque el detalle vive en
-  el RESULTADO de cada fase.
-
-El chequeo «memoria» de `bin/check-docs.sh` falla si queda algo por archivar o si una línea del índice no tiene su
-texto en el archivo.
+arriba). **Lo mueve `sh bin/archive-memory.sh`, no la IA**: lo lanza `bin/close-phase.sh` y, tras cerrar una épica, a
+mano (idempotente). Mueve las filas `cerrado`/`descartado` de `.ai/BACKLOG.md` (sus `#` no se reutilizan), las
+decisiones `Reemplazada por` y las de épicas `CERRADA` de `.ai/DOMAIN.md` (queda su línea en §Decisiones archivadas; el
+guardián busca los ids también en el archivo), el mapa de una épica `CERRADA` (queda en una fila `| épica | 01 02 |
+CERRADA | fecha |`) y el contrato, que vive en `.ai/project/CONTRACT.md`. Las filas `aplicada` y `descartada` de
+`.ai/PROTOCOL.md` se archivan a mano (`bin/protocol-upgrade.sh` las que resuelve); `§Últimos movimientos` tiene 10 líneas
+como mucho. El chequeo «memoria» de `bin/check-docs.sh` falla si queda algo por archivar.
 
 ## Cierre de épica
 
@@ -178,7 +163,7 @@ cada push: `.github/workflows/verify.yml` corre cada semana sobre `main`, o cuan
    En rojo en una fase `HECHA` o `ESPERA_EVIDENCIA`, para: algo cambió desde el verify del cierre
    (`.claude/skills/phase/SKILL.md §Verificación`). En `BLOQUEADA` o `VERIFICACION_ROJA`, el rojo es el esperado.
    **Un status no se publica a mano**: sólo lo publica este script, que antes corre el verify.
-3. El PR, si no existe, con el cuerpo que commiteó el paso 15 de §Cierre de fase:
+3. El PR, si no existe, con el cuerpo que commiteó el paso 14 de §Cierre de fase:
    `gh pr create --base <rama base> --title "<título>" --body-file .ai/epics/<NN-slug>/evidence/<FF>-pr.md`.
    - **La rama base**, `epic/<NN-slug>` si la épica la declara y `main` si no.
    - **El título, en inglés y en Conventional Commits** (`feat(listings): publish listings with photos`), con los
@@ -218,7 +203,7 @@ bloqueada o en rojo, sin pedir permiso: el filtro lo hace el kit (`/kit-feedback
    y, tras `**Propuesta:**`, `` `<archivo> §<sección>` `` y el cambio; `Alcance`: `núcleo` o `stack` si sirve a todo
    proyecto con el kit, `proyecto` si es sólo de éste (va a `.ai/project/`); `Estado`: `propuesta`. En el RESULTADO
    queda el número de cada fila.
-3. `sh bin/protocol-feedback.sh` (paso 14): abre en el kit un issue por fila de `núcleo` o `stack` y la deja en
+3. `sh bin/protocol-feedback.sh` (paso 13): abre en el kit un issue por fila de `núcleo` o `stack` y la deja en
    `enviada — ai-protocol#N`. Va antes del commit de cierre, así que ese cambio entra en él y la fase se empuja una
    sola vez. Si no puede (sin `gh` o sin acceso), las filas siguen en `propuesta` y lo dices en el reporte.
 4. Los issues, en la sección «Protocolo» del cuerpo del PR.
@@ -247,6 +232,6 @@ El RESULTADO es el reporte: el chat no lo repite. Cinco líneas, más la de los 
    Y la firma de `bin/signoff.sh` (publicada, lanzada en la CI o la orden
    que falta) y dónde está el RESULTADO. Cuando se fusione, `/sync-main` deja la rama base al día.
 6. **Tokens de la sesión**, una línea con el total y lo que más gastó. El detalle se genera antes del commit de
-   cierre (paso 15), suelta: `sh bin/session-tokens.sh > .ai/epics/<NN-slug>/evidence/<FF>-tokens.txt`, y entra en
+   cierre (paso 14), suelta: `sh bin/session-tokens.sh > .ai/epics/<NN-slug>/evidence/<FF>-tokens.txt`, y entra en
    él; sólo cuenta esta sesión y no incluye la entrega. El chat resume su primera línea y el primer turno de «los 5
    más caros». Sin transcript, el archivo dice «sin transcript» y se sigue.

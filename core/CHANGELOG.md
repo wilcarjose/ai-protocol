@@ -3,6 +3,28 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.42.0] — 2026-11-08
+
+Plan 1h, fase 5: el cierre mecánico, por script.
+
+### Añadido
+
+- `bin/close-phase.sh <ESTADO> [-m "línea"]`: con la fase activa, archiva la memoria, escribe el estado en la fase
+  (con «Estado final» y «Fecha» del RESULTADO) y en el mapa con la fecha, mueve el puntero, regenera las zonas
+  derivadas de `STATE.md` (contadores, §Pendientes en otros repos, §Esperando evidencia, §Pospuestas, §Bloqueo activo),
+  añade la línea de `§Últimos movimientos` (10 como mucho) y deja el esqueleto de `evidence/<FF>-pr.md` desde la
+  plantilla del PR y el RESULTADO. Idempotente. `--sync` sólo regenera el puntero y las zonas.
+
+### Cambiado
+
+- `cierre.md §Cierre de fase` pasa de 17 a 16 pasos: los mecánicos (memoria, zonas derivadas, estado final, puntero,
+  movimientos, esqueleto del PR) son una orden, el paso 11. Los pasos 12 a 16 se renumeran (antes 13 a 17).
+- `phase/SKILL.md §Sincronización post-lectura` remite a `close-phase.sh --sync`.
+
+### Al actualizar un proyecto
+
+- Nada que migrar. Los stacks piden núcleo `>=2.42.0` y permiten `sh bin/close-phase.sh`.
+
 ## [2.41.0] — 2026-11-08
 
 Plan 1h, fase 4: la memoria que se lee en frío, a dieta.

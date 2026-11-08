@@ -250,6 +250,41 @@ GET /api/x devuelve 404 si no existe.
     else ok 'una línea del índice sin su texto en el archivo falla'; fi
 }
 
+# ── bin/close-phase.sh: lo derivado del cierre, por script (plan 1h, fase 5) ──
+test_close() {
+    printf '  ◆ bin/close-phase.sh: estado, puntero, zonas derivadas y esqueleto del PR\n'
+    d=$(fresh close)
+    f=.ai/epics/02-paquete/phase-03.md
+    # La fase 03 arranca: EN_CURSO en su archivo y en el mapa, con el RESULTADO a medio escribir.
+    sed 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/' "$d/$f" > "$d/$f.tmp" && mv "$d/$f.tmp" "$d/$f"
+    sed 's/^| 02-paquete | 03 | LISTA_PARA_EJECUTAR | — |/| 02-paquete | 03 | EN_CURSO | — |/' "$d/.ai/STATE.md" > "$d/s.tmp" && mv "$d/s.tmp" "$d/.ai/STATE.md"
+    awk_edit "$d/$f" '/^### (Qué se hizo|Lo que la siguiente fase necesita saber)/ { print; print ""; print "Texto de prueba."; next } { print }'
+    if (cd "$d" && CLOSE_DATE=2026-02-03 sh bin/close-phase.sh BLOQUEADA -m 'se bloquea a mitad' > "$WORK/close.log" 2>&1) \
+       && grep -qx '> \*\*Estado:\*\* BLOQUEADA' "$d/$f" \
+       && grep -qx '| 02-paquete | 03 | BLOQUEADA | 2026-02-03 |' "$d/.ai/STATE.md" \
+       && grep -qx -- '- \*\*Fase activa:\*\* 03' "$d/.ai/STATE.md" \
+       && grep -qx -- '- 2026-02-03 — 02/03 BLOQUEADA: se bloquea a mitad' "$d/.ai/STATE.md" \
+       && [ -f "$d/.ai/epics/02-paquete/evidence/03-pr.md" ] \
+       && grep -qx -- '- \*\*Estado al cerrar:\*\* BLOQUEADA' "$d/.ai/epics/02-paquete/evidence/03-pr.md"; then ok 'BLOQUEADA: fase, mapa, puntero, movimiento y esqueleto del PR'
+    else fail 'close-phase.sh BLOQUEADA no dejó la fase, el mapa, el puntero o el PR como se espera:'; sed 's/^/      /' "$WORK/close.log"; fi
+    if (cd "$d" && sh bin/check-docs.sh --strict > "$WORK/close.log" 2>&1); then ok 'tras close-phase.sh el guardián queda en verde'
+    else fail 'tras close-phase.sh el guardián falla:'; grep -v '^  ✓' "$WORK/close.log" | sed 's/^/      /'; fi
+    cp "$d/.ai/STATE.md" "$WORK/close.before"
+    (cd "$d" && CLOSE_DATE=2026-02-03 sh bin/close-phase.sh BLOQUEADA -m 'se bloquea a mitad' > "$WORK/close.log" 2>&1)
+    if cmp -s "$d/.ai/STATE.md" "$WORK/close.before" && [ "$(grep -c '02/03 BLOQUEADA' "$d/.ai/STATE.md")" = 1 ]; then ok 'repetirlo no cambia nada ni repite la línea'
+    else fail 'close-phase.sh no es idempotente'; fi
+    # HECHA: el puntero avanza (no queda ninguna fase pendiente) y los contadores siguen al día.
+    (cd "$d" && sh bin/close-phase.sh HECHA > "$WORK/close.log" 2>&1)
+    if grep -qx -- '- \*\*Fase activa:\*\* —' "$d/.ai/STATE.md" && grep -qx -- '- \*\*Archivo de la fase:\*\* —' "$d/.ai/STATE.md" \
+       && sh "$d/bin/check-docs.sh" 2>&1 | grep -q 'contadores al día'; then ok 'HECHA: el puntero pasa a — y los contadores cuadran'
+    else fail 'close-phase.sh HECHA no mueve el puntero o descuadra los contadores'; fi
+    # --sync repara una zona derivada a mano.
+    sed 's/^- \*\*Decisiones abiertas:\*\* .*/- **Decisiones abiertas:** 9 (9 bloquean la épica activa)/' "$d/.ai/STATE.md" > "$d/s.tmp" && mv "$d/s.tmp" "$d/.ai/STATE.md"
+    (cd "$d" && sh bin/close-phase.sh --sync > "$WORK/close.log" 2>&1)
+    if sh "$d/bin/check-docs.sh" 2>&1 | grep -q 'contadores al día'; then ok '--sync regenera los contadores'
+    else fail '--sync no repara los contadores'; fi
+}
+
 # ── Lo que lee cada sesión, frente a tests/context-baseline.txt ─────────────
 # Sobre una instalación limpia: la de prueba tiene la épica y los marcadores rellenos, y mide otra cosa.
 test_context() {
@@ -1535,6 +1570,7 @@ run_kit() {
         group test_signoff
         group test_incremental
         group test_archive
+        group test_close
         group test_sync
         group test_new_project
         group test_protocol
