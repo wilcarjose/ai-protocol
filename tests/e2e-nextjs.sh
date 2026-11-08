@@ -116,7 +116,7 @@ fi
 ok 'stack instalado, capa del proyecto rellena, épica de prueba y cliente generado del OpenAPI de ejemplo'
 
 step 'el guardián, con la épica de prueba'
-if (cd "$APP" && sh bin/check-docs.sh --strict > "$WORK/guardian.log" 2>&1); then
+if (cd "$APP" && sh bin/check-docs.sh --strict --all > "$WORK/guardian.log" 2>&1); then
     ok 'bin/check-docs.sh --strict pasa con 01-demo y con 02-paquete, la épica desde el paquete E1'
 else
     sed 's/^/      /' "$WORK/guardian.log"

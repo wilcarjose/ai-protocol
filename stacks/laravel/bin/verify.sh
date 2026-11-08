@@ -138,7 +138,19 @@ secrets_gate() {
         echo 'falta gitleaks (https://github.com/gitleaks/gitleaks#installing; en la nube, docs/modos.md del kit)'
         return 1
     }
-    gitleaks git --no-banner --no-color --redact --verbose --log-level=warn . && echo 'secretos: ninguno en el historial de git'
+    # Con --fast, sólo los commits que la rama añade a la base (el historial entero lo mira el verify completo).
+    range=
+    if [ "$FAST" -eq 1 ]; then
+        for b in origin/main main; do
+            git rev-parse --verify -q "$b^{commit}" > /dev/null 2>&1 && { range="$b..HEAD"; break; }
+        done
+    fi
+    if [ -n "$range" ]; then
+        gitleaks git --no-banner --no-color --redact --verbose --log-level=warn --log-opts="$range" . \
+            && echo "secretos: ninguno en los commits de $range (el verify completo mira el historial entero)"
+    else
+        gitleaks git --no-banner --no-color --redact --verbose --log-level=warn . && echo 'secretos: ninguno en el historial de git'
+    fi
 }
 
 # La suite completa y su baseline: el conteo sale de la línea «Tests: … N passed» de Pest. Corre contra el motor de
@@ -163,7 +175,11 @@ tests_gate() {
 # ─────────────────────────────────────────────────────────────────────────────
 # Gates — barato primero
 # ─────────────────────────────────────────────────────────────────────────────
-run 'docs'          sh bin/check-docs.sh --strict
+# check-docs salta las fases cerradas que no cambiaron; --all (y la CI, que no tiene sello ni historia que comparar) las revisa.
+DOCS_ARGS=--strict
+{ [ "$ALL" -eq 1 ] || [ -n "${CI:-}" ]; } && DOCS_ARGS='--strict --all'
+# shellcheck disable=SC2086  # son dos opciones
+run 'docs'          sh bin/check-docs.sh $DOCS_ARGS
 run 'protocolo'     sh bin/check-protocol.sh
 run 'secretos'      secrets_gate
 run 'estilo'        env -i PATH="$PATH" HOME="$HOME" ./vendor/bin/pint --test

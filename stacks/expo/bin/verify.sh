@@ -101,7 +101,19 @@ secrets_gate() {
         echo 'falta gitleaks (https://github.com/gitleaks/gitleaks#installing; en la nube, docs/modos.md del kit)'
         return 1
     }
-    gitleaks git --no-banner --no-color --redact --verbose --log-level=warn . && echo 'secretos: ninguno en el historial de git'
+    # Con --fast, sólo los commits que la rama añade a la base (el historial entero lo mira el verify completo).
+    range=
+    if [ "$FAST" -eq 1 ]; then
+        for b in origin/main main; do
+            git rev-parse --verify -q "$b^{commit}" > /dev/null 2>&1 && { range="$b..HEAD"; break; }
+        done
+    fi
+    if [ -n "$range" ]; then
+        gitleaks git --no-banner --no-color --redact --verbose --log-level=warn --log-opts="$range" . \
+            && echo "secretos: ninguno en los commits de $range (el verify completo mira el historial entero)"
+    else
+        gitleaks git --no-banner --no-color --redact --verbose --log-level=warn . && echo 'secretos: ninguno en el historial de git'
+    fi
 }
 
 # Los tipos de className los genera Uniwind de su hoja, y no se versionan: en un clon limpio no existen hasta que algo
@@ -111,14 +123,14 @@ types_gate() {
     [ -f "$UNIWIND_CSS" ] || { echo "falta $UNIWIND_CSS, la hoja de Uniwind (UNIWIND_CSS de .ai/project/verify.conf)"; return 1; }
     npx --no-install uniwind generate-artifacts --css "$UNIWIND_CSS" --dts "$UNIWIND_DTS" > "$TMPD/uniwind.log" 2>&1 \
         || { cat "$TMPD/uniwind.log"; return 1; }
-    npx --no-install tsc --noEmit
+    npx --no-install tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/verify.tsbuildinfo
 }
 
 # El lint, con --max-warnings=0, y el formato del código (src/ y tests/, lo que una fase escribe: los documentos y
 # los archivos del kit no son de Prettier). Prettier ordena además las clases de className.
 # shellcheck disable=SC2329  # se invoca a través de run()
 style_gate() {
-    npx --no-install eslint . --max-warnings=0 || return 1
+    npx --no-install eslint . --max-warnings=0 --cache --cache-location node_modules/.cache/eslint/ || return 1
     npx --no-install prettier --check --no-error-on-unmatched-pattern src tests > "$TMPD/prettier.log" 2>&1 \
         || { cat "$TMPD/prettier.log"; return 1; }
     echo 'estilo: ESLint sin avisos y Prettier sin diferencias'
@@ -270,7 +282,11 @@ build_gate() {
 # ─────────────────────────────────────────────────────────────────────────────
 # Gates — barato primero
 # ─────────────────────────────────────────────────────────────────────────────
-run 'docs'         sh bin/check-docs.sh --strict
+# check-docs salta las fases cerradas que no cambiaron; --all (y la CI, que no tiene sello ni historia que comparar) las revisa.
+DOCS_ARGS=--strict
+{ [ "$ALL" -eq 1 ] || [ -n "${CI:-}" ]; } && DOCS_ARGS='--strict --all'
+# shellcheck disable=SC2086  # son dos opciones
+run 'docs'         sh bin/check-docs.sh $DOCS_ARGS
 run 'protocolo'    sh bin/check-protocol.sh
 run 'secretos'     secrets_gate
 # Antes de «tipos», que compila contra lo que genera.

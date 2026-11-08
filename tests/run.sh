@@ -196,6 +196,28 @@ install() {
     )
 }
 
+# ── check-docs incremental: las fases cerradas sin cambios no se repiten (plan 1h, fase 3) ──
+test_incremental() {
+    printf '  ◆ bin/check-docs.sh: fases cerradas sin cambios\n'
+    d=$(fresh incr)
+    g() { git -C "$d" -c user.email=t@t -c user.name=t "$@"; }
+    f=.ai/epics/01-demo/phase-01.md
+    # Un defecto ya en la rama base (main) de una fase HECHA de una épica CERRADA: no se repite, salvo con --all.
+    if ! { g init -q -b main && sed '/^## .*Plan de commits/,/^---/{/^| *[0-9]/d;}' "$d/$f" > "$d/$f.tmp" && mv "$d/$f.tmp" "$d/$f" \
+           && g add -A && g commit -q -m base; }; then fail 'incremental: no pude preparar el repo'; return; fi
+    if (cd "$d" && sh bin/check-docs.sh --strict > "$WORK/incr.log" 2>&1) && grep -qF 'no se repiten' "$WORK/incr.log"; then
+        ok 'una fase cerrada sin cambios respecto a la base no se revisa'
+    else fail 'una fase cerrada sin cambios se revisó (o no lo dijo):'; sed 's/^/      /' "$WORK/incr.log"; fi
+    if (cd "$d" && sh bin/check-docs.sh --strict --all > "$WORK/incr.log" 2>&1); then
+        fail 'con --all, el defecto de la fase cerrada pasó'
+    else ok 'con --all se revisan también las cerradas'; fi
+    # Tocarla (aunque sea sin commit) la vuelve a revisar.
+    printf '\n' >> "$d/$f"
+    if (cd "$d" && sh bin/check-docs.sh --strict > "$WORK/incr.log" 2>&1); then
+        fail 'una fase cerrada modificada no se revisó'
+    else ok 'una fase cerrada que cambió respecto a la base se revisa'; fi
+}
+
 # ── Lo que lee cada sesión, frente a tests/context-baseline.txt ─────────────
 # Sobre una instalación limpia: la de prueba tiene la épica y los marcadores rellenos, y mide otra cosa.
 test_context() {
@@ -494,7 +516,7 @@ test_new_project() {
     if [ "$n" -gt 0 ] && [ "$listed" -eq "$n" ]; then ok "al terminar, lista los $n {{RELLENAR}} que quedan"
     else fail "lista $listed {{RELLENAR}} y quedan $n:"; printf '%s\n' "$out" | sed 's/^/      /'; fi
 
-    out=$(sh "$np/bin/check-docs.sh" --strict 2>&1)
+    out=$(sh "$np/bin/check-docs.sh" --strict --all 2>&1)
     rc=$?
     if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -qF 'la instalación del protocolo no está terminada' \
        && printf '%s\n' "$out" | grep -qF '1 chequeo(s) en rojo, 0 aviso(s)'; then
@@ -513,7 +535,7 @@ test_new_project() {
     fi
 
     ( cd "$np" && find . -type f -name '*.md' -exec grep -lF '{{RELLENAR' {} + | while read -r f; do fill_markers "$f" "$SIBLING"; done )
-    if out=$(sh "$np/bin/check-docs.sh" --strict 2>&1); then ok 'con los marcadores rellenos, el guardián pasa (--strict)'
+    if out=$(sh "$np/bin/check-docs.sh" --strict --all 2>&1); then ok 'con los marcadores rellenos, el guardián pasa (--strict)'
     else fail 'con los marcadores rellenos, el guardián no pasa:'; printf '%s\n' "$out" | grep -E '✗|⚠' | sed 's/^/      /'; fi
 
     mkdir -p "$WORK/$KIT-nolock"
@@ -602,7 +624,7 @@ test_worktree() {
            && g worktree add -q -b phase/02-paquete/07 "$WT" origin/main; }; then
         fail 'worktree: no se pudo preparar'; return
     fi
-    if out=$(sh "$WT/bin/check-docs.sh" --strict 2>&1); then ok 'worktree: el guardián pasa (--strict)'
+    if out=$(sh "$WT/bin/check-docs.sh" --strict --all 2>&1); then ok 'worktree: el guardián pasa (--strict)'
     else fail 'worktree: el guardián no pasa'; printf '%s\n' "$out" | grep -E '✗|⚠' | sed 's/^/      /'; fi
     printf '\nCambio.\n' >> "$WT/.ai/project/verify.conf"
     w commit -q -am 'chore(phase-02-07): close'
@@ -666,7 +688,7 @@ test_feedback() {
         fail 'protocol-feedback no envía justo las filas de núcleo o stack en «propuesta»:'
         { printf '%s\n' "$out"; cat "$WORK/$KIT-gh.log"; grep '^| [0-9]' "$d/.ai/PROTOCOL.md"; } | sed 's/^/      /'
     fi
-    if sh "$d/bin/check-docs.sh" --strict > /dev/null 2>&1; then ok 'después, el guardián pasa'
+    if sh "$d/bin/check-docs.sh" --strict --all > /dev/null 2>&1; then ok 'después, el guardián pasa'
     else fail 'después de enviar, el guardián no pasa'; fi
     : > "$WORK/$KIT-gh.log"
     if PATH="$stubs:$PATH" GH_LOG="$WORK/$KIT-gh.log" sh "$d/bin/protocol-feedback.sh" 2>&1 | grep -qF 'nada que enviar' \
@@ -782,7 +804,7 @@ test_upgrade() {
        && ! grep -q '^| 2 |' "$d/.ai/PROTOCOL.md" && grep -q '^| 3 | .* | enviada — ai-protocol#90 |$' "$d/.ai/PROTOCOL.md" \
        && grep -q '^pr create ' "$WORK/$KIT-upgh.log" && grep -q '^pr merge ' "$WORK/$KIT-upgh.log" \
        && [ -z "$(git -C "$d" branch --list 'protocol/*')" ] && [ -z "$(git -C "$d" ls-remote --heads origin 'protocol/*')" ] \
-       && sh "$d/bin/check-docs.sh" --strict > /dev/null 2>&1; then
+       && sh "$d/bin/check-docs.sh" --strict --all > /dev/null 2>&1; then
         ok 'menor y con la CI en verde: lo hace la versión nueva del script, dice lo que pide «Al actualizar un proyecto», archiva la fila que resuelve, fusiona y deja main al día con origin'
     else
         fail "protocol-upgrade no fusionó el upgrade menor (salida $rc):"; { printf '%s\n' "$out"; cat "$WORK/$KIT-upgh.log"; } | sed 's/^/      /'
@@ -1430,7 +1452,7 @@ run_kit() {
     install "$KIT" "$BASE" || { fail "install.sh --stack $KIT no termina en 0"; return; }
     ok "install.sh --stack $KIT termina en 0"
 
-    if ! out=$(sh "$BASE/bin/check-docs.sh" --strict 2>&1); then
+    if ! out=$(sh "$BASE/bin/check-docs.sh" --strict --all 2>&1); then
         printf '  ✗ la instalación con la épica de prueba no pasa el guardián:\n'
         printf '%s\n' "$out" | sed 's/^/      /'
         FAIL=1
@@ -1479,6 +1501,7 @@ run_kit() {
         group test_feedback
         group test_upgrade
         group test_signoff
+        group test_incremental
         group test_sync
         group test_new_project
         group test_protocol
