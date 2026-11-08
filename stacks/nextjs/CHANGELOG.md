@@ -2,6 +2,14 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## [4.17.0] — 2026-11-08
+
+Compatible con el núcleo `>=2.44.0 <3.0.0`.
+
+### Cambiado
+
+- Sólo sube con el núcleo 2.44.0 (redacción de `phase/SKILL.md`, `phase/cierre.md` y `WORKFLOW.md`); el stack no cambia.
+
 ## [4.16.0] — 2026-11-08
 
 Compatible con el núcleo `>=2.43.0 <3.0.0`.

@@ -36,8 +36,12 @@
 # cambios de fases anteriores del plan (end-session, sync-main) no se habían anotado. El recorte de la fase 4 está en
 # los proyectos con épicas: DOMAIN.md, STATE.md y BACKLOG.md dejan de crecer con lo cerrado, que va a .ai/archive/.
 #
+# 2026-11-08 (core 2.44.0, plan 1h fase 6b): el ejecutor baja a 62658 (laravel), 64828 (nextjs) y 67172 (expo), un ~8 %
+# (de 68113, 70283 y 72627); cierre.md baja de 19793 a 17714 caracteres. Cada regla queda en un solo sitio (las órdenes
+# sueltas, en cierre.md §Entrega; los bloqueos previstos del Paso A, en una lista) y los incidentes salen del cuerpo.
+#
 # <stack> <sesión> <caracteres>
 laravel cualquiera 4665
-laravel ejecutor 67894
-nextjs ejecutor 70064
-expo ejecutor 72408
+laravel ejecutor 62658
+nextjs ejecutor 64828
+expo ejecutor 67172

@@ -3,6 +3,21 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.44.0] — 2026-11-08
+
+Plan 1h, fase 6 (cierre): la redacción del ejecutor, a dieta.
+
+### Cambiado
+
+- `phase/SKILL.md`, `phase/cierre.md` y `WORKFLOW.md` dejan de repetir reglas y de contar incidentes: cada regla vive en
+  un solo sitio y los demás la citan por su sección. No se quita ninguna regla ni ningún chequeo de `bin/check-docs.sh`.
+  Medido con `bin/measure-context.sh` sobre una instalación limpia: el ejecutor baja de 68113 a 62658 (laravel), de
+  70283 a 64828 (nextjs) y de 72627 a 67172 (expo), un ~8 %; `cierre.md`, de 19793 a 17714 caracteres.
+- **Historia que salió del cuerpo:** la regla de las órdenes sueltas la fijó la fricción #201 (una orden
+  encadenada no encaja con el `allow` y se deniega sin preguntar); el motivo del aviso sobre `ScheduleWakeup` y
+  `CronCreate` (reinyectan un prompt en una sesión que ya terminó); y el `gh pr edit` que falla con `gh` 2.45 («Projects (classic) is
+  being deprecated»), que ahora se explica en una línea de `§Entrega`.
+
 ## [2.43.0] — 2026-11-08
 
 Plan 1h, fase 6: E2E, permisos de lectura y redacción.

@@ -48,7 +48,8 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 . "$ROOT/tests/lib.sh"
 
 EXPO_APP_VERSION=5.0.0
-# El aviso de zod que hoy cae en el gate «dependencias»; el verify de la semilla lo deja vacío (es de base-app).
+# El aviso de zod que cae en el gate «dependencias»: afecta a zod < 4.6.6, y por eso tests/fixtures/expo/package.json
+# fija 4.6.5 (con una versión parcheada el gate no tendría nada que aceptar). El verify de la semilla lo deja vacío.
 AUDIT_ID=GHSA-mrhx-c7xc-m3w5
 
 WORK=$(mktemp -d)
