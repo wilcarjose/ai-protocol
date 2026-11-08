@@ -9,6 +9,7 @@
       "Bash(npx expo install *)", "Bash(npx expo export*)", "Bash(npx expo config*)", "Bash(npx uniwind generate-artifacts*)", "Bash(npx @react-native-reusables/cli@* add *)",
       "Bash(sh bin/contract.sh*)",
       "Bash(node -p *)", "Bash(node -e *)",
+      "Bash(sed -n *)", "Bash(head *)", "Bash(tail *)", "Bash(wc *)", "Bash(jq *)",
       "Bash(curl -s http://localhost*)",
       "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)", "Bash(git show*)", "Bash(git rev-parse*)",
       "Bash(git branch*)", "Bash(git worktree list*)", "Bash(git switch *)",

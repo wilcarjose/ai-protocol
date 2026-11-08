@@ -91,12 +91,9 @@ puede interrumpir.
    tiempo de la herramienta (en Claude Code, el `timeout` de la orden), no con `timeout` delante, que la saca de
    los permisos. Una pregunta que la fase no responde es STOP & ASK. **Eso es para los CLI que pueden preguntar.**
    Una orden que el `allow` de `.claude/settings.json` ya autoriza tal cual (en Next.js, `npm i --save-exact <paquete>@<versión>`)
-   se lanza tal cual, sin redirección ni tubería: con ellas ya no encaja (`.claude/skills/phase/cierre.md §Entrega`)
-   y se denegó, mientras que la misma orden suelta pasó a la primera.
-4. **Órdenes sueltas y sin `sleep`.** Cada orden de Bash va sola (`cierre.md §Entrega`): con `defaultMode: dontAsk`
-   un `cmd; echo "exit=$?"` o un `cat >> archivo <<'EOF'` se deniegan y cada denegación cuesta una vuelta. Los archivos
-   se escriben con `Write` o `Edit`, nunca con un heredoc. Para esperar a un proceso largo (un servidor, un build) se
-   lanza con `run_in_background` y se espera su aviso; un `sleep` suelto lo bloquea la herramienta.
+   se lanza tal cual, sin redirección ni tubería: con ellas ya no encaja (`.claude/skills/phase/cierre.md §Entrega`).
+4. **Órdenes sueltas y sin `sleep`** (`cierre.md §Entrega`). Los archivos se escriben con `Write` o `Edit`. Para esperar
+   a un proceso largo (un servidor, un build) se lanza con `run_in_background` y se espera su aviso.
 5. Si te bloqueas: STOP & ASK (§Estado de una fase dice cuándo pasa a `BLOQUEADA`).
 6. Al terminar las filas, `bash bin/verify.sh` completo (§Verificación).
 
@@ -212,6 +209,13 @@ La **única** regla sobre commits; los demás archivos la citan.
 - **Push**, sólo de la rama de la fase (`git push -u origin phase/<NN-slug>/<FF>`). **Nunca** a `main`, forzado
   ni borrando ramas; ni `git reset --hard`, ni reescribir commits que no sean de esta fase.
 - **Fuera de una fase**, sólo si el Tech Lead lo pide: `chore(planning): …` o `chore(protocol): …`.
+
+## Tope de la fase
+
+Pasado un contexto de ~150k tokens o unas 150 llamadas a herramientas sin cerrar, para: cierra la fase `BLOQUEADA`
+(§Estado de una fase) con lo que la siguiente sesión necesita en el RESULTADO (qué filas están hechas, qué falta y
+dónde quedó) y sigue en una sesión nueva, que la reanuda como una `BLOQUEADA`. Una fase que lo supera dos veces es
+demasiado grande: se divide (`/plan-phase`).
 
 ## Verificación
 

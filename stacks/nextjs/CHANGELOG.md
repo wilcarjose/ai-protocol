@@ -2,6 +2,14 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## [4.16.0] — 2026-11-08
+
+Compatible con el núcleo `>=2.43.0 <3.0.0`.
+
+### Cambiado
+
+- `.claude/settings.json` permite `sed -n`, `head`, `tail`, `wc` y `jq` (de sólo lectura). `.ai/rules/tests.md`: una fase corre sólo los specs E2E que crea o cambia; la suite entera, en el cierre de la épica y en `/review-epic`.
+
 ## [4.15.0] — 2026-11-08
 
 Compatible con el núcleo `>=2.42.0 <3.0.0`.

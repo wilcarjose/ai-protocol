@@ -15,8 +15,8 @@
 | 2 | `verify` según lo que cambió, y `signoff` que reutiliza el verde | — | hecha | #252 |
 | 3 | `check-docs` incremental y cachés de las herramientas | 2 | hecha | #253 |
 | 4 | La memoria que se lee en frío, a dieta | — | hecha | #254 |
-| 5 | El cierre mecánico, por script | 4 | en revisión | PR de `plan-1h/fase-5` |
-| 6 | E2E, permisos de lectura y redacción del kit | 2 | pendiente | — |
+| 5 | El cierre mecánico, por script | 4 | hecha | #255 |
+| 6 | E2E, permisos de lectura y redacción del kit | 2 | en revisión | PR de `plan-1h/fase-6` |
 
 El orden es el del impacto medido. La 1 no depende de ninguna y es la que más tiempo devuelve; la 4 y la 2 se pueden
 ejecutar en cualquier orden entre sí.
@@ -318,3 +318,12 @@ tras `--fix`; `cierre.md` baja de tamaño (medido).
   a la primera, es idempotente, `HECHA` mueve el puntero y `--sync` repara un contador. `tests/run.sh nextjs`
   ~2 min, verde. **Sin probar** sobre copias reales de `base-web`/`base-api` ni con épicas que se cierran en el mismo
   cierre (§Cierre de épica sigue a mano, y después `archive-memory.sh`): lo mide la primera fase que cierre allí.
+- (8 de noviembre de 2026) **Fase 6 hecha** (núcleo 2.43.0, laravel 3.14.0, nextjs 4.16.0, expo 1.8.0; los stacks piden
+  núcleo `>=2.43.0`). (1) `check-protocol.sh` avisa de un workflow con `playwright test` en `pull_request` sin
+  `labels.*.name` (`test_e2e_warning`, 2 comprobaciones); el arreglo de `base-web` es de su sesión de planificación.
+  (2) `tests.md` (nextjs), `plan-epic` y `review-epic`: specs propios en la fase, suite entera al cerrar la épica.
+  (3) `sed -n`, `head`, `tail`, `wc` y `jq` en el `allow` de los tres stacks. (4) `phase/SKILL.md §Tope de la fase`.
+  (5) **Redacción: sólo se quitó la regla repetida de las órdenes sueltas y un incidente de `phase/SKILL.md`; no se
+  midió el −20 % ni se tocó `cierre.md` ni `WORKFLOW.md`: queda pendiente.** (6) `e2e-expo` fallaba porque
+  `create-expo-app` trae un SDK que espera `expo-sqlite` 58.0.15 y `jest-expo` 58.0.14 (la fixture fijaba 58.0.14 y
+  58.0.13): subidas en `tests/fixtures/expo/package.json`; se confirma con la CI del PR.

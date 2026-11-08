@@ -9,6 +9,7 @@
       "Bash(./vendor/bin/pint *)", "Bash(vendor/bin/pint *)",
       "Bash(./vendor/bin/phpstan *)", "Bash(vendor/bin/phpstan *)",
       "Bash(cp -r */vendor vendor)", "Bash(composer dump-autoload*)", "Bash(composer update *)", "Bash(composer require *)", "Bash(composer install*)", "Bash(bash -c *)", "Bash(composer show*)", "Bash(composer validate*)",
+      "Bash(sed -n *)", "Bash(head *)", "Bash(tail *)", "Bash(wc *)", "Bash(jq *)",
       "Bash(curl -s http://localhost*)",
       "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)", "Bash(git show*)", "Bash(git rev-parse*)",
       "Bash(git branch*)", "Bash(git worktree list*)", "Bash(git switch *)",

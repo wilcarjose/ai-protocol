@@ -663,7 +663,23 @@ test_protocol() {
         'un archivo «project» del lock (.ai/project/verify.conf) es del proyecto'
     protect feature/demo CLAUDE.md 'docs(demo): edit CLAUDE.md' pasa \
         'fuera de una rama de fase no aplica'
+    test_e2e_warning
     test_worktree
+}
+
+# El aviso del e2e en la CI: un workflow que lanza «playwright test» en pull_request sin el filtro de la etiqueta.
+test_e2e_warning() {
+    mkdir -p "$REPO/.github/workflows"
+    wf="$REPO/.github/workflows/e2e-demo.yml"
+    printf 'on:\n  pull_request:\njobs:\n  e2e:\n    steps:\n      - run: npx playwright test\n' > "$wf"
+    out=$(sh "$REPO/bin/check-protocol.sh" 2>&1)
+    if printf '%s\n' "$out" | grep -qF 'sin el filtro de la etiqueta e2e'; then ok 'e2e: avisa de un playwright en cada PR'
+    else fail 'e2e: no avisa de un playwright en cada PR'; fi
+    printf '      - if: contains(github.event.pull_request.labels.*.name, '"'e2e'"')\n' >> "$wf"
+    out=$(sh "$REPO/bin/check-protocol.sh" 2>&1)
+    if printf '%s\n' "$out" | grep -qF 'sin el filtro de la etiqueta e2e'; then fail 'e2e: avisa aun con el filtro de la etiqueta'
+    else ok 'e2e: con el filtro de la etiqueta no avisa'; fi
+    rm -f "$wf"
 }
 
 # w <args de git>: git en el worktree de prueba, como g.
