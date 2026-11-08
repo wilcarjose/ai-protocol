@@ -81,7 +81,9 @@ que falta. No clasifiques por gravedad dentro de cada clase: describe el impacto
 
 ## Qué devuelves
 
-Exactamente este bloque, sin nada antes ni después. En el rango de la primera línea, la base es el hash que
+Exactamente este bloque, sin nada antes ni después. Quien te lanzó lo recibe como tu **último bloque de texto de
+asistente**, no como un resultado estructurado: en tu fichero de salida no hay un registro `"type":"result"` que
+esperar, y la revisión ha terminado cuando ese bloque aparece. En el rango de la primera línea, la base es el hash que
 recibiste, tal cual: no lo recalcules ni lo deduzcas de `HEAD`. En un seguimiento, el rango es
 `<desde corto>..<HEAD corto>`, el de lo que leíste. Detrás del rango, antes de los dos puntos, va ` · seguimiento` si
 lo es y ` · reducida` si te la pidieron, en ese orden: `` `abc1234..def5678` · seguimiento · reducida:** ``.

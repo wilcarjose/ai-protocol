@@ -14,8 +14,8 @@ La fase tiene que estar `EN_CURSO`, `BLOQUEADA` o `VERIFICACION_ROJA` en `.ai/ST
 `HECHA`, `ESPERA_EVIDENCIA`, `POSPUESTA` o `LISTA_PARA_EJECUTAR`, dilo y para: no hay nada que rescatar.
 
 **`/close` no implementa nada.** Averigua y documenta qué pasó de verdad, no qué se pretendía. Para retomar el
-trabajo está `/phase`, que reanuda una fase `BLOQUEADA` o `VERIFICACION_ROJA`, o una `EN_CURSO` que la persona le
-pide retomar: si la sesión se cortó a una línea del verde, no hace falta pasar por `/close`.
+trabajo está `/phase`, que reanuda una fase `BLOQUEADA` o `VERIFICACION_ROJA`, o una `EN_CURSO` desde su rama:
+si la sesión se cortó a una línea del verde, no hace falta pasar por `/close`.
 
 Hazlo en la rama de la fase (`.claude/skills/phase/SKILL.md §Rama de la fase`). Si no estás en ella, pregunta si
 cambias; **no la crees**: una fase interrumpida ya tiene rama.

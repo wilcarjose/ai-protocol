@@ -3,6 +3,23 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.37.0] — 2026-11-08
+
+Lote de fricciones de `base-web` y `base-api` (#243, #245, #246, #247, #248).
+
+### Cambiado
+
+- `reviewer.md §Qué devuelves` y `review/SKILL.md` (paso 4): el informe llega como el último bloque de texto de
+  asistente del subagente, no como un registro `"type":"result"` (#248).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que compone un componente compartido se
+  contrasta con sus props, y un dato nuevo que cruza `src/shared/`, con el esquema o el tipo que lo recibe (#247).
+- `phase/SKILL.md §Qué fase se ejecuta` y `close/SKILL.md`: `/phase` reanuda sin preguntar una `EN_CURSO` si se
+  está en la rama de la fase; sólo remite a `/close` si la persona lo pide o no se está en su rama (#246).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: quien pasa el dato a lo que el entregable muestra está en
+  «Archivos» y cuenta en el tope (#245).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que acepta `null` con significado nombra qué
+  hace `""` y lo pide en sus tests (#243).
+
 ## [2.36.0] — 2026-11-05
 
 Lote de fricciones de `base-web` (#234, #235, #236, #237, #238, #239, #240).

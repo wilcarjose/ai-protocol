@@ -210,6 +210,18 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
      elemento ya añadido, no sólo con la copia del contrato, y se autoriza cada aserción que cuente esa lista
      (`toHaveLength(12)` en un test de otro archivo) con la fila del plan de commits en la que cambia: la fase que
      autorizó sólo el test de búsqueda paró con STOP & ASK por un segundo test que contaba las opciones del filtro.
+   - **Un entregable que compone un componente compartido, o pasa un dato nuevo por `src/shared/`,** se contrasta con
+     lo que ese código admite: las props del componente (¿tiene ranura para el contenido que el entregable le mete?) y
+     el esquema o el tipo por el que cruza el dato (un `z.object` descarta en silencio la clave que no conoce). Una
+     fase pedía un diálogo común con un campo dentro, sin ranura para contenido, y leer un campo del problem+json que
+     el esquema compartido descartaba: dos preguntas en el Paso A que se veían leyendo las props y el esquema.
+   - **Un entregable que cambia lo que muestra una página o un componente** comprueba que quien le pasa el dato (la
+     página o el layout que lo llama) está en «Archivos» y cuenta en el tope. Una fase pedía que Perfil dijera «Sin
+     verificar» o «Verificado» sin listar la única página que podía pasarle la fecha: paró con pregunta y el código
+     acabó un archivo sobre el tope.
+   - **Un entregable que acepta `null` con significado** (borrar o quitar una clave) nombra también qué hace la
+     cadena vacía y lo pide en sus tests: el middleware del framework que la convierte en `null` la hace borrar
+     también. El mismo no bloqueante de `/review` salió en dos fases seguidas por un `PATCH` sin caso para `""`.
    - **Un entregable que es un test que recorre estados** (un menú o un diálogo abierto, un error, una pantalla que
      pide sesión) mide también esos estados, no sólo las pantallas cerradas, y el §2 pone el resultado. Una pantalla
      que pide sesión se mide con un usuario registrado contra el otro repositorio, levantado como diga

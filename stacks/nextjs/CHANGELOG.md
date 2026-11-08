@@ -2,6 +2,19 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## [4.10.0] — 2026-11-08
+
+Compatible con el núcleo `>=2.32.0 <3.0.0`.
+
+Lote de fricciones de `base-web` (#242, #244).
+
+### Añadido
+
+- `.ai/rules/tests.md §1`: una fase que borra tests cuenta los que salen y los que entran, y con neto negativo lista
+  `verify.conf` en «Archivos» con la baja de `MIN_TESTS` autorizada (#244).
+- `.ai/rules/tests.md §1`: la fase que crea o cambia un caso E2E lo corre con `--repeat-each=5` y pega el recuento;
+  un fallo se arregla en la fase (#242).
+
 ## [4.9.0] — 2026-11-01
 
 Compatible con el núcleo `>=2.32.0 <3.0.0`.

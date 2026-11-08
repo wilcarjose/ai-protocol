@@ -31,7 +31,9 @@ la memoria que el cierre ya escribió (o una revisión anterior) no es parte del
    `bin/check-docs.sh` rechaza en ella una revisión «reducida».
 4. **El revisor.** Lanza el subagente `reviewer` (`.claude/agents/reviewer.md`) con la ruta de la fase, la base
    (el hash del paso 1), el número de esta revisión (las que ya tiene «Revisión», más una), `desde` en un seguimiento y `reducida` si lo es.
-   Sólo eso: ni tu opinión ni la conversación, que son lo que la revisión tiene que poder contradecir. Sin
+   Sólo eso: ni tu opinión ni la conversación, que son lo que la revisión tiene que poder contradecir. El informe
+   llega como el último bloque de texto de asistente del subagente, no como un registro `"type":"result"`: una espera
+   en segundo plano que busque esa marca no dispara nunca; mira el texto del bloque. Sin
    subagentes, ábrelo en una sesión nueva con ese archivo como instrucciones; en la misma sesión, sólo si el Tech Lead lo acepta, y dilo en la revisión.
 5. **Escríbela** en la sección «Revisión» de la fase tal como la devuelve: sustituye «Sin revisar.» o va debajo de
    la anterior, que no se borra. Si la fase no tiene la sección (se escribió con una plantilla anterior), créala
