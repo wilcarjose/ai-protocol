@@ -76,6 +76,16 @@ if has claude; then
     fi
 fi
 
+printf '◆ sesiones de Remote Control\n'
+if has systemctl; then
+    if systemctl is-active --quiet rc-reaper.timer 2> /dev/null; then ok 'rc-reaper.timer activo'
+    else bad 'rc-reaper.timer no está activo (sudo systemctl enable --now rc-reaper.timer; docs/modos.md §VPS)'; fi
+fi
+for p in $(pgrep -u "$(id -u)" -f '^claude remote-control' 2> /dev/null); do
+    n=$(pgrep -P "$p" | wc -l)
+    if [ "$n" -gt 10 ]; then warn "un servidor de Remote Control tiene $n sesiones vivas (rc-reaper cierra las terminadas)"; fi
+done
+
 printf '◆ base de datos de los tests\n'
 if has psql; then
     db="${DB_USERNAME:-postgres}@${DB_HOST:-127.0.0.1}:${DB_PORT:-5432}/${DB_DATABASE:-testing}"

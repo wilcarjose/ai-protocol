@@ -1,0 +1,7 @@
+[Unit]
+Description=Cierra las sesiones de Remote Control que ya terminaron (docs/plan-1h.md fase 1)
+
+[Service]
+Type=oneshot
+User=agentes
+ExecStart=/bin/sh /usr/local/bin/rc-reaper

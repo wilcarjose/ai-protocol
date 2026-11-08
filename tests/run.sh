@@ -1153,6 +1153,66 @@ test_doctor() {
     else fail 'un .env de staging legible no falla'; printf '%s\n' "$out" | sed 's/^/      /'; fi
 }
 
+# ── docs/vps/rc-reaper.sh y bin/end-session.sh, con procesos de mentira ────
+# Un «servidor» (sh) con un hijo por caso; cada hijo tiene abierto su directorio tasks, como una sesión de verdad.
+test_reaper() {
+    printf '◆ docs/vps/rc-reaper.sh\n'
+    r="$WORK/reaper"; t="$r/tmp"; h="$r/home"
+    mkdir -p "$h/projects/p" "$h/session-close"
+    now=$(date +%s)
+    spawn() { # <id> <minutos de inactividad>
+        mkdir -p "$t/p/$1/tasks"; : > "$h/projects/p/$1.jsonl"
+        touch -d "@$((now - $2 * 60))" "$h/projects/p/$1.jsonl"
+    }
+    spawn marcada-vieja 10; spawn marcada-reciente 1; spawn libre-1h 60; spawn libre-80h $((80 * 60))
+    spawn marcada-con-hijo 10; spawn marcada-otro-pid 10; spawn sin-transcript 0; rm -f "$h/projects/p/sin-transcript.jsonl"
+    (
+        for id in marcada-vieja marcada-reciente libre-1h libre-80h marcada-otro-pid sin-transcript; do
+            sh -c "exec 9<'$t/p/$id/tasks'; exec sleep 600" &
+        done
+        sh -c "exec 9<'$t/p/marcada-con-hijo/tasks'; sleep 600 & wait" &
+        wait
+    ) > /dev/null 2>&1 &
+    server=$!
+    sleep 1
+    pid_of() { for c in $(pgrep -P "$server"); do
+        ls -l /proc/$c/fd 2> /dev/null | grep -q "/$1/tasks" && echo "$c" && return; done; }
+    for id in marcada-vieja marcada-reciente marcada-con-hijo; do printf '%s\n' "$(pid_of $id)" > "$h/session-close/$id"; done
+    printf '1\n' > "$h/session-close/marcada-otro-pid"
+    reap() { RC_PARENTS=$server RC_TMP=$t RC_HOME=$h RC_MEMKB=8000000 sh "$ROOT/docs/vps/rc-reaper.sh" "$@" 2>&1; }
+
+    out=$(reap --dry-run)
+    if [ "$(printf '%s\n' "$out" | grep -c '^rc-reaper:')" = 2 ] && printf '%s\n' "$out" | grep -q 'marcada-vieja marca' \
+       && printf '%s\n' "$out" | grep -q 'libre-80h inactividad'; then
+        ok '--dry-run lista sólo la marcada con el turno terminado y la de 80 h sin marca'
+    else fail '--dry-run no listó lo esperado:'; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    kill -0 "$(pid_of marcada-vieja)" 2> /dev/null && ok '--dry-run no mata nada' || fail '--dry-run mató una sesión'
+
+    out=$(RC_MEMKB=500000 reap --dry-run)
+    if printf '%s\n' "$out" | grep -q 'libre-80h' && ! printf '%s\n' "$out" | grep -q 'libre-1h'; then
+        ok 'con poca RAM el umbral baja a 24 h, y una de 1 h sigue a salvo'
+    else fail 'con poca RAM no listó lo esperado'; fi
+
+    victim=$(pid_of marcada-vieja)
+    reap > /dev/null
+    sleep 1
+    if ! kill -0 "$victim" 2> /dev/null && [ -n "$(pid_of marcada-reciente)" ] && [ -n "$(pid_of libre-1h)" ] \
+       && [ -n "$(pid_of marcada-con-hijo)" ] && [ -n "$(pid_of marcada-otro-pid)" ] && [ -n "$(pid_of sin-transcript)" ] \
+       && [ -z "$(pid_of libre-80h)" ] && [ ! -e "$h/session-close/marcada-vieja" ]; then
+        ok 'cierra las dos y borra su marca; respeta reciente, 1 h, con hijos, pid ajeno y sin transcript'
+    else fail 'rc-reaper cerró o dejó vivas sesiones que no debía'; fi
+    for c in $(pgrep -P "$server"); do pkill -P "$c" 2> /dev/null; kill "$c" 2> /dev/null; done
+    kill "$server" 2> /dev/null
+
+    out=$(HOME="$r/h2" CLAUDE_PID=4242 CLAUDE_CODE_SESSION_ID=abc-1 sh "$ROOT/core/bin/end-session.sh" probando)
+    if [ "$(sed -n 1p "$r/h2/.claude/session-close/abc-1")" = 4242 ] && [ "$(sed -n 3p "$r/h2/.claude/session-close/abc-1")" = probando ]; then
+        ok 'end-session escribe la marca con el pid y el motivo'
+    else fail 'end-session no escribió la marca'; fi
+    if out=$(env -u CLAUDE_PID -u CLAUDE_CODE_SESSION_ID HOME="$r/h3" sh "$ROOT/core/bin/end-session.sh") && [ ! -e "$r/h3" ]; then
+        ok 'end-session sin variables de Claude Code no hace nada'
+    else fail 'end-session sin variables escribió algo o falló'; fi
+}
+
 # ── docs/vps/: los scripts del staging ──────────────────────────────────────
 # Lo que se puede probar sin un VPS: cómo rechazan un uso malo y que las plantillas sólo usan marcadores que los
 # scripts sustituyen. El resto lo prueba un VPS de verdad (o un contenedor con systemd) al instalarlo.
@@ -1417,6 +1477,7 @@ for k in $KITS; do group run_kit "$k"; done
 group test_ci_status
 group test_structure
 group test_doctor
+group test_reaper
 group test_staging
 group test_guide
 group test_workspace
