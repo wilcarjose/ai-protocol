@@ -9,6 +9,16 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 
 - `plan-epic/SKILL.md §Épica` («Decisiones ya tomadas»): una medida del entorno de los E2E se contrasta también con el
   workflow de la CI que los corre, y si difiere la fase que lo estrena lo lista en sus «Archivos» (#259).
+- `bin/check-protocol.sh`: en cualquier rama, el ámbito de cada commit tiene que ser un transversal de
+  `.ai/RULES.md §Ámbitos de commit`, `phase-<NN>-<FF>` o uno de `.ai/project/COMMIT-SCOPES.md`; si no, falla (#258).
+  La protección del protocolo sigue siendo sólo de las ramas de fase.
+- `plan-phase/SKILL.md §Coherencia interna` («Archivos»): la fase que crea una feature o una entidad lista
+  `.ai/project/COMMIT-SCOPES.md` entre sus «Archivos» (#258).
+
+### Al actualizar un proyecto
+
+- Un commit con un ámbito del dominio que no esté en `.ai/project/COMMIT-SCOPES.md` hace fallar el gate «protocolo» de
+  `bin/verify.sh`: regístralo antes de usarlo (la regla ya estaba en `.ai/RULES.md §Ámbitos de commit`).
 
 ## [2.44.0] — 2026-11-08
 

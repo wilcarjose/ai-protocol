@@ -661,8 +661,18 @@ test_protocol() {
         'el propio bin/check-protocol.sh también está protegido' 'toca bin/check-protocol.sh'
     protect phase/02-paquete/06 .ai/project/verify.conf 'chore(phase-02-06): close' pasa \
         'un archivo «project» del lock (.ai/project/verify.conf) es del proyecto'
-    protect feature/demo CLAUDE.md 'docs(demo): edit CLAUDE.md' pasa \
-        'fuera de una rama de fase no aplica'
+    protect feature/demo CLAUDE.md 'docs(docs): edit CLAUDE.md' pasa \
+        'fuera de una rama de fase el protocolo no se mira'
+    protect feature/scope CLAUDE.md 'feat(account): add the account feature' falla \
+        'un ámbito sin registrar falla, en cualquier rama' '«account» no está registrado'
+    protect feature/orders CLAUDE.md 'feat(orders): add orders' falla \
+        'el ejemplo de la plantilla de COMMIT-SCOPES.md no registra «orders»' '«orders» no está registrado'
+    printf -- '- `account`: cuentas.\n' >> "$REPO/.ai/project/COMMIT-SCOPES.md"
+    g commit -q -am 'docs(planning): register the account scope'
+    protect feature/scope-ok CLAUDE.md 'feat(account): add the account feature' pasa \
+        'el ámbito registrado en COMMIT-SCOPES.md pasa'
+    protect feature/scope-phase CLAUDE.md 'fix(phase-02-03): close' pasa \
+        'phase-<NN>-<FF> es siempre válido'
     test_e2e_warning
     test_worktree
 }
