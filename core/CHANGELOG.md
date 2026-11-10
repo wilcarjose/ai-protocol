@@ -3,6 +3,13 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Cambiado
+
+- `plan-epic/SKILL.md §Épica` («Decisiones ya tomadas»): una medida del entorno de los E2E se contrasta también con el
+  workflow de la CI que los corre, y si difiere la fase que lo estrena lo lista en sus «Archivos» (#259).
+
 ## [2.44.0] — 2026-11-08
 
 Plan 1h, fase 6 (cierre): la redacción del ejecutor, a dieta.

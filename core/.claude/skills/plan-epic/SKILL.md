@@ -54,6 +54,9 @@ y el slug, kebab-case.
   `Bloquea` en la forma `NN/FF` (épica/fase) o `NN` (épica completa). El epic-plan sólo nombra los ids y, si
   aporta, la recomendación argumentada. **Nunca una tabla propia**: una copia de `DOMAIN.md` acaba contradiciéndolo.
 - **Decisiones ya tomadas**: sólo lo específico de la épica; lo general vive en `.ai/DOMAIN.md`.
+  Una medida del entorno de los E2E (un enlace, un servicio, una variable) se contrasta también con el workflow de la
+  CI que los corre: la máquina donde se midió puede no ser la de la CI. Si difieren, la fase que lo estrena lista ese
+  workflow en sus «Archivos».
 - **Fases**: tabla con número, qué cubre y de qué depende. Cada fase se escribe con `/plan-phase`; numeración en
   §Numeración.
 - **Corte de fases con E2E.** Si los E2E de la épica van en una sola fase al final, planifica detrás una fase de
