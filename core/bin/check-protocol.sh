@@ -12,6 +12,11 @@
 #   la configuración que el proyecto ajusta) es del proyecto y no se mira.
 #   Fuera de una rama de fase, o fuera de un repositorio git, no aplica.
 #
+# ◆ LOS ÁMBITOS DE COMMIT
+#   En cualquier rama, el ámbito de cada commit de <base>..HEAD (sin los merges) tiene que ser un transversal de
+#   .ai/RULES.md §Ámbitos de commit, phase-<NN>-<FF> o uno de .ai/project/COMMIT-SCOPES.md. Un ámbito de una
+#   feature nueva que no se registró antes de usarlo falla. Los commits sin ámbito no se miran.
+#
 # ◆ EL E2E EN LA CI
 #   Además, y en cualquier rama, avisa (sin fallar) si un workflow de
 #   .github/workflows/ que lanza `playwright test` corre en `pull_request` sin
@@ -39,8 +44,8 @@
 #
 # ◆ CONTRATO
 #   Sale 0 si no aplica o si todo commit que toca el protocolo es de ámbito
-#   protocol, y != 0 si no, o si no puede saberlo (sin git, sin lock o sin
-#   base). Sólo lee el repo.
+#   protocol y todo ámbito está registrado, y != 0 si no, o si no puede saberlo (sin git, sin lock o sin base).
+#   Sólo lee el repo.
 # ─────────────────────────────────────────────────────────────────────────────
 set -u
 export LC_ALL=C
@@ -65,45 +70,80 @@ fi
 
 branch=${GITHUB_HEAD_REF:-}
 [ -n "$branch" ] || branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) || branch=''
-case "$branch" in
-    phase/*/*) ;;
-    *) echo "protocolo: no aplica fuera de una rama de fase (${branch:-HEAD suelta})"; exit 0 ;;
-esac
-[ -f "$LOCK" ] || { echo "protocolo: falta $LOCK; sin él no sé qué archivos son del kit (lo escribe install.sh)"; exit 1; }
+phase=no
+case "$branch" in phase/*/*) phase=si ;; esac
+if [ "$phase" = si ] && [ ! -f "$LOCK" ]; then
+    echo "protocolo: falta $LOCK; sin él no sé qué archivos son del kit (lo escribe install.sh)"; exit 1
+fi
 
 has_commit() { git rev-parse --verify --quiet "$1^{commit}" > /dev/null 2>&1; }
 base=${PROTOCOL_BASE:-}
 [ -n "$base" ] || [ -z "${GITHUB_BASE_REF:-}" ] || base=origin/$GITHUB_BASE_REF
 if [ -z "$base" ]; then
-    epic=epic/$(printf '%s' "$branch" | cut -d / -f 2)
-    for c in "origin/$epic" "$epic" origin/main main; do
+    epic=
+    [ "$phase" = si ] && epic=epic/$(printf '%s' "$branch" | cut -d / -f 2)
+    for c in ${epic:+"origin/$epic" "$epic"} origin/main main; do
         if has_commit "$c"; then base=$c; break; fi
     done
 fi
 if [ -z "$base" ] || ! has_commit "$base"; then
+    [ "$phase" = si ] || { echo "protocolo: no aplica sin rama base (${branch:-HEAD suelta})"; exit 0; }
     echo "protocolo: no encuentro la rama base (${base:-ni epic/…, ni main}); dila con PROTOCOL_BASE=<rama>"
     exit 1
 fi
-from=$(git merge-base "$base" HEAD) || { echo "protocolo: $branch no tiene historia en común con $base"; exit 1; }
+from=$(git merge-base "$base" HEAD) || { [ "$phase" = si ] || exit 0; echo "protocolo: $branch no tiene historia en común con $base"; exit 1; }
 
 TMPD=$(mktemp -d)
 trap 'rm -rf "$TMPD"' EXIT
-{ awk '$1 == "file" && $2 == "kit" { print $4 }' "$LOCK"; echo "$LOCK"; } > "$TMPD/protected"
-
 git log --no-merges --format='%H %s' "$from..HEAD" > "$TMPD/commits"
-: > "$TMPD/bad"
-while read -r sha subject; do
-    printf '%s\n' "$subject" | grep -qE '^[a-z]+\(protocol\)!?: ' && continue
-    git diff-tree --root --no-commit-id --name-only -r "$sha" | grep -xF -f "$TMPD/protected" | while read -r f; do
-        printf '  %s «%s» toca %s\n' "$(printf '%s' "$sha" | cut -c 1-7)" "$subject" "$f"
-    done >> "$TMPD/bad"
-done < "$TMPD/commits"
-
 n=$(grep -c . "$TMPD/commits")
-if [ -s "$TMPD/bad" ]; then
-    echo "protocolo: $branch cambia archivos del protocolo fuera de un commit (protocol), contra $base:"
-    cat "$TMPD/bad"
-    echo 'Una fase no los toca (.ai/WORKFLOW.md §Archivos del protocolo): STOP & ASK, y la propuesta a .ai/PROTOCOL.md.'
-    exit 1
+rc=0
+
+# ── El protocolo sólo cambia en commits (protocol), en una rama de fase ──
+if [ "$phase" = si ]; then
+    { awk '$1 == "file" && $2 == "kit" { print $4 }' "$LOCK"; echo "$LOCK"; } > "$TMPD/protected"
+    : > "$TMPD/bad"
+    while read -r sha subject; do
+        printf '%s\n' "$subject" | grep -qE '^[a-z]+\(protocol\)!?: ' && continue
+        git diff-tree --root --no-commit-id --name-only -r "$sha" | grep -xF -f "$TMPD/protected" | while read -r f; do
+            printf '  %s «%s» toca %s\n' "$(printf '%s' "$sha" | cut -c 1-7)" "$subject" "$f"
+        done >> "$TMPD/bad"
+    done < "$TMPD/commits"
+    if [ -s "$TMPD/bad" ]; then
+        echo "protocolo: $branch cambia archivos del protocolo fuera de un commit (protocol), contra $base:"
+        cat "$TMPD/bad"
+        echo 'Una fase no los toca (.ai/WORKFLOW.md §Archivos del protocolo): STOP & ASK, y la propuesta a .ai/PROTOCOL.md.'
+        rc=1
+    else
+        echo "protocolo: $n commit(s) de $branch contra $base, ninguno toca el protocolo fuera de un commit (protocol)"
+    fi
 fi
-echo "protocolo: $n commit(s) de $branch contra $base, ninguno toca el protocolo fuera de un commit (protocol)"
+
+# ── Todo ámbito de commit está registrado, en cualquier rama ──
+# Válidos: los transversales de .ai/RULES.md §Ámbitos de commit, phase-<NN>-<FF> y los de .ai/project/COMMIT-SCOPES.md
+# (sus líneas con {{RELLENAR son el ejemplo de la plantilla y no cuentan).
+if [ -f .ai/RULES.md ]; then
+    awk '/^## .*Ámbitos de commit/ { f = 1; next } f && /^## / { exit } f && /^- Del dominio/ { exit } f' .ai/RULES.md \
+        | grep -o '`[a-z0-9-]*`' | tr -d '`' > "$TMPD/scopes"
+fi
+if [ -s "$TMPD/scopes" ]; then
+    [ ! -f .ai/project/COMMIT-SCOPES.md ] || grep -v '{{RELLENAR' .ai/project/COMMIT-SCOPES.md | grep -o '`[a-z0-9-]*`' | tr -d '`' >> "$TMPD/scopes"
+    : > "$TMPD/unknown"
+    while read -r sha subject; do
+        sc=$(printf '%s\n' "$subject" | sed -n 's/^[a-z]*(\([^)]*\))!\{0,1\}: .*/\1/p')
+        [ -n "$sc" ] || continue
+        for one in $(printf '%s' "$sc" | tr ',' ' '); do
+            printf '%s\n' "$one" | grep -qE '^phase-[0-9]+-[0-9]+$' && continue
+            grep -qxF -- "$one" "$TMPD/scopes" || printf '  %s «%s»: «%s» no está registrado\n' "$(printf '%s' "$sha" | cut -c 1-7)" "$subject" "$one"
+        done
+    done < "$TMPD/commits" >> "$TMPD/unknown"
+    if [ -s "$TMPD/unknown" ]; then
+        echo "protocolo: ${branch:-HEAD} usa ámbitos de commit sin registrar, contra $base:"
+        cat "$TMPD/unknown"
+        echo 'Un ámbito del dominio se añade a .ai/project/COMMIT-SCOPES.md antes de usarlo (.ai/RULES.md §Ámbitos de commit).'
+        rc=1
+    else
+        echo "protocolo: los ámbitos de los $n commit(s) de ${branch:-HEAD} están registrados"
+    fi
+fi
+exit "$rc"

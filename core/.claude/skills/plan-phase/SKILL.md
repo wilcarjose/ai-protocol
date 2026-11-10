@@ -78,7 +78,9 @@ uno o dos entregables, el contrato sin cambios y, si la plantilla lo pide, «Mig
   (un elemento que pasa a un desplegable), busca con `grep` sus usos en el código **y en los tests**: cada archivo
   que lo usa entra en la fase, y ninguno puede quedar en «No tocar». Antes de cerrar el §4, contrástalo con los
   supuestos que ya no valen del traspaso de la fase anterior (`sh bin/handoff.sh`) y con todo lo que el §2 o el §3
-  mandan escribir (una nota, un test, una fila): cada archivo que nombran está en el §4. Una fase que instala una
+  mandan escribir (una nota, un test, una fila): cada archivo que nombran está en el §4. Una fase que crea una feature o una
+  entidad lista `.ai/project/COMMIT-SCOPES.md` en «Modificar»: su ámbito se registra antes del primer commit que lo usa
+  (`bin/check-protocol.sh` falla si no). Una fase que instala una
   dependencia lista `.ai/project/DECISIONS.md` en «Modificar»: la dependencia entra con su fila
   (`.ai/WORKFLOW.md §Dependencia nueva`).
 - **Tests donde puedan ejecutarse.** Cada test va en la suite que puede ejecutarlo (`.ai/rules/tests.md`). Nunca
