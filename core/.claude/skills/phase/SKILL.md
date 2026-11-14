@@ -42,8 +42,10 @@ mecánico lo corriges en el archivo de la fase (entra en el commit de arranque; 
 
 - **Un criterio que necesita servicios que la fase no levanta:** comprueba ya su salud y su configuración, sólo
   leyendo, con la orden de `.ai/rules/tests.md` o del §2 de la fase. Si no están como la fase pide, o la herramienta no
-  existe en este entorno (`docker: not found`), pon en las viñetas la orden y su salida, y lo que toca a la persona o al
-  repo hermano, listo para pegar.
+  existe en este entorno (`docker: not found`), **antes de darlo por faltante** corre el `check` (y, si falla, el `up`)
+  del script de servicios que nombra `.ai/rules/tests.md` y busca el binario en el `PATH` (`which <servicio>`): un
+  servicio puede arrancar sin Docker. Sólo si eso también falla, pon en las viñetas la orden y su salida, y lo que
+  toca a la persona o al repo hermano, listo para pegar.
 - **Un cambio que se va a ver** (una pantalla, un endpoint, la app) con `.ai/project/README.md §Staging` sin
   rellenar: **para y pide el dominio** antes de ejecutar (`cierre.md §Cierre de fase`, «Ver en staging»).
 - **Una comprobación del §2 que escribe archivos** es el primer paso del Paso B, con los archivos reales de la fase. Si
