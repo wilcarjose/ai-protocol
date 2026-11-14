@@ -116,7 +116,8 @@ Si el veredicto es `NO CUMPLIDA`, la opción **b)** sólo vale si la persona ace
 Dices en cinco líneas: el veredicto, cuántos A, M y P, qué decidió la persona y el siguiente paso (`/plan-epic` o
 nada). Planificar no se commitea solo: fuera de una fase, la IA sólo commitea si el Tech Lead lo pide
 (`.claude/skills/phase/SKILL.md §Commits durante la fase`); la revisión, el backlog y el protocolo quedan listos
-para un commit `docs(epic-<NN>): review`.
+para un commit `chore(planning): review epic <NN>` (`epic-<NN>` no es un ámbito registrado y el gate «protocolo» lo
+rechaza; el título del PR sí puede ser `docs(epic-<NN>): review`).
 
 **Prohibido** modificar el «Criterio de cierre», marcar o desmarcar sus casillas, cambiar el `Estado` de la épica o
 tocar una fase: una épica `CERRADA` se corrige con una fase nueva, no reabriéndola.
