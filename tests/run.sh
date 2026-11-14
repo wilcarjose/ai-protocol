@@ -273,6 +273,14 @@ test_close() {
     (cd "$d" && CLOSE_DATE=2026-02-03 sh bin/close-phase.sh BLOQUEADA -m 'se bloquea a mitad' > "$WORK/close.log" 2>&1)
     if cmp -s "$d/.ai/STATE.md" "$WORK/close.before" && [ "$(grep -c '02/03 BLOQUEADA' "$d/.ai/STATE.md")" = 1 ]; then ok 'repetirlo no cambia nada ni repite la línea'
     else fail 'close-phase.sh no es idempotente'; fi
+    # --sync: «Pendientes en otros repos» copia el **Cambio:** y no corta a media palabra.
+    sed 's/^> \*\*Repos hermanos:\*\*.*/> **Repos hermanos:** `hermano`/' "$d/.ai/project/README.md" > "$d/r.tmp" && mv "$d/r.tmp" "$d/.ai/project/README.md"
+    printf '%s\n' '| 7 | 2026-02-03 | hermano | visible | — | Un hallazgo largo que no cabe y que sigue y sigue. **Cambio:** renombrar el campo notifications_enabled por notifications.enabled en el formulario de ajustes y en su test. **Origen:** 02/03. | — | abierto |' >> "$d/.ai/BACKLOG.md"
+    (cd "$d" && sh bin/close-phase.sh --sync > "$WORK/close.log" 2>&1)
+    if grep -q '^| #7 | hermano | renombrar el campo notifications_enabled por notifications.enabled en el formulario de ajustes y… |' "$d/.ai/STATE.md" \
+       && ! grep -q '^| #7 .*Origen' "$d/.ai/STATE.md" && ! grep -q '^| #7 .*Un hallazgo largo' "$d/.ai/STATE.md" \
+       && ! grep -q '^| #7 .*\.\.\.' "$d/.ai/STATE.md"; then ok '--sync: pendientes en otros repos con el **Cambio:**, cortado en una palabra entera'
+    else fail '--sync no copia el **Cambio:** de la fila del BACKLOG:'; grep '^| #7' "$d/.ai/STATE.md" | sed 's/^/      /'; fi
     # HECHA: el puntero avanza (no queda ninguna fase pendiente) y los contadores siguen al día.
     (cd "$d" && sh bin/close-phase.sh HECHA > "$WORK/close.log" 2>&1)
     if grep -qx -- '- \*\*Fase activa:\*\* —' "$d/.ai/STATE.md" && grep -qx -- '- \*\*Archivo de la fase:\*\* —' "$d/.ai/STATE.md" \

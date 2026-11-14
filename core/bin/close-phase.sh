@@ -133,7 +133,13 @@ for repo in $REPOS; do
         r = $4; gsub(/[ \t`]/, "", r); if (r != a) next
         st = $(NF - 1); sub(/^[ \t]+/, "", st); sub(/[ \t]+$/, "", st); if (st ~ /^(cerrado|descartado)/) next
         id = $2; gsub(/[ \t]/, "", id)
-        tx = $7; sub(/^[ \t]+/, "", tx); sub(/[ \t]+$/, "", tx); gsub(/\|/, "/", tx); if (length(tx) > 100) tx = substr(tx, 1, 97) "..."
+        tx = $7; sub(/^[ \t]+/, "", tx); sub(/[ \t]+$/, "", tx); gsub(/\|/, "/", tx)
+        # Si la fila lleva **Cambio:**, es ese texto (hasta el siguiente **Campo:**), no el comienzo del hallazgo.
+        if (match(tx, /\*\*Cambio:\*\*/)) {
+            tx = substr(tx, RSTART + RLENGTH); sub(/\*\*[A-Za-zñé]+:\*\*.*$/, "", tx)
+            sub(/^[ \t]+/, "", tx); sub(/[ \t.;,]+$/, "", tx)
+        }
+        if (length(tx) > 100) { tx = substr(tx, 1, 99); sub(/[ \t]+[^ \t]*$/, "", tx); tx = tx "…" }
         print id "\t" a "\t" tx "\t" (index($0, "**Despliegue:**") ? "sí" : "no") "\t" st
     }' "$AI/BACKLOG.md" >> "$TMPD/xpend"
 done
@@ -153,7 +159,7 @@ while read -r s e p; do
     f=$AI/epics/$e/phase-$p.md
     if [ "$s" = ESPERA_EVIDENCIA ]; then
         falta=$(awk '/^## .*Criterios de éxito/ { f = 1; next } f && /^(## |---)/ { exit }
-            f && /^- \[ \]/ { l = $0; sub(/^- \[ \] */, "", l); if (length(l) > 80) l = substr(l, 1, 77) "..."; printf "%s%s", (n++ ? "; " : ""), l }' "$f" 2> /dev/null)
+            f && /^- \[ \]/ { l = $0; sub(/^- \[ \] */, "", l); if (length(l) > 80) { l = substr(l, 1, 79); sub(/[ \t]+[^ \t]*$/, "", l); l = l "…" } printf "%s%s", (n++ ? "; " : ""), l }' "$f" 2> /dev/null)
         printf '%s\n' "- $e/$p — falta: ${falta:-la evidencia de la persona}." >> "$TMPD/body-espera"
     else
         mot=$(sed -n 's/^> \*\*Pospuesta:\*\* *//p' "$f" 2> /dev/null | head -n 1)
