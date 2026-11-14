@@ -50,6 +50,9 @@ y el slug, kebab-case.
   `CAMBIO AUTORIZADO` necesita antes una decisión fechada en `.ai/DOMAIN.md §Decisiones tomadas`; si contradice una
   anterior, se escribe como enmienda de esa.
 - **Los campos propios del stack** que traiga la plantilla (p. ej. migraciones) se rellenan según `.ai/RULES.md`.
+  Cada columna que liste «Migraciones» se contrasta con la fase que la crea: si la fase que la usa no es la que la
+  crea, la que la crea la lista en sus «Archivos». Una columna que sólo está en el epic-plan acaba en una migración
+  `add_*` aparte.
 - **Decisiones pendientes**: cada una se crea primero como fila de `.ai/DOMAIN.md §Decisiones pendientes`, con
   `Bloquea` en la forma `NN/FF` (épica/fase) o `NN` (épica completa). El epic-plan sólo nombra los ids y, si
   aporta, la recomendación argumentada. **Nunca una tabla propia**: una copia de `DOMAIN.md` acaba contradiciéndolo.

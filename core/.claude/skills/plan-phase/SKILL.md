@@ -179,6 +179,9 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
      en la base y nadie lo ejecutó al planificar. Un ancla que puede aparecer en el texto de
      otras fases (un número de fase: la fila de un BACKLOG que cita «fase 06/06» como referencia hacia delante) se
      ancla a `Origen:` o a un nombre propio de la fase; «imprime 1 (hoy 0)» ya daba 1 al empezar.
+   - **Cada columna o campo que la fase lee o escribe** se localiza en el archivo de la fase anterior (o la migración)
+     que la crea. Si no existe, entra en los «Archivos» de esta fase o se corrige la anterior: dar por hecha una
+     columna que nadie creó abrió el mismo STOP & ASK en tres fases de una épica.
    - **Un criterio con `$` en el patrón usa `grep -F` y comillas simples** (`grep -cF '?User $actor' …`): entre comillas
      dobles hace falta `\$`, y según el `grep` del entorno (ugrep, p. ej.) un `?` o un `$` se interpretan y la orden
      imprime 0 aunque el código cumpla.
