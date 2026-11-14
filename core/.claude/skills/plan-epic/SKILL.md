@@ -50,6 +50,9 @@ y el slug, kebab-case.
   `CAMBIO AUTORIZADO` necesita antes una decisión fechada en `.ai/DOMAIN.md §Decisiones tomadas`; si contradice una
   anterior, se escribe como enmienda de esa.
 - **Los campos propios del stack** que traiga la plantilla (p. ej. migraciones) se rellenan según `.ai/RULES.md`.
+  Cada columna que liste «Migraciones» se contrasta con la fase que la crea: si la fase que la usa no es la que la
+  crea, la que la crea la lista en sus «Archivos». Una columna que sólo está en el epic-plan acaba en una migración
+  `add_*` aparte.
 - **Decisiones pendientes**: cada una se crea primero como fila de `.ai/DOMAIN.md §Decisiones pendientes`, con
   `Bloquea` en la forma `NN/FF` (épica/fase) o `NN` (épica completa). El epic-plan sólo nombra los ids y, si
   aporta, la recomendación argumentada. **Nunca una tabla propia**: una copia de `DOMAIN.md` acaba contradiciéndolo.
@@ -107,6 +110,9 @@ y el slug, kebab-case.
   área), pasa a `Destino` de la épica o se nombra en su «Fuera de alcance».
   Las filas que abrió una `/review-epic` (su Hallazgo empieza por «Revisión de la épica») y que la persona decidió
   llevar a una épica de corrección son su base: se les pone `Destino` aquí, en cuanto la épica existe.
+  **Las filas de `.ai/PROTOCOL.md` de alcance `proyecto` en `propuesta`** se listan junto a las del backlog y se
+  pregunta a la persona cuáles se aplican en esta planificación: las de `núcleo` y `stack` salen por
+  `bin/protocol-feedback.sh`, pero éstas sólo avanzan si la planificación las recoge. Las duplicadas se descartan.
 - Añade una fila por fase a `.ai/STATE.md §Mapa de fases`, en estado `SIN_PLANIFICAR` mientras no exista el archivo
   de la fase.
 

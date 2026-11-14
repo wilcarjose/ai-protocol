@@ -80,7 +80,8 @@ uno o dos entregables, el contrato sin cambios y, si la plantilla lo pide, «Mig
   supuestos que ya no valen del traspaso de la fase anterior (`sh bin/handoff.sh`) y con todo lo que el §2 o el §3
   mandan escribir (una nota, un test, una fila): cada archivo que nombran está en el §4. Una fase que crea una feature o una
   entidad lista `.ai/project/COMMIT-SCOPES.md` en «Modificar»: su ámbito se registra antes del primer commit que lo usa
-  (`bin/check-protocol.sh` falla si no). Una fase que instala una
+  (`bin/check-protocol.sh` falla si no); si la fase **estrena** un ámbito, ese registro va en la **primera** fila del
+  Plan de commits, no en una posterior: el gate falla en el primer commit que usa el ámbito. Una fase que instala una
   dependencia lista `.ai/project/DECISIONS.md` en «Modificar»: la dependencia entra con su fila
   (`.ai/WORKFLOW.md §Dependencia nueva`).
 - **Tests donde puedan ejecutarse.** Cada test va en la suite que puede ejecutarlo (`.ai/rules/tests.md`). Nunca
@@ -179,6 +180,12 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
      en la base y nadie lo ejecutó al planificar. Un ancla que puede aparecer en el texto de
      otras fases (un número de fase: la fila de un BACKLOG que cita «fase 06/06» como referencia hacia delante) se
      ancla a `Origen:` o a un nombre propio de la fase; «imprime 1 (hoy 0)» ya daba 1 al empezar.
+   - **Cada columna o campo que la fase lee o escribe** se localiza en el archivo de la fase anterior (o la migración)
+     que la crea. Si no existe, entra en los «Archivos» de esta fase o se corrige la anterior: dar por hecha una
+     columna que nadie creó abrió el mismo STOP & ASK en tres fases de una épica.
+   - **Un criterio con `$` en el patrón usa `grep -F` y comillas simples** (`grep -cF '?User $actor' …`): entre comillas
+     dobles hace falta `\$`, y según el `grep` del entorno (ugrep, p. ej.) un `?` o un `$` se interpretan y la orden
+     imprime 0 aunque el código cumpla.
    - **Un criterio no lleva comillas invertidas dentro de la orden**, ni siquiera entre comillas simples: la
      herramienta las toma por una sustitución de órdenes y la deniega
      (`grep -cE '| `(resend|revoke)` |' …`). Se busca el término sin ellas, con `.` en su lugar o con `[|]`
