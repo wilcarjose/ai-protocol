@@ -110,6 +110,9 @@ y el slug, kebab-case.
   área), pasa a `Destino` de la épica o se nombra en su «Fuera de alcance».
   Las filas que abrió una `/review-epic` (su Hallazgo empieza por «Revisión de la épica») y que la persona decidió
   llevar a una épica de corrección son su base: se les pone `Destino` aquí, en cuanto la épica existe.
+  **Las filas de `.ai/PROTOCOL.md` de alcance `proyecto` en `propuesta`** se listan junto a las del backlog y se
+  pregunta a la persona cuáles se aplican en esta planificación: las de `núcleo` y `stack` salen por
+  `bin/protocol-feedback.sh`, pero éstas sólo avanzan si la planificación las recoge. Las duplicadas se descartan.
 - Añade una fila por fase a `.ai/STATE.md §Mapa de fases`, en estado `SIN_PLANIFICAR` mientras no exista el archivo
   de la fase.
 
