@@ -3,6 +3,20 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.46.0] — 2026-11-14
+
+### Cambiado
+
+- `phase/SKILL.md §Paso A` («Bloqueos previstos»): antes de dar un servicio por faltante porque no hay Docker, se corre el `check`/`up` del script de servicios del proyecto y se busca el binario en el `PATH` (#268).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un criterio con `$` en el patrón usa `grep -F` con comillas simples (#267); cada columna o campo que la fase lee o escribe se localiza en la fase o migración que la crea (#266).
+- `plan-epic/SKILL.md §Épica`: cada columna de «Migraciones» se contrasta con la fase que la crea (#266); el triaje lista las filas de `.ai/PROTOCOL.md` de alcance `proyecto` en `propuesta` (#262).
+- `review-epic/SKILL.md §5` y `phase/SKILL.md §Commits durante la fase`: el commit de la revisión es `chore(planning): review epic <NN>`, porque `epic-<NN>` no es un ámbito registrado (#263, #265).
+- `plan-phase/SKILL.md §Coherencia interna`: el ámbito de commit que la fase estrena se registra en la primera fila del Plan de commits (#264).
+
+### Corregido
+
+- `bin/close-phase.sh`: `--sync` copia el `**Cambio:**` de la fila del BACKLOG en «Pendientes en otros repos» y corta en una palabra entera, también en «Esperando evidencia» (#261).
+
 ## [2.45.0] — 2026-11-10
 
 ### Cambiado
