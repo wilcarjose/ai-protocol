@@ -114,6 +114,10 @@ completar su evidencia, §Evidencia humana). Mientras una fase no esté `HECHA`,
    `/review-epic` en una sesión nueva.
 4. **Si alguna no se cumple**, la épica sigue `EN_CURSO` con esa casilla sin marcar: STOP & ASK con cada criterio que
    falla y su salida (una fase nueva, corregir el criterio o aceptar el cierre). La fase se cierra `HECHA` igualmente.
+5. **Una casilla que se cumple después de cerrar la última fase** (una fila de un runbook, una evidencia que llega
+   tarde) la marca quien la cumple y, si era la última, cierra la épica en ese mismo commit, `chore(planning): close
+   epic <NN>`, con los pasos 1 a 3. El guardián falla con una épica `EN_CURSO` que tiene todas sus fases `HECHA` y
+   todas sus casillas marcadas.
 
 El guardián falla si el estado de una épica no cuadra con su mapa.
 
