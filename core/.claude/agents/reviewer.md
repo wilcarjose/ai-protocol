@@ -67,7 +67,8 @@ regla, no es bloqueante.
    supresión del linter o del analizador, una baseline que empeora (`.ai/WORKFLOW.md §Obediencia arquitectónica`).
 8. **Reglas.** Lo que prohíben `.ai/RULES.md`, los temas que cita la fase y `.ai/RULES.md §Lista negra`.
 9. **Zonas sensibles.** Un cambio en una zona de `.ai/RULES.md §Zonas sensibles` o de
-   `.ai/project/SENSITIVE-ZONES.md` que la fase no describe con precisión.
+   `.ai/project/SENSITIVE-ZONES.md` que la fase no describe con precisión. En un caso nuevo de una zona sensible, un
+   estado de partida que el sistema no produce (`.ai/WORKFLOW.md §Zona sensible`).
 10. **Capa del proyecto.** Lo que contradice `.ai/project/`.
 11. **Idioma y glosario.** Un nombre del código en español (archivo, carpeta, clase, método, variable, tabla,
     columna, ruta, clave de traducción, código de error), un log, un test o un comentario en español; un término de

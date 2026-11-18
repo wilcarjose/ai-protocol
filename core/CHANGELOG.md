@@ -8,6 +8,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 ### Cambiado
 
 - `plan-phase/SKILL.md §Coherencia interna`: cada ámbito del «Plan de commits», también el de un commit de documentación, es un transversal, `phase-<NN>-<FF>`, uno de `.ai/project/COMMIT-SCOPES.md` o uno que la primera fila registra (#270).
+- `WORKFLOW.md §2.9` y `agents/reviewer.md` (punto 9): el estado de partida de un caso de zona sensible se alcanza por donde el sistema lo produce; si se fuerza, tiene que ser alcanzable y el caso lo dice, y el revisor lo comprueba (#271).
 
 ### Al actualizar un proyecto
 
