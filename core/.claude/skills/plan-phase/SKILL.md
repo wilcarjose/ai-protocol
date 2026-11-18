@@ -83,7 +83,9 @@ uno o dos entregables, el contrato sin cambios y, si la plantilla lo pide, «Mig
   (`bin/check-protocol.sh` falla si no); si la fase **estrena** un ámbito, ese registro va en la **primera** fila del
   Plan de commits, no en una posterior: el gate falla en el primer commit que usa el ámbito. Una fase que instala una
   dependencia lista `.ai/project/DECISIONS.md` en «Modificar»: la dependencia entra con su fila
-  (`.ai/WORKFLOW.md §Dependencia nueva`).
+  (`.ai/WORKFLOW.md §Dependencia nueva`). **Cada ámbito del «Plan de commits»**, también el de un commit de
+  documentación (`docs(backlog): …`), es un transversal de `.ai/RULES.md §Ámbitos de commit`, `phase-<NN>-<FF>`, uno de
+  `.ai/project/COMMIT-SCOPES.md` o uno que la primera fila registra: el gate falla en el primer commit que lo usa.
 - **Tests donde puedan ejecutarse.** Cada test va en la suite que puede ejecutarlo (`.ai/rules/tests.md`). Nunca
   expresiones regulares sobre el código fuente (`.ai/WORKFLOW.md §Obediencia arquitectónica`).
 - **Criterios de éxito (§5).** Cada uno es un comando, y todos pueden cumplirse a la vez: no pidas «sin modificar el

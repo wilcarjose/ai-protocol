@@ -3,6 +3,16 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Cambiado
+
+- `plan-phase/SKILL.md §Coherencia interna`: cada ámbito del «Plan de commits», también el de un commit de documentación, es un transversal, `phase-<NN>-<FF>`, uno de `.ai/project/COMMIT-SCOPES.md` o uno que la primera fila registra (#270).
+
+### Al actualizar un proyecto
+
+- Una épica `EN_CURSO` con todas sus fases `HECHA` y todas las casillas de su «Criterio de cierre» marcadas hace fallar `bin/check-docs.sh`: ciérrala (`.claude/skills/phase/cierre.md §Cierre de épica`) (#274).
+
 ## [2.46.0] — 2026-11-14
 
 ### Cambiado
