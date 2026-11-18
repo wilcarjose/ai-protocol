@@ -10,6 +10,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 - `plan-phase/SKILL.md §Coherencia interna`: cada ámbito del «Plan de commits», también el de un commit de documentación, es un transversal, `phase-<NN>-<FF>`, uno de `.ai/project/COMMIT-SCOPES.md` o uno que la primera fila registra (#270).
 - `WORKFLOW.md §2.9` y `agents/reviewer.md` (punto 9): el estado de partida de un caso de zona sensible se alcanza por donde el sistema lo produce; si se fuerza, tiene que ser alcanzable y el caso lo dice, y el revisor lo comprueba (#271).
 - `plan-phase/SKILL.md §Antes de dar el plan por listo`: un ayudante compartido de los E2E (`e2e/*.ts`) cuenta como una función: su `grep` en los demás specs los lista y el §4 los nombra en «Archivos» (#272).
+- `review-epic/SKILL.md §2` (Criterio de cierre): la revisión corre `bash bin/verify.sh --all` y cita el recuento de tests de su salida, no el de un sello (#273).
 
 ### Al actualizar un proyecto
 
