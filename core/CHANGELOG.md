@@ -3,6 +3,23 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.47.0] — 2026-11-18
+
+### Cambiado
+
+- `plan-phase/SKILL.md §Coherencia interna`: cada ámbito del «Plan de commits», también el de un commit de documentación, es un transversal, `phase-<NN>-<FF>`, uno de `.ai/project/COMMIT-SCOPES.md` o uno que la primera fila registra (#270).
+- `WORKFLOW.md §2.9` y `agents/reviewer.md` (punto 9): el estado de partida de un caso de zona sensible se alcanza por donde el sistema lo produce; si se fuerza, tiene que ser alcanzable y el caso lo dice, y el revisor lo comprueba (#271).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un ayudante compartido de los E2E (`e2e/*.ts`) cuenta como una función: su `grep` en los demás specs los lista y el §4 los nombra en «Archivos» (#272).
+- `review-epic/SKILL.md §2` (Criterio de cierre): la revisión corre `bash bin/verify.sh --all` y cita el recuento de tests de su salida, no el de un sello (#273).
+- `bin/check-docs.sh` (chequeo del estado de la épica): falla una épica `EN_CURSO` con todas las fases `HECHA` y todas las casillas del «Criterio de cierre» marcadas; `phase/cierre.md §Cierre de épica` dice cómo se cierra una cuya última casilla se cumple después de la última fase (#274).
+- `plan-epic/SKILL.md §Épica` («Criterio de cierre»): cada cosa que cuenta una casilla (filas de un runbook, términos, casos) se contrasta con la fase que la crea, y esa fase la lista en sus «Archivos» (#275).
+- `phase/cierre.md §Entrega` (paso 3): la URL que imprime `gh pr create` se guarda tal cual para la línea del reporte final (#276).
+- `agents/reviewer.md` (punto 11): el idioma se comprueba en cada comentario y nombre añadido del diff, también en archivos fuera de `src/` (#277).
+
+### Al actualizar un proyecto
+
+- Una épica `EN_CURSO` con todas sus fases `HECHA` y todas las casillas de su «Criterio de cierre» marcadas hace fallar `bin/check-docs.sh`: ciérrala (`.claude/skills/phase/cierre.md §Cierre de épica`) (#274).
+
 ## [2.46.0] — 2026-11-14
 
 ### Cambiado

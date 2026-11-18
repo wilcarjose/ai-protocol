@@ -83,7 +83,9 @@ uno o dos entregables, el contrato sin cambios y, si la plantilla lo pide, «Mig
   (`bin/check-protocol.sh` falla si no); si la fase **estrena** un ámbito, ese registro va en la **primera** fila del
   Plan de commits, no en una posterior: el gate falla en el primer commit que usa el ámbito. Una fase que instala una
   dependencia lista `.ai/project/DECISIONS.md` en «Modificar»: la dependencia entra con su fila
-  (`.ai/WORKFLOW.md §Dependencia nueva`).
+  (`.ai/WORKFLOW.md §Dependencia nueva`). **Cada ámbito del «Plan de commits»**, también el de un commit de
+  documentación (`docs(backlog): …`), es un transversal de `.ai/RULES.md §Ámbitos de commit`, `phase-<NN>-<FF>`, uno de
+  `.ai/project/COMMIT-SCOPES.md` o uno que la primera fila registra: el gate falla en el primer commit que lo usa.
 - **Tests donde puedan ejecutarse.** Cada test va en la suite que puede ejecutarlo (`.ai/rules/tests.md`). Nunca
   expresiones regulares sobre el código fuente (`.ai/WORKFLOW.md §Obediencia arquitectónica`).
 - **Criterios de éxito (§5).** Cada uno es un comando, y todos pueden cumplirse a la vez: no pidas «sin modificar el
@@ -204,7 +206,10 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
      el entregable se escribe para cumplirlos. Si no se puede (el campo nuevo es el entregable), un test que tendría
      que cambiar lo decide el Tech Lead (`.ai/WORKFLOW.md §Un test existente tendría que cambiar`): se le pregunta
      ahora, no en el Paso A; si acepta, el §7 cita qué test cambia y cómo, y el §4 lo lista en «Modificar». A estos
-     efectos, una factoría de test **es** una función: lo que crea por defecto es lo que devuelve. Una fase que
+     efectos, una factoría de test **es** una función, y también un ayudante compartido de los E2E (`e2e/*.ts`): lo
+     que cambia en él (la IP que presenta) lo ven todos los specs que lo llaman, y el cierre corre la suite entera y
+     no puede tocar el que falla. Su `grep` en los demás specs los lista, y el §4 los nombra en «Archivos». De una
+     factoría, lo que crea por defecto es lo que devuelve. Una fase que
      cambió lo que crea por defecto una factoría (`UserFactory` pasa a crear también el tenant personal del
      usuario) rompió los tests de fases anteriores que la usaban, sin que el `grep` de este punto se hiciera.
      Cuando la fase autoriza cambiar aserciones de tests existentes por un cambio de datos o de configuración (un

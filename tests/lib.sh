@@ -208,6 +208,7 @@ estropea() {
         # Las secciones se buscan por su nombre: sin el número delante, la casilla sin marcar se sigue viendo.
         2n) edit .ai/epics/01-demo/phase-02.md 's/^## [0-9][0-9]*\. /## /'
             awk_edit .ai/epics/01-demo/phase-02.md '!d && /^- \[x\]/ { sub(/\[x\]/, "[ ]"); d = 1 } { print }' ;;
+        3v) sed -i 's/\(\*\*Estado:\*\* *\)CERRADA/\1EN_CURSO/' .ai/epics/01-demo/epic-plan.md ;;
         3)  awk_edit .ai/epics/01-demo/epic-plan.md '!d && /^- \[x\]/ { sub(/\[x\]/, "[ ]"); d = 1 } { print }' ;;
         4)  printf '\nVer fase 01/99.\n' >> .ai/BACKLOG.md ;;
         5)  edit .ai/epics/01-demo/phase-02.md 's/^> \*\*Migraciones:\*\* ninguna$/> **Migraciones:** autorizadas (users)/' ;;
@@ -427,6 +428,7 @@ guardian_cases() {
     accept  2eh 'fases: bin/verify.sh sin evidence/ en una fase anterior al corte'
     accept  2ec 'fases: bin/verify.sh sin evidence/ en una fase anterior al corte que fija el proyecto (EVIDENCE_FROM)'
     provoke 3  'épicas: una CERRADA con su cierre sin marcar'        'casilla(s) del «Criterio de cierre» sin marcar'
+    provoke 3v 'épicas: todo hecho y marcado, pero EN_CURSO'         'EN_CURSO con todas las fases HECHA y todas las casillas'
     provoke 3n 'épicas: cita una decisión que no existe'             'cita D9, que no existe'
     accept  3a 'épicas: cita una decisión archivada en .ai/archive/DOMAIN.md'
     provoke 4  'referencias: «fase 01/99» en BACKLOG.md'             'cita la fase 01/99'

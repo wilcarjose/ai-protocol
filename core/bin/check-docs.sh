@@ -103,6 +103,7 @@
 #       Variante: marca `bash bin/verify.sh` en «Verificación» de una HECHA con
 #       «Fecha:» 2026-10-23 o posterior, sin enlazar un archivo de evidence/.
 #    3. en un epic-plan CERRADA, desmarca una casilla del criterio de cierre.
+#       Variante: en una épica con todo HECHA y marcado, deja «Estado: EN_CURSO».
 #    4. escribe «fase 01/99» en .ai/BACKLOG.md.
 #    5. pon «Migraciones: autorizadas (users)» en una fase HECHA sin fila en
 #       el manifiesto.
@@ -584,7 +585,13 @@ for d in "$AI"/epics/*/; do
         SIN_EMPEZAR)
             [ "$started" -eq 0 ] || bad "$r: SIN_EMPEZAR, pero el mapa tiene fases suyas empezadas" ;;
         EN_CURSO)
-            [ "$started" -gt 0 ] || bad "$r: EN_CURSO, pero ninguna fase suya ha empezado en el mapa" ;;
+            [ "$started" -gt 0 ] || bad "$r: EN_CURSO, pero ninguna fase suya ha empezado en el mapa"
+            # Todo hecho y todo marcado, pero sin cerrar: la última casilla se cumplió después de cerrar la última fase.
+            if [ -n "$rows" ] && [ "$unfinished" -eq 0 ]; then
+                crit=$(section "$plan" 'Criterio de cierre')
+                [ "$(printf '%s\n' "$crit" | grep -c '^- \[x\]')" -gt 0 ] && [ "$(printf '%s\n' "$crit" | grep -c '^- \[ \]')" -eq 0 ] \
+                    && bad "$r: EN_CURSO con todas las fases HECHA y todas las casillas del «Criterio de cierre» marcadas; ciérrala (.claude/skills/phase/cierre.md §Cierre de épica)"
+            fi ;;
         CERRADA)
             { [ -n "$rows" ] && [ "$unfinished" -eq 0 ]; } || bad "$r: CERRADA, pero el mapa tiene fases suyas sin HECHA"
             n=$(section "$plan" 'Criterio de cierre' | grep -c '^- \[ \]')

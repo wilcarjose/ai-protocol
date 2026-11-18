@@ -95,6 +95,11 @@ CLI con `--dry-run`; lo que pida de más es parada.
 La tarea toca una de las zonas que `.ai/RULES.md §Zonas sensibles` declara (autenticación, pagos, cálculos de los
 que depende el negocio…) de una forma que la fase no describe con precisión.
 
+**El estado de partida de un caso de zona sensible se alcanza por donde el sistema lo produce** (las Actions, las
+tareas o los endpoints que lo crean), no se fabrica. Si se fuerza con `update()` o con una factoría, tiene que ser un
+estado alcanzable, y el caso lo dice en un comentario. Un `past_due` con el periodo en el futuro, que el sistema no
+genera, pasó el plan, el cierre y la revisión de una fase, y la corrección real quedó sin hacer.
+
 ### 2.10 Un criterio de éxito no se puede cumplir tal como está escrito
 
 Cada casilla del §5 de la fase se ejecuta **tal como está escrita**: el comando que dice, contra lo que dice y con
