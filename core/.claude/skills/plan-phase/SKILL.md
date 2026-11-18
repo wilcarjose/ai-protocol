@@ -206,7 +206,10 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
      el entregable se escribe para cumplirlos. Si no se puede (el campo nuevo es el entregable), un test que tendría
      que cambiar lo decide el Tech Lead (`.ai/WORKFLOW.md §Un test existente tendría que cambiar`): se le pregunta
      ahora, no en el Paso A; si acepta, el §7 cita qué test cambia y cómo, y el §4 lo lista en «Modificar». A estos
-     efectos, una factoría de test **es** una función: lo que crea por defecto es lo que devuelve. Una fase que
+     efectos, una factoría de test **es** una función, y también un ayudante compartido de los E2E (`e2e/*.ts`): lo
+     que cambia en él (la IP que presenta) lo ven todos los specs que lo llaman, y el cierre corre la suite entera y
+     no puede tocar el que falla. Su `grep` en los demás specs los lista, y el §4 los nombra en «Archivos». De una
+     factoría, lo que crea por defecto es lo que devuelve. Una fase que
      cambió lo que crea por defecto una factoría (`UserFactory` pasa a crear también el tenant personal del
      usuario) rompió los tests de fases anteriores que la usaban, sin que el `grep` de este punto se hiciera.
      Cuando la fase autoriza cambiar aserciones de tests existentes por un cambio de datos o de configuración (un
