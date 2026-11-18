@@ -156,6 +156,7 @@ Una orden encadenada no encaja con los permisos de `.claude/settings.json` y, si
    rojo es el esperado. **Un status no se publica a mano**: sólo este script, que antes corre el verify.
 3. El PR, si no existe, con el cuerpo que commiteó el paso 14 de §Cierre de fase:
    `gh pr create --base <rama base> --title "<título>" --body-file .ai/epics/<NN-slug>/evidence/<FF>-pr.md`.
+   **Guarda la URL que imprime, tal cual:** es la línea del §Reporte final punto 5.
    - **La rama base**, `epic/<NN-slug>` si la épica la declara y `main` si no.
    - **El título, en inglés y en Conventional Commits** (`feat(listings): publish listings with photos`), con los
      ámbitos de `.ai/RULES.md §Ámbitos de commit`: con squash es el mensaje del commit.
