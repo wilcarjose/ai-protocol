@@ -14,6 +14,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 - `bin/check-docs.sh` (chequeo del estado de la épica): falla una épica `EN_CURSO` con todas las fases `HECHA` y todas las casillas del «Criterio de cierre» marcadas; `phase/cierre.md §Cierre de épica` dice cómo se cierra una cuya última casilla se cumple después de la última fase (#274).
 - `plan-epic/SKILL.md §Épica` («Criterio de cierre»): cada cosa que cuenta una casilla (filas de un runbook, términos, casos) se contrasta con la fase que la crea, y esa fase la lista en sus «Archivos» (#275).
 - `phase/cierre.md §Entrega` (paso 3): la URL que imprime `gh pr create` se guarda tal cual para la línea del reporte final (#276).
+- `agents/reviewer.md` (punto 11): el idioma se comprueba en cada comentario y nombre añadido del diff, también en archivos fuera de `src/` (#277).
 
 ### Al actualizar un proyecto
 
