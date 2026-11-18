@@ -77,7 +77,9 @@ y el slug, kebab-case.
 - **Criterio de cierre**: una cifra literal que una fase posterior puede mover (25 `X-Request-Id`, 5 filas de un
   runbook, medidas en un prototipo) se escribe como cota (`≥ 25`) o con la cuenta del final de la épica. Y antes de
   afirmar «ningún test existente cambia», un `grep` de los tests que aserten sobre lo que la épica cambia, con su salida
-  en el epic-plan.
+  en el epic-plan. Y cada cosa que una casilla cuenta (las filas de un runbook, unos términos, unos casos) se
+  contrasta con la fase que la crea, y esa fase la lista en sus «Archivos», como las columnas de «Migraciones»: una
+  fila que llegó fuera de una fase dejó la casilla de la épica sin quien la cumpliera.
   Comandos que se pueden cumplir, medidos contra el repo al escribirlos
   (`.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por listo`) y contra el **estado final previsto** de las
   fases, que es contra el que los ejecuta quien cierra la épica. Un `grep` que exige que desaparezca un texto que
