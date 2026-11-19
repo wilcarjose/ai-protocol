@@ -8,6 +8,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 ### Cambiado
 
 - `plan-epic/SKILL.md §Antes de dar la épica por lista` (paso 7): la sesión de planificación firma el `verify` de su PR con `sh bin/signoff.sh` y no mergea; si el modo auto lo deniega, deja `! sh bin/signoff.sh` para la persona (#279).
+- `phase/SKILL.md §Paso A`: las órdenes de instalación pueden ser denegadas por el modo auto aunque estén en el `allow`; se piden a la persona con `! <orden>` en las viñetas (#280).
 
 ## [2.47.0] — 2026-11-18
 
