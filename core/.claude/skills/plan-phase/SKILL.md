@@ -220,6 +220,9 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
      listaba `["dashboard"]` y falla en cuanto el manifiesto gana `settings`) se buscan al planificar y el §4 los
      nombra como cambio autorizado, con su aserción nueva, en vez de «sólo casos nuevos»: la fase que pedía «sólo casos
      nuevos» costó una parada con pregunta al Tech Lead.
+     Igual un selector por rol (`getByRole("link")`): si la fase añade un elemento de ese rol a una pantalla, un `grep`
+     de ese selector en los tests existentes lista los que dejan de ser únicos, y el §4 los nombra en «Modificar»
+     con el cambio de selector autorizado (una fase que prometía «no cambian» paró por un segundo enlace).
      Si la fase **alarga una lista cerrada** (un enum, un catálogo, `auditActions`), `tsc` y la suite se miden con el
      elemento ya añadido, no sólo con la copia del contrato, y se autoriza cada aserción que cuente esa lista
      (`toHaveLength(12)` en un test de otro archivo) con la fila del plan de commits en la que cambia: la fase que

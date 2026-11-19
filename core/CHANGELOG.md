@@ -3,6 +3,14 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.48.0] — 2026-11-19
+
+### Cambiado
+
+- `plan-epic/SKILL.md §Antes de dar la épica por lista` (paso 7): la sesión de planificación firma el `verify` de su PR con `sh bin/signoff.sh` y no mergea; si el modo auto lo deniega, deja `! sh bin/signoff.sh` para la persona (#279).
+- `phase/SKILL.md §Paso A`: las órdenes de instalación pueden ser denegadas por el modo auto aunque estén en el `allow`; se piden a la persona con `! <orden>` en las viñetas (#280).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un elemento nuevo de un rol que un test existente busca con un selector por rol se lista en «Modificar» con el cambio de selector autorizado (#281).
+
 ## [2.47.0] — 2026-11-18
 
 ### Cambiado

@@ -59,6 +59,9 @@ mecánico lo corriges en el archivo de la fase (entra en el commit de arranque; 
   El contraste vale en `dontAsk` o `default`; con los permisos omitidos sólo cuenta el `deny`. Es por lectura y no
   prueba nada (una `VAR=valor orden` no encaja con un `allow` de la orden sola): lo que dudes se lista como «puede pedir
   permiso», no como «no cabe».
+  **Las órdenes de instalación** (`npm i`, `composer require`…) pueden ser denegadas por el modo auto aunque estén en
+  el `allow` y la fase las autorice: pídelas a la persona en las viñetas como `! <orden>`, antes de ejecutar, y para
+  hasta que las haya lanzado.
 
 Responde con tres viñetas de lo que vas a construir, los archivos que crearás y modificarás, lo que la fase da por
 hecho y ya no es cierto, y las preguntas abiertas. **No esperes un visto bueno: da las viñetas y sigue por el Paso B

@@ -190,8 +190,10 @@ varios merges intermedios que no se quieren en `main`.
 
 7. **Entrega de la planificación.** Con `check-docs --strict` en verde, y sin preguntar, crea desde `main` la rama
    `chore/plan-epic-<NN-slug>`, el commit `chore(planning): plan epic <NN>, <qué>`, `git push -u origin <rama>` y
-   `gh pr create` con el resumen de la épica, sus fases y lo que queda fuera. Cada orden va suelta. **No firmes
-   `verify` (lo firma la persona) ni mergees**: lo hace el Tech Lead. Si el proyecto prefiere revisar antes del
+   `gh pr create` con el resumen de la épica, sus fases y lo que queda fuera. Cada orden va suelta. **Tras el PR,
+   firma con `sh bin/signoff.sh` (suelta) y no mergees**: lo hace el Tech Lead. Firmar no es aprobar: publica el
+   resultado real de `bin/verify.sh`. Si la orden se deniega, sigue `phase/cierre.md §Entrega` (paso 5) y deja como
+   última línea de tu entrega `! sh bin/signoff.sh` para la persona. Si el proyecto prefiere revisar antes del
    commit, lo declara con una línea en `.ai/project/README.md` (§Planificación: «Planificación: revisar antes de commitear») y
    entonces el commit y el PR esperan a que la persona lo pida.
 
