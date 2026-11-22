@@ -24,7 +24,7 @@
       "Read(**/*.jks)", "Read(**/*.keystore)", "Read(**/*.p8)", "Read(**/*.p12)", "Read(**/*.mobileprovision)", "Read(./credentials.json)",
       "Read(~/.ssh/**)", "Read(~/.aws/**)", "Read(~/.gnupg/**)", "Read(~/.config/gh/**)", "Read(~/.expo/**)",
       "Read(~/.docker/config.json)", "Read(~/.npmrc)", "Read(~/.netrc)", "Read(~/.kube/config)",
-      "Bash(git push * main*)", "Bash(git push *:*)", "Bash(git push */main*)", "Bash(git push *+*)",
+      "Bash(git push * main*)", "Bash(git push *:**)", "Bash(git push */main*)", "Bash(git push *+*)",
       "Bash(git push -f*)", "Bash(git push * -f*)", "Bash(git push *--force*)",
       "Bash(git push -d*)", "Bash(git push * -d*)", "Bash(git push *--delete*)",
       "Bash(git push *--mirror*)", "Bash(git push *--all*)", "Bash(git push *--tags*)",

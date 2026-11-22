@@ -3,6 +3,12 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Corregido
+
+- `.claude/settings.json` §deny: `Bash(git push *:*)` pasa a `Bash(git push *:**)`. Claude Code lee un `:*` final como la sintaxis antigua de prefijo, así que con el `*` de delante la regla se tomaba literal y no denegaba nunca un push con refspec (`git push origin HEAD:main`); con `--dangerously-skip-permissions`, donde sólo cuenta `deny`, ese push pasaba. `tests/structure.sh` comprueba ahora ese push y que ninguna regla acabe en `:*` con otro `*` delante.
+
 ## [1.9.0] — 2026-11-08
 
 Compatible con el núcleo `>=2.44.0 <3.0.0`.

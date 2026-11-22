@@ -206,6 +206,13 @@ for s in $STACKS; do
     perms "$f" deny > "$TMPD/$s.deny"
     matches 'gh api -X POST repos/x/x/statuses/x -f state=success -f context=verify' "$TMPD/$s.deny" \
         || bad "$f no deniega publicar un status a mano (gh api …/statuses/…): sólo lo publica bin/signoff.sh"
+    matches 'git push origin HEAD:main' "$TMPD/$s.deny" \
+        || bad "$f no deniega un push con refspec (git push origin HEAD:main)"
+    # Claude Code lee un «:*» final como la sintaxis antigua de prefijo: con otro «*» delante, el patrón se toma
+    # literal y no encaja nunca. matches() no lo ve, porque en un glob «*:*» sí es comodín.
+    cat "$TMPD/$s.allow" "$TMPD/$s.deny" | grep -E '\*.*:\*$' | while read -r p; do
+        bad "$f: «Bash($p)» acaba en «:*» con otro «*» delante; Claude Code lo toma como prefijo literal y no encaja nunca (con «:**» es comodín)"
+    done
     # Las órdenes de bin/ que citan los archivos del propio stack, sólo frente a sus permisos.
     # shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
     while read -r g; do
