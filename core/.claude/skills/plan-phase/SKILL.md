@@ -308,6 +308,9 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
      prescribirlo. Una fase prescribió registrar un middleware `onError` en el cliente; cualquier middleware hacía que
      la librería llamara a `Math.random()` en cada petición y Next lo registraba al prerenderizar (0 mensajes sin él,
      10 con él): hubo que cambiar de mecanismo y declarar la divergencia.
+   - **Un mecanismo medido para unas operaciones se mide para todas las del entregable, o se deja para todas.** Si la
+     fase fija el medido para `change` y `addons` y deja `trial` «al ejecutor», éste mide otra vez el mismo camino:
+     lo ya medido no se le vuelve a encargar.
    - **Una fila que cambia algo de lo que se genera un archivo que un gate compara con el commiteado** (el contrato,
      unos tipos: un request, un resource, una ruta, una regla de autorización) incluye su regeneración en la misma
      fila: si no, `bash bin/verify.sh --fast` sale rojo tras ella. Y lo que el §2 afirma de ese archivo generado se
@@ -360,5 +363,9 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
 6. **Tokens de la sesión**: `sh bin/session-tokens.sh` (suelta) y una línea en el chat con el total y lo que más
    gastó (por origen y el turno más caro). Es sólo de esta sesión.
 
-Planificar no se commitea solo: fuera de una fase, la IA sólo commitea si el Tech Lead lo pide
+7. **Entrega.** La de `.claude/skills/plan-epic/SKILL.md §Antes de dar la épica por lista` (paso 7), con el commit
+   `chore(planning): plan phase <NN>-<FF>`: rama, commit, push, `gh pr create` y `sh bin/signoff.sh` sin mergear, para
+   que el PR salga con el `verify` firmado. Rige también «Planificación: revisar antes de commitear».
+
+Fuera de la planificación, la IA sólo commitea si el Tech Lead lo pide
 (`.claude/skills/phase/SKILL.md §Commits durante la fase`).

@@ -3,6 +3,14 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.16.0] — 2026-11-24
+
+Compatible con el núcleo `>=2.44.0 <3.0.0`.
+
+### Cambiado
+
+- `.ai/rules/arquitectura.md §6` (Forma de las respuestas): la regla del helper de columnas JSON-objeto ya no da por hecho uno que el kit no trae; la primera fase con un Resource así lo crea y lleva un criterio `grep` que lo comprueba (#285).
+
 ## [3.15.1] — 2026-11-22
 
 Compatible con el núcleo `>=2.44.0 <3.0.0`.

@@ -57,7 +57,10 @@ regla, no es bloqueante.
    con lo que hay, es bloqueante. No compruebas su evidencia, que se escribe después. Si ya hay casillas marcadas,
    cada una tiene su salida en «Verificación» o en su archivo de evidencia y muestra lo que la casilla pide; marcarla
    con otra prueba, o una `[humano]` o `[entorno]` sin evidencia de la persona, es bloqueante
-   (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`).
+   (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`). Lee también el diff del archivo de la fase en su
+   `chore(phase-<NN>-<FF>): start` (`git show <hash del start> -- <archivo de la fase>`): un cambio de lo que
+   observa un entregable o de un criterio que no es mecánico (§2.10, «Excepción») y no cita la autorización del Tech
+   Lead es bloqueante, aunque el commit lo llame una corrección.
 4. **Dependencias.** Un paquete nuevo en `composer.json`, `package.json` o su lockfile que la fase no autoriza
    (`.ai/WORKFLOW.md §Dependencia nueva`).
 5. **Contrato.** Con `SIN CAMBIOS`, cualquier cambio de URL, verbo, campo, status o mensaje

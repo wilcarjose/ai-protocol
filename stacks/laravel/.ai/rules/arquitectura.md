@@ -244,8 +244,10 @@ el resto. Una característica del lenguaje se aplica sólo si **elimina líneas*
 Parte del contrato (`.ai/RULES.md §Contrato HTTP`), porque PHP y las bases de datos la rompen sin avisar:
 
 - **Una columna JSON-objeto sale siempre como objeto JSON**: `{}` si está vacía o es `NULL`, nunca `[]` ni `null`.
-  PHP serializa un array vacío como `[]`, así que la salida pasa por un único helper en `app/Http/Resources/`, también
-  en las respuestas que no usan un Resource. Ningún Resource escribe su propio `?: []` o `(object)`.
+  PHP serializa un array vacío como `[]`, así que la salida pasa por un único helper del proyecto (el kit no trae
+  ninguno): la primera fase que escribe un Resource con una columna así lo crea en `app/Http/Resources/`, y su §5
+  lleva un criterio `grep` que cuenta `?: []` y `(object)` en `app/Http/Resources/` fuera del helper (0). Vale
+  también para las respuestas que no usan un Resource. Ningún Resource escribe su propio `?: []` o `(object)`.
 - **Un booleano sale siempre como `true`/`false`**: toda columna booleana tiene cast `boolean` en su modelo, y la de
   un pivote se convierte en su único punto de salida. Sin cast, el motor puede devolverla como `0`/`1` o `'t'`/`'f'`.
 - **El orden de una lista es parte de la respuesta.** Toda consulta que pagina o cuyo orden ve el cliente termina en

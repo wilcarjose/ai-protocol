@@ -188,7 +188,7 @@ varios merges intermedios que no se quieren en `main`.
 6. **Tokens de la sesión**: `sh bin/session-tokens.sh` (suelta) y una línea en el chat con el total y lo que más
    gastó (por origen y el turno más caro). Es sólo de esta sesión.
 
-7. **Entrega de la planificación.** Con `check-docs --strict` en verde, y sin preguntar, crea desde `main` la rama
+7. **Entrega de la planificación** (también la de `/plan-phase` y `/review-epic`, que la citan). Con `check-docs --strict` en verde, y sin preguntar, crea desde `main` la rama
    `chore/plan-epic-<NN-slug>`, el commit `chore(planning): plan epic <NN>, <qué>`, `git push -u origin <rama>` y
    `gh pr create` con el resumen de la épica, sus fases y lo que queda fuera. Cada orden va suelta. **Tras el PR,
    firma con `sh bin/signoff.sh` (suelta) y no mergees**: lo hace el Tech Lead. Firmar no es aprobar: publica el
