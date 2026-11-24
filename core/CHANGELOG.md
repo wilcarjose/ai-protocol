@@ -3,6 +3,12 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Cambiado
+
+- `review-epic/SKILL.md §5` y `plan-phase/SKILL.md §Antes de dar el plan por listo` (paso 7): la revisión de una épica y la planificación de una fase hacen la misma entrega que `plan-epic` (paso 7): commit, push, PR y `sh bin/signoff.sh`, sin mergear; el PR ya no queda con el `verify` en «Expected» (#289).
+
 ## [2.48.0] — 2026-11-19
 
 ### Cambiado

@@ -360,5 +360,9 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
 6. **Tokens de la sesión**: `sh bin/session-tokens.sh` (suelta) y una línea en el chat con el total y lo que más
    gastó (por origen y el turno más caro). Es sólo de esta sesión.
 
-Planificar no se commitea solo: fuera de una fase, la IA sólo commitea si el Tech Lead lo pide
+7. **Entrega.** La de `.claude/skills/plan-epic/SKILL.md §Antes de dar la épica por lista` (paso 7), con el commit
+   `chore(planning): plan phase <NN>-<FF>`: rama, commit, push, `gh pr create` y `sh bin/signoff.sh` sin mergear, para
+   que el PR salga con el `verify` firmado. Rige también «Planificación: revisar antes de commitear».
+
+Fuera de la planificación, la IA sólo commitea si el Tech Lead lo pide
 (`.claude/skills/phase/SKILL.md §Commits durante la fase`).
