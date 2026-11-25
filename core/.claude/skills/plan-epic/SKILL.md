@@ -193,7 +193,9 @@ varios merges intermedios que no se quieren en `main`.
    `gh pr create` con el resumen de la épica, sus fases y lo que queda fuera. Cada orden va suelta. **Tras el PR,
    firma con `sh bin/signoff.sh` (suelta) y no mergees**: lo hace el Tech Lead. Firmar no es aprobar: publica el
    resultado real de `bin/verify.sh`. Si la orden se deniega, sigue `phase/cierre.md §Entrega` (paso 5) y deja como
-   última línea de tu entrega `! sh bin/signoff.sh` para la persona. Si el proyecto prefiere revisar antes del
+   última línea de tu entrega `! sh bin/signoff.sh` para la persona. **Tu última respuesta lleva la URL completa del PR**
+   (`https://github.com/<owner>/<repo>/pull/<N>`), como la imprime `gh pr create`, en una línea propia: no basta «PR
+   #N». Si el PR no se pudo crear, dice la orden que falta. Si el proyecto prefiere revisar antes del
    commit, lo declara con una línea en `.ai/project/README.md` (§Planificación: «Planificación: revisar antes de commitear») y
    entonces el commit y el PR esperan a que la persona lo pida.
 
