@@ -8,6 +8,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 ### Cambiado
 
 - `plan-phase/SKILL.md §Antes de dar el plan por listo`: un archivo que la fase borra o mueve se busca en `.ai/`, y los documentos que lo citan entran en «Modificar» (#292).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un test que la fase borra se cuenta, y `.ai/project/verify.conf` entra en «Archivos» con la baja de `MIN_TESTS` autorizada (#294).
 
 ## [2.49.0] — 2026-11-24
 
