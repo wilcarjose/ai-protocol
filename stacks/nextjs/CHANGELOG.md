@@ -2,6 +2,18 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## Sin publicar
+
+Compatible con el núcleo `>=2.44.0 <3.0.0`.
+
+### Añadido
+
+- `bin/verify.sh`: gate «claves», que falla si un catálogo de traducciones repite una clave en el mismo objeto (`JSON.parse` se queda con la última sin avisar). Revisa los archivos de `I18N_CATALOGS` (`.ai/project/verify.conf`; por omisión `src/shared/i18n/messages/*.json`) y pasa si no hay ninguno (#295).
+
+### Al actualizar un proyecto
+
+- Opcional: si los catálogos no están en `src/shared/i18n/messages/`, añadir `I18N_CATALOGS='<patrones>'` a `.ai/project/verify.conf` (el upgrade no toca ese archivo; sin la línea vale la ruta por omisión).
+
 ## [4.17.1] — 2026-11-22
 
 Compatible con el núcleo `>=2.44.0 <3.0.0`.

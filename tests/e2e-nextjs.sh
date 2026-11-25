@@ -166,6 +166,18 @@ else
 fi
 rm -f "$APP/src/app/Greeting.tsx"
 
+# Una clave repetida en un catálogo de traducciones: el gate «claves» (JSON.parse se quedaría con la última).
+mkdir -p "$APP/src/shared/i18n/messages"
+printf '{\n  "errors": { "quota": "a", "quota": "b" }\n}\n' > "$APP/src/shared/i18n/messages/es.json"
+(cd "$APP" && sh bin/verify.sh --fast > "$WORK/keys-gate.log" 2>&1)
+if gate_fails "$WORK/keys-gate.log" claves && grep -q 'clave repetida «quota»' "$WORK/keys-gate.log"; then
+    ok 'claves: una clave repetida en un catálogo hace fallar el gate «claves»'
+else
+    sed 's/^/      /' "$WORK/keys-gate.log"
+    fail 'claves: el gate «claves» no detecta una clave repetida'
+fi
+rm -rf "$APP/src/shared/i18n/messages"
+
 # Una ruta nueva en el OpenAPI, sin regenerar el cliente: el gate «contrato».
 edit "$APP/docs/contract/openapi.json" 's#"/demos/{id}": {#"/demos": { "get": { "responses": { "204": { "description": "Empty" } } } },\n    "/demos/{id}": {#'
 (cd "$APP" && sh bin/verify.sh --fast > "$WORK/contract-gate.log" 2>&1)
