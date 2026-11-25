@@ -182,6 +182,12 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
      en la base y nadie lo ejecutó al planificar. Un ancla que puede aparecer en el texto de
      otras fases (un número de fase: la fila de un BACKLOG que cita «fase 06/06» como referencia hacia delante) se
      ancla a `Origen:` o a un nombre propio de la fase; «imprime 1 (hoy 0)» ya daba 1 al empezar.
+   - **Un archivo que la fase borra o mueve** se busca en `.ai/` (`grep -rnF '<ruta>' .ai/`): cada documento que lo
+     cita entra en «Modificar» con la cita que cambia. Si no, `bin/check-docs.sh --strict` lo descubre al verificar y
+     la fase para con STOP & ASK (un test borrado que `.ai/DOMAIN.md` citaba).
+   - **Un test que la fase borra** se cuenta: sus casos, restados de los que la fase añade. Con neto negativo el conteo
+     queda por debajo de `MIN_TESTS` y `bin/verify.sh` sale ROJO al cerrar (1709 frente a 1713 por borrar un archivo
+     de 4 casos). La fase lista `.ai/project/verify.conf` en «Archivos» con la baja autorizada y el nuevo mínimo.
    - **Cada columna o campo que la fase lee o escribe** se localiza en el archivo de la fase anterior (o la migración)
      que la crea. Si no existe, entra en los «Archivos» de esta fase o se corrige la anterior: dar por hecha una
      columna que nadie creó abrió el mismo STOP & ASK en tres fases de una épica.

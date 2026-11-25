@@ -3,6 +3,15 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.50.0] — 2026-11-25
+
+### Cambiado
+
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un archivo que la fase borra o mueve se busca en `.ai/`, y los documentos que lo citan entran en «Modificar» (#292).
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un test que la fase borra se cuenta, y `.ai/project/verify.conf` entra en «Archivos» con la baja de `MIN_TESTS` autorizada (#294).
+- `plan-epic/SKILL.md §Antes de dar la épica por lista` (paso 7, que citan `plan-phase` y `review-epic`): la última respuesta de la planificación lleva la URL completa del PR, no sólo su número (#293).
+- `protocol-upgrade/SKILL.md §4`: con `✓ al día` o `✓ fusionado`, tras el reporte marca la sesión como terminada con `sh bin/end-session.sh protocol-upgrade`; con `✓ PR abierto` o `✗ …` no (#291).
+
 ## [2.49.0] — 2026-11-24
 
 ### Cambiado

@@ -43,3 +43,10 @@ lances dos veces a la vez.
   (un archivo que una regla nueva da por hecho, una semilla que cambiar). Si ya está hecho, dilo; si es trabajo del
   proyecto, es una fila de `.ai/BACKLOG.md` en la próxima planificación, no se hace aquí.
 - En qué rama quedó el repo: main al día con origin, salvo si el guardián falló.
+
+## 4. Cerrar la sesión
+
+Sólo si el script terminó en `✓ al día` o `✓ fusionado`: ya no queda nada que decidir ni arreglar, y el upgrade es
+mecánico. Tras el reporte, `sh bin/end-session.sh protocol-upgrade` (suelto; `/end-session` no se puede invocar desde
+una skill). Tu mensaje final dice que la sesión se cerrará sola y que la siguiente es nueva. Con `✓ PR abierto para
+revisar` o cualquier `✗ …`, no la marques: la sesión sigue abierta porque hay algo que decidir o arreglar.

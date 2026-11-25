@@ -49,6 +49,7 @@ cd "$(dirname "$0")/.." || exit 1
 . ./.ai/project/verify.conf
 : "${MIN_TESTS:?falta en .ai/project/verify.conf}"
 : "${MAX_SUPPRESSIONS:?falta en .ai/project/verify.conf}"
+: "${I18N_CATALOGS=src/shared/i18n/messages/*.json}"  # sin la línea, este valor; vacío la apaga
 
 FAST=0
 ALL=0
@@ -150,6 +151,45 @@ layers_gate() {
     ' "$TMPD/eslint.json"
 }
 
+# Un catálogo de traducciones (.ai/project/verify.conf, I18N_CATALOGS) no repite una clave en el mismo objeto:
+# JSON.parse se queda con la última sin avisar y ningún otro gate lo ve. Sin archivos que coincidan, pasa.
+# shellcheck disable=SC2329  # se invoca a través de run()
+keys_gate() {
+    n=0
+    # El patrón se expande aquí a propósito (varios separados por espacios).
+    # shellcheck disable=SC2086
+    for f in $I18N_CATALOGS; do
+        [ -f "$f" ] || continue
+        n=$((n + 1))
+        node -e '
+            const t = require("fs").readFileSync(process.argv[1], "utf8");
+            const st = [];
+            let bad = 0;
+            for (let i = 0; i < t.length; i++) {
+                const c = t[i];
+                if (c === "{") st.push({ o: true, k: new Set(), key: true });
+                else if (c === "[") st.push({ o: false });
+                else if (c === "}" || c === "]") st.pop();
+                else if (c === ",") { const s = st[st.length - 1]; if (s && s.o) s.key = true; }
+                else if (c === "\"") {
+                    let j = i + 1;
+                    while (t[j] !== "\"") j += t[j] === "\\" ? 2 : 1;
+                    const s = st[st.length - 1];
+                    if (s && s.o && s.key) {
+                        const k = JSON.parse(t.slice(i, j + 1));
+                        if (s.k.has(k)) { console.log(process.argv[1] + ": clave repetida «" + k + "»"); bad++; }
+                        s.k.add(k);
+                        s.key = false;
+                    }
+                    i = j;
+                }
+            }
+            process.exit(bad ? 1 : 0);
+        ' "$f" || return 1
+    done
+    echo "claves: $n catálogo(s) sin claves repetidas"
+}
+
 # Los tests y su baseline: el conteo sale de la línea «Tests  N passed» de Vitest (anclada, para no
 # confundirla con «Test Files»). Sin archivos de test, cuenta 0.
 # shellcheck disable=SC2329  # se invoca a través de run()
@@ -183,6 +223,7 @@ run 'tipos'        types_gate
 run 'estilo'       npx eslint . --max-warnings=0 --cache --cache-location node_modules/.cache/eslint/
 run 'capas'        layers_gate
 run 'supresiones'  suppressions_gate
+run 'claves'       keys_gate
 # La auditoría consulta la red, y los tests y el build son lo más lento: sólo en el verify completo. De los E2E sólo
 # se comprueba que la configuración y los specs cargan; correrlos necesita el backend (.ai/rules/tests.md).
 if [ "$FAST" -eq 0 ]; then
