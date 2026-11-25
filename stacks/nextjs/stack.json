@@ -1,6 +1,6 @@
 {
   "name": "nextjs",
-  "version": "4.18.0-dev",
+  "version": "4.18.0",
   "core": ">=2.44.0 <3.0.0",
   "files": [
     ".ai/RULES.md",
