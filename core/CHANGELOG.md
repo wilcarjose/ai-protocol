@@ -3,6 +3,12 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Cambiado
+
+- `plan-phase/SKILL.md §Antes de dar el plan por listo`: un archivo que la fase borra o mueve se busca en `.ai/`, y los documentos que lo citan entran en «Modificar» (#292).
+
 ## [2.49.0] — 2026-11-24
 
 ### Cambiado
