@@ -120,6 +120,9 @@
 #       a .ai/archive/BACKLOG.md, deja una «planificado — 01/02» de una fase
 #       HECHA, o pon «todos» en el «Alcance» de una fila de
 #       .ai/PROTOCOL.md.
+#       Variante: deja en una fila un «Estado» que no es ninguno de los cinco
+#       («—», «pendiente»), o «diferido — …» en el Hallazgo con «abierto» en la
+#       columna.
 #   14. pon «> **Tarea externa:** T9-99» en la cabecera de una fase.
 #   15. escribe «.env.example | 2 +-» en «Archivos tocados realmente» de una
 #       fase HECHA y deja «Entorno local» vacío; o deja «Ver en staging»
@@ -993,6 +996,13 @@ ids() { [ -f "$1" ] || return 0; awk -F'|' -v re="^ *$2 *$" '$1 == "" && $2 ~ re
 awk -F'|' '/^\| *[0-9]+ *\|/ { id = $2; gsub(/[ \t]/, "", id); st = $(NF - 1); sub(/^[ \t]+/, "", st)
     if (st ~ /^(cerrado|descartado)/) print id }' "$BACKLOG" | while read -r id; do
     bad "BACKLOG.md #$id está cerrada o descartada: va a .ai/archive/BACKLOG.md"
+done
+# La columna Estado de BACKLOG.md es una de cinco: abierto · planificado — · diferido — · cerrado — · descartado —
+# (la plantilla). Una fila que dice «diferido — …» en el Hallazgo y «abierto» en la columna cuenta para el triaje.
+awk -F'|' '/^\| *[0-9]+ *\|/ { id = $2; gsub(/[ \t]/, "", id); st = $(NF - 1); sub(/^[ \t]+/, "", st); sub(/[ \t]+$/, "", st)
+    if (st !~ /^(abierto$|planificado — |diferido — |cerrado — |descartado — )/) print id ": el Estado «" st "» no es abierto, planificado — , diferido — , cerrado — ni descartado — "
+    else if (st == "abierto" && index($0, "diferido —")) print id ": dice «diferido —» en el Hallazgo y su Estado es «abierto»; el Estado es «diferido — <condición>»" }' "$BACKLOG" | while read -r id msg; do
+    bad "BACKLOG.md #${id%:} $msg (.ai/BACKLOG.md, columna Estado)"
 done
 # Una fila «planificado — NN/FF» se cierra con la fase que la cumple: si esa fase ya está HECHA, la fila sobra.
 awk -F'|' '/^\| *[0-9]+ *\|/ { id = $2; gsub(/[ \t]/, "", id); st = $(NF - 1)

@@ -3,6 +3,16 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Cambiado
+
+- `bin/check-docs.sh`, chequeo de `.ai/BACKLOG.md`: la columna `Estado` tiene que ser `abierto`, `planificado — `, `diferido — `, `cerrado — ` o `descartado — `, y un `diferido —` en el Hallazgo con `abierto` en la columna falla (#298).
+
+### Al actualizar un proyecto
+
+- Si `bin/check-docs.sh` falla por un `Estado` de `.ai/BACKLOG.md`, corrige la columna de esa fila (`—` no vale; una fila diferida lleva `diferido — <condición>`).
+
 ## [2.50.0] — 2026-11-25
 
 ### Cambiado

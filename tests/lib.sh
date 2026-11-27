@@ -264,6 +264,9 @@ estropea() {
         13v) edit .ai/PROTOCOL.md 's/^| # | Fecha | De | Qué | Alcance | Estado |$/| # | Fecha | De | Qué | Estado |/
                 s/^|---|---|---|---|---|---|$/|---|---|---|---|---|/'
              printf '| 2 | %s | fase 01/01 | Prueba. | propuesta |\n' "$DATE" >> .ai/PROTOCOL.md ;;
+        # La columna Estado de BACKLOG.md: un valor que no es ninguno de los cinco (13x) y un «diferido —» en el Hallazgo con «abierto» (13y).
+        13x) printf '| 1 | %s | api | interno | — | Prueba. | — | — |\n' "$DATE" >> .ai/BACKLOG.md ;;
+        13y) printf '| 1 | %s | api | interno | — | Prueba. diferido — cuando haya un consumidor. | — | abierto |\n' "$DATE" >> .ai/BACKLOG.md ;;
         13c) printf '\n### %s — Prueba (fase 01/01)\n\n**Reemplazada por:** %s — Otra.\n' "$DATE" "$DATE" >> .ai/DOMAIN.md ;;
         13d) printf '| D1 | Prueba. | otro | — | fase 01/01 | respondida | A — %s |\n' "$DATE" >> .ai/DOMAIN.md ;;
         13e) printf '| 1 | %s | api | — | — | Prueba. | 01/01 | cerrado — 01/01 |\n' "$DATE" >> .ai/archive/BACKLOG.md
@@ -466,6 +469,8 @@ guardian_cases() {
     provoke 13 'memoria: una fila cerrada sigue en BACKLOG.md'        'BACKLOG.md #1 está cerrada o descartada'
     provoke 13a 'memoria: 11 líneas en «Últimos movimientos»'       'tiene 11 líneas; el tope es 10'
     provoke 13b 'memoria: una mejora aplicada sigue en PROTOCOL.md'  'PROTOCOL.md #2 está aplicada o descartada'
+    provoke 13x 'memoria: un Estado de BACKLOG.md que no es de los cinco'  'BACKLOG.md #1 el Estado «—» no es'
+    provoke 13y 'memoria: «diferido —» en el Hallazgo con Estado abierto'  'BACKLOG.md #1 dice «diferido —» en el Hallazgo'
     provoke 13r 'memoria: una fila planificada para una fase HECHA'  'BACKLOG.md #1 sigue «planificado — 01/02», y esa fase está HECHA'
     accept  13q 'memoria: una fila planificada para una fase que no está HECHA'
     accept  13f 'memoria: una fila diferida en BACKLOG.md'
