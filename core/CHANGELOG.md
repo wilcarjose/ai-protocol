@@ -8,6 +8,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 ### Cambiado
 
 - `bin/check-docs.sh`, chequeo de `.ai/BACKLOG.md`: la columna `Estado` tiene que ser `abierto`, `planificado — `, `diferido — `, `cerrado — ` o `descartado — `, y un `diferido —` en el Hallazgo con `abierto` en la columna falla (#298).
+- `phase/cierre.md §Evidencia humana`, paso 4: `verify --fast` antes del commit, y el PR de evidencia sigue §Entrega entera (firma con `bin/signoff.sh`, cuerpo `evidence/<FF>-pr.md`); el reporte no dice «listo» sin la URL y el check `verify` en verde (#297).
 
 ### Al actualizar un proyecto
 

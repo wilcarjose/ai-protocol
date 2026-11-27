@@ -80,7 +80,10 @@ bloqueantes. El puntero la salta (`.claude/skills/phase/SKILL.md §Estado de una
    marca. Si no muestra lo que la casilla pide, dilo y para: la fase sigue esperando.
 3. Con todas marcadas, `HECHA` en la fase y en el mapa con la fecha en `Cerrada`, fuera de `§Esperando evidencia`, una
    línea en `§Últimos movimientos` y, si era la última de su épica, §Cierre de épica.
-4. `sh bin/check-docs.sh --strict` en verde, commit `chore(phase-<NN>-<FF>): evidence`, §Entrega y §Reporte final.
+4. `bash bin/verify.sh --fast` y `sh bin/check-docs.sh --strict` en verde, commit `chore(phase-<NN>-<FF>): evidence`,
+   y §Entrega entera: el PR de evidencia también lleva la firma (`sh bin/signoff.sh`, sin ella queda BLOCKED) y su
+   cuerpo es `evidence/<FF>-pr.md` (`--body-file`, o `gh pr edit` si el PR ya existe). No es un trámite de documentos.
+   El §Reporte final no dice «listo» sin la URL del PR y su check `verify` en verde (`gh pr checks <N>`).
 
 **Una casilla `[entorno]`** es un criterio que se puede ejecutar tal como está escrito, pero no donde corre la fase
 (Docker en un VPS, un servicio al que no llega). Vale en una fase de cualquier tipo y **no la pone la IA**: la pone la
