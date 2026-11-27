@@ -1,6 +1,6 @@
 {
   "name": "expo",
-  "version": "1.9.1",
+  "version": "1.10.0",
   "core": ">=2.44.0 <3.0.0",
   "files": [
     ".ai/RULES.md",

@@ -94,6 +94,8 @@ run() {
         tail -n 40 "$TMPD/gate.log" | sed 's/^/  │ /'
         printf '  ✗\n'
         FAIL=1
+        # Para el resumen del final: lo que falló cabe en la cola de la salida (un gate posterior la tapa).
+        { printf '▸ %s\n' "$name"; tail -n 12 "$TMPD/gate.log" | sed 's/^/  │ /'; } >> "$TMPD/red.log"
     fi
 }
 
@@ -157,6 +159,27 @@ secrets_gate() {
 # producción con la conexión de .env.testing (.ai/rules/tests.md §Tests): el phpunit.xml del esqueleto la pisa con
 # SQLite en memoria.
 # shellcheck disable=SC2329  # se invoca a través de run()
+# composer audit, un aviso por línea (paquete, versiones afectadas, título y enlace): el cuerpo por defecto ocupa
+# varias líneas por aviso y la cola de la salida no los enseña todos.
+# shellcheck disable=SC2329  # se invoca a través de run()
+deps_gate() {
+    composer audit --no-interaction --no-dev --format=json > "$TMPD/audit.json" 2> "$TMPD/audit.err"
+    rc=$?
+    php -r '
+        $a = json_decode((string) file_get_contents($argv[1]), true);
+        if (!is_array($a)) { echo "composer audit no devolvió JSON: ¿hay red?\n"; exit(1); }
+        $n = 0;
+        foreach (($a["advisories"] ?? []) as $pkg => $list)
+            foreach ($list as $x) {
+                $n++;
+                echo "$pkg {$x["affectedVersions"]}: {$x["title"]} ({$x["link"]})\n";
+            }
+        foreach (array_keys($a["abandoned"] ?? []) as $pkg) echo "$pkg: abandonado\n";
+        echo "$n aviso(s)\n";
+    ' "$TMPD/audit.json" || { tail -n 5 "$TMPD/audit.err"; return 1; }
+    return "$rc"
+}
+
 tests_gate() {
     if grep -qE '<env name="DB_(CONNECTION|DATABASE)"' phpunit.xml 2> /dev/null; then
         echo 'phpunit.xml fija DB_CONNECTION o DB_DATABASE: quítalos, la conexión de los tests sale de .env.testing'
@@ -192,7 +215,7 @@ run 'contrato'      sh bin/contract.sh --check
 run 'arquitectura'  ./vendor/bin/pest --colors=never tests/Architecture
 # La auditoría consulta la red y la suite es lo más lento: los dos, sólo en el verify completo.
 if [ "$FAST" -eq 0 ]; then
-    run 'dependencias'  composer audit --no-interaction --no-dev
+    run 'dependencias'  deps_gate
     run 'suite'         tests_gate
 else
     printf '\n▸ dependencias y suite  (omitidas con --fast; el cierre de una fase exige el verify completo)\n'
@@ -202,5 +225,9 @@ fi
 [ "$FAIL" -eq 0 ] && [ "$FAST" -eq 0 ] && [ -z "$DOCS_ONLY" ] && sh bin/verify-seal.sh write
 
 printf '\n'
-if [ "$FAIL" -eq 0 ]; then echo '✅ VERDE'; else echo '❌ ROJO'; fi
+if [ "$FAIL" -eq 0 ]; then echo '✅ VERDE'; else
+    # Los gates en rojo otra vez, juntos y al final: con «| tail» se ve lo que hay que arreglar sin repetir el verify.
+    printf 'Gates en rojo:\n'; cat "$TMPD/red.log"
+    echo '❌ ROJO'
+fi
 exit "$FAIL"

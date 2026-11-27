@@ -82,6 +82,8 @@ run() {
         tail -n 40 "$TMPD/gate.log" | sed 's/^/  │ /'
         printf '  ✗\n'
         FAIL=1
+        # Para el resumen del final: lo que falló cabe en la cola de la salida (un gate posterior la tapa).
+        { printf '▸ %s\n' "$name"; tail -n 12 "$TMPD/gate.log" | sed 's/^/  │ /'; } >> "$TMPD/red.log"
     fi
 }
 
@@ -240,5 +242,9 @@ fi
 [ "$FAIL" -eq 0 ] && [ "$FAST" -eq 0 ] && [ -z "$DOCS_ONLY" ] && sh bin/verify-seal.sh write
 
 printf '\n'
-if [ "$FAIL" -eq 0 ]; then echo '✅ VERDE'; else echo '❌ ROJO'; fi
+if [ "$FAIL" -eq 0 ]; then echo '✅ VERDE'; else
+    # Los gates en rojo otra vez, juntos y al final: con «| tail» se ve lo que hay que arreglar sin repetir el verify.
+    printf 'Gates en rojo:\n'; cat "$TMPD/red.log"
+    echo '❌ ROJO'
+fi
 exit "$FAIL"

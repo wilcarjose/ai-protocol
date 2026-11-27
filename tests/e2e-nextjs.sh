@@ -213,6 +213,13 @@ else
     sed 's/^/      /' "$WORK/docs-gate.log"
     fail 'verify.sh: el gate «docs» no detecta el fallo del guardián'
 fi
+# Y su cola dice qué gate falló: «Gates en rojo» repite los gates rojos al final, tras el último gate.
+if sed -n '/^Gates en rojo:$/,$p' "$WORK/docs-gate.log" | grep -qx '▸ docs'; then
+    ok 'verify.sh: el resumen «Gates en rojo» del final nombra el gate «docs»'
+else
+    sed 's/^/      /' "$WORK/docs-gate.log"
+    fail 'verify.sh: la cola de un verify rojo no nombra el gate que falló'
+fi
 fresh 0 > /dev/null
 
 printf '\n'

@@ -3,6 +3,14 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [1.10.0] — 2026-11-27
+
+Compatible con el núcleo `>=2.44.0 <3.0.0`.
+
+### Cambiado
+
+- `bin/verify.sh`: al terminar en rojo, «Gates en rojo» repite la cola de cada gate que falló, justo antes de `❌ ROJO`, para que `| tail` enseñe todo lo que hay que arreglar sin repetir el verify (#299).
+
 ## [1.9.1] — 2026-11-22
 
 Compatible con el núcleo `>=2.44.0 <3.0.0`.
