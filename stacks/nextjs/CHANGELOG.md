@@ -2,6 +2,12 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## Sin publicar
+
+### Cambiado
+
+- `bin/verify.sh`: al terminar en rojo, «Gates en rojo» repite la cola de cada gate que falló, justo antes de `❌ ROJO`, para que `| tail` enseñe todo lo que hay que arreglar sin repetir el verify (#299).
+
 ## [4.18.0] — 2026-11-25
 
 Compatible con el núcleo `>=2.44.0 <3.0.0`.

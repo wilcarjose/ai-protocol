@@ -3,6 +3,12 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Cambiado
+
+- `bin/verify.sh`: al terminar en rojo, «Gates en rojo» repite la cola de cada gate que falló, justo antes de `❌ ROJO`, para que `| tail` enseñe todo lo que hay que arreglar sin repetir el verify (#299). En laravel, el gate `dependencias` imprime un aviso de `composer audit` por línea (paquete, versiones afectadas, título y enlace).
+
 ## [3.16.0] — 2026-11-24
 
 Compatible con el núcleo `>=2.44.0 <3.0.0`.
