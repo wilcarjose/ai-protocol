@@ -35,7 +35,7 @@ Sin escribir nada todavía:
   contradice otra sección se aplica allí o se descarta. El núcleo no cita lo que no traen todos los stacks, y un
   stack no cita otro (`tests/structure.sh`).
 - **Si funciona.** Lo que dice cómo se comporta una herramienta (un CLI, `next build`, un permiso) se reproduce,
-  no se deduce. Para un stack, `E2E_KEEP=1 sh tests/e2e-<stack>.sh` deja un proyecto real donde probarlo.
+  no se deduce. Para un stack, `E2E_KEEP=1 sh tests/e2e-<stack>.sh` deja un proyecto real donde probarlo (una sola vez, en segundo plano: §5).
 - **Lo que arrastra.** Una orden nueva que pide el núcleo tiene que estar permitida en el `.claude/settings.json`
   de **todos** los stacks, y eso los sube de versión. Issues que tocan lo mismo se aplican juntos, cada uno con su
   commit.
@@ -70,7 +70,11 @@ Todo en verde antes de publicar:
 - `sh .github/verify.sh`: shellcheck, actionlint, `tests/structure.sh`, `tests/run.sh` y, si la rama toca scripts,
   su pasada en Alpine (con Docker). Si una sesión crece más de un 3 % en `tests/context-baseline.txt`, la línea se
   sube en un commit que explica por qué.
-- `sh tests/e2e-<stack>.sh` de cada stack cuyo `bin/verify.sh`, plantillas o instalación cambien (necesita red).
+- **Los e2e no se lanzan en local** (`tests/e2e-<stack>.sh` tarda más de 10 min por stack, más que el tope de 2 min
+  de los scripts, y la CI ya los corre en el PR sobre las mismas rutas: `.github/workflows/e2e-<stack>.yml`). Salvo que
+  una CI roja pida reproducir el fallo: entonces uno solo, en segundo plano y con `E2E_KEEP=1`. `bash -n`/`sh -n` de
+  los `bin/verify.sh` que cambien sí van antes de publicar. Lo que sólo el e2e prueba va al cuerpo del PR como «lo
+  espera la CI», no como «no probado».
 
 ## 6. Publicar y entregar
 
