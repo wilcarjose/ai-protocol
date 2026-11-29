@@ -2,6 +2,14 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## [4.21.0] — 2026-11-29
+
+Compatible con el núcleo `>=2.53.0 <3.0.0` (trae `bin/phase-context.sh`).
+
+### Cambiado
+
+- `.claude/settings.json`: permite `sh bin/phase-context.sh`, el briefing en frío de una fase (núcleo 2.53.0).
+
 ## [4.20.0] — 2026-11-29
 
 Compatible con el núcleo `>=2.52.0 <3.0.0` (trae `bin/verify-lib.sh`).

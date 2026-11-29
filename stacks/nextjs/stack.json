@@ -1,7 +1,7 @@
 {
   "name": "nextjs",
-  "version": "4.20.0",
-  "core": ">=2.52.0 <3.0.0",
+  "version": "4.21.0",
+  "core": ">=2.53.0 <3.0.0",
   "files": [
     ".ai/RULES.md",
     ".ai/rules/arquitectura.md",

@@ -3,6 +3,30 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.53.0] — 2026-11-29
+
+### Añadido
+
+- `bin/phase-context.sh`: el briefing en frío de una fase, en una sola orden de sólo lectura. Da la fase, el mapa de su épica y §Bloqueo activo; lo que dejó la anterior (`bin/handoff.sh`); `.ai/project/README.md` sin §Planificación; de `.ai/DOMAIN.md`, el proyecto, el glosario, las reglas, las decisiones pendientes (⛔ las que bloquean la épica), las de la épica enteras y un índice de títulos del resto, también de las archivadas; de `.ai/BACKLOG.md`, las filas de la épica enteras y una línea por cada otra abierta, planificada o diferida; y el siguiente `#` y `D`. `--decision <texto>` imprime una decisión por su título. Sin argumentos, la fase del puntero; con `<NN-slug> [<FF>]`, otra (una fase por planificar puede no existir).
+- `.claude/agents/explorer.md`: un subagente de sólo lectura (`haiku`, `effort: low`, `maxTurns: 15`) que contesta preguntas cerradas sobre este repo o el código de un repo hermano, con `ruta:línea`, en 40 líneas como mucho. `/plan-epic`, `/plan-phase` y `/review-epic` le mandan las búsquedas ruidosas.
+- `bin/session-tokens.sh`: la lectura de caché (`cache_read / (input + cache_creation + cache_read)`), el contexto máximo de un turno, los turnos de la sesión y de los subagentes y las llamadas por herramienta. `--summary`, el resumen de dos líneas. `--out <ruta>` escribe el informe en `.ai/epics/<NN-slug>/evidence/<archivo>.txt` (otra ruta sale 2 sin escribir), un bloque por sesión (repetirlo lo sustituye; una fase reanudada añade el suyo), e imprime el resumen. Sin archivo, el transcript de `CLAUDE_CODE_SESSION_ID` si existe, para no contar otra sesión abierta en otro worktree.
+- `/plan-epic`, `/plan-phase` y `/review-epic` guardan sus tokens con `--out` antes de su commit (`plan-epic-tokens.txt`, `<FF>-plan-tokens.txt`, `review-epic-tokens.txt`); `/review-epic` lee lo que costó cada fase.
+
+### Cambiado
+
+- `CLAUDE.md §Orden de lectura`, `/phase` (Paso A), `/plan-phase` y `/plan-epic`: la memoria llega por `bin/phase-context.sh`, no leyendo enteros `.ai/DOMAIN.md`, `.ai/BACKLOG.md` y `.ai/project/README.md`. Una épica nueva cuya carpeta aún no existe lo lanza sin argumentos. Para escribir una decisión o una fila, `phase/cierre.md` lee sólo el final de la sección.
+- `bin/archive-memory.sh`: también archiva las decisiones de planificación de una épica `CERRADA`. La épica sale del título (`fase NN/FF`, `épica NN`, `` `NN-slug` `` o `(NN-slug/FF)`) o de la primera línea del texto (`` Épica `NN-slug` ``, `` La épica `NN-slug` ``), con el slug de una carpeta de `.ai/epics/`. Si nombra varias, se archiva cuando todas están cerradas; las transversales se quedan. En base-web, `DOMAIN.md` pasa de 149k a 27k caracteres; en base-api, de 130k a 58k.
+- `.ai/DOMAIN.md` (la semilla): el título de una decisión de planificación de una épica lleva «(épica NN)», y `/plan-epic` lo pide.
+- `bin/measure-context.sh`: mide la salida de `bin/phase-context.sh` (`@phase-context`) y no la plantilla de fase, que el ejecutor no leía. `--detail` da una línea por archivo, y la de `@phase-context` dice lo que pesan enteros los tres archivos que sustituye. En una instalación limpia el ejecutor baja un ~18 %; en base-api, de 234k a 67k.
+- `.claude/agents/reviewer.md`: `model: sonnet`, `effort: medium`, `maxTurns: 30` y `disallowedTools: Edit, Write, NotebookEdit`. `/review` lo lanza con `model: opus` si la fase dice `CAMBIO AUTORIZADO` o toca una zona sensible, y lo reanuda una vez si vuelve parcial.
+- `phase/cierre.md`: los tokens se guardan con `sh bin/session-tokens.sh --out …/<FF>-tokens.txt`, sin redirección, y su salida es la línea del chat.
+- Las skills mecánicas (`/sync-main`, `/end-session`, `/protocol-upgrade`) no fijan `model` ni `effort`: en una skill valen para el turno y cambiar de modelo a mitad de sesión vuelve a leer toda la conversación sin caché.
+
+### Al actualizar un proyecto
+
+- `bin/protocol-upgrade.sh` lanza `bin/archive-memory.sh` y el PR del upgrade lleva a `.ai/archive/DOMAIN.md` las decisiones de planificación de las épicas cerradas, con su línea en el índice. Revísalas en el diff: una que de verdad vale para todo el proyecto y nombra su épica al empezar se devuelve a `.ai/DOMAIN.md` quitando esa mención.
+- Si las órdenes se aprueban a mano, `sh bin/phase-context.sh` necesita su permiso (ya está en el `.claude/settings.json` del stack).
+
 ## [2.52.1] — 2026-11-29
 
 ### Corregido
