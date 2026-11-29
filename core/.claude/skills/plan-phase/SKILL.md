@@ -367,8 +367,9 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
 4. Revisa `.ai/PROTOCOL.md`: si alguna fase cerrada propuso algo que afecta a lo que acabas de escribir, aplícalo
    ahora o anota por qué no.
 5. Di qué dejaste fuera a propósito, y dónde esperas que la ejecución se bloquee y por qué.
-6. **Tokens de la sesión**: `sh bin/session-tokens.sh` (suelta) y una línea en el chat con el total y lo que más
-   gastó (por origen y el turno más caro). Es sólo de esta sesión.
+6. **Tokens de la sesión**: `sh bin/session-tokens.sh --out .ai/epics/<NN-slug>/evidence/<FF>-plan-tokens.txt`
+   (suelta), que entra en el commit del paso 7. Lo que imprime es la línea del chat: el `.txt` no se relee. Es sólo
+   de esta sesión.
 
 7. **Entrega.** La de `.claude/skills/plan-epic/SKILL.md §Antes de dar la épica por lista` (paso 7), con el commit
    `chore(planning): plan phase <NN>-<FF>`: rama, commit, push, `gh pr create` y `sh bin/signoff.sh` sin mergear, para

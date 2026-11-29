@@ -1768,9 +1768,36 @@ run_kit() {
        && printf '%s\n' "$st" | grep -q 'agent-reviewer  *10 ' && printf '%s\n' "$st" | grep -q '2,055  sesión · claude-sonnet-5-5 · Read' \
        && sh "$BASE/bin/session-tokens.sh" "$WORK/no-existe.jsonl" | grep -q '^sin transcript'; then
         ok 'bin/session-tokens.sh deduplica por mensaje, suma el subagente, nombra la herramienta y sin transcript sale 0'
+        tk=$ROOT/tests/fixtures/session-tokens/sesion.jsonl
+        ev=$BASE/.ai/epics/02-paquete/evidence/09-tokens.txt
+        if printf '%s\n' "$st" | grep -q '^  lectura de caché: 96\.2 % · contexto máximo por turno: 2,005 · turnos: 2 de la sesión, 1 de subagentes$' \
+           && printf '%s\n' "$st" | grep -qx '  Read 1' \
+           && sh "$BASE/bin/session-tokens.sh" --summary "$tk" | head -n 1 | grep -q '^Tokens de la sesión: 3,195 · lectura de caché 96\.2 %'; then
+            ok 'bin/session-tokens.sh: la lectura de caché, el contexto máximo por turno, las llamadas por herramienta y --summary'
+        else fail "bin/session-tokens.sh no da la lectura de caché, el pico, las herramientas o el resumen: $st"; fi
+        sh "$BASE/bin/session-tokens.sh" --out .ai/epics/02-paquete/evidence/09-tokens.txt "$tk" > "$WORK/tk.out" 2>&1
+        sh "$BASE/bin/session-tokens.sh" --out .ai/epics/02-paquete/evidence/09-tokens.txt "$tk" > /dev/null 2>&1
+        if [ "$(grep -c '^=== sesión sesion · ' "$ev")" = 1 ] && grep -qx 'Tokens de la sesión: 3,195' "$ev" \
+           && grep -q '^Tokens de la sesión: 3,195 · ' "$WORK/tk.out" && grep -q '→ .*09-tokens\.txt$' "$WORK/tk.out"; then
+            ok '--out escribe el informe en evidence/, imprime el resumen, y repetirlo en la sesión no lo duplica'
+        else fail '--out no dejó un solo bloque de la sesión o no imprimió el resumen:'; sed 's/^/      /' "$WORK/tk.out"; fi
+        # La sesión de CLAUDE_CODE_SESSION_ID, aunque haya otro transcript más reciente (otra sesión, otro worktree).
+        mkdir -p "$WORK/tr" && cp "$tk" "$WORK/tr/s1.jsonl" && touch -t 202001010000 "$WORK/tr/s1.jsonl" && : > "$WORK/tr/s2.jsonl"
+        if CLAUDE_PROJECT_DIR_TRANSCRIPTS=$WORK/tr CLAUDE_CODE_SESSION_ID=s1 sh "$BASE/bin/session-tokens.sh" | grep -qx 'Tokens de la sesión: 3,185' \
+           && CLAUDE_PROJECT_DIR_TRANSCRIPTS=$WORK/tr sh "$BASE/bin/session-tokens.sh" | grep -qx 'Tokens de la sesión: 0'; then
+            ok 'sin argumento, el transcript de CLAUDE_CODE_SESSION_ID; sin ella, el más reciente'
+        else fail 'bin/session-tokens.sh no eligió el transcript de CLAUDE_CODE_SESSION_ID'; fi
     else
         fail 'bin/session-tokens.sh no da 3,195 tokens en el fixture de tests/fixtures/session-tokens/'
     fi
+    # --out sólo escribe en el evidence/ de una épica que existe (con o sin python3).
+    rcs=''
+    for o in "$WORK/fuera.txt" .ai/epics/02-paquete/evidence/../fuera.txt .ai/epics/99-nada/evidence/x.txt .ai/epics/02-paquete/evidence/x.md; do
+        sh "$BASE/bin/session-tokens.sh" --out "$o" "$WORK/no-existe.jsonl" > /dev/null 2>&1; rcs="$rcs$?"
+    done
+    if [ "$rcs" = 2222 ] && [ ! -e "$WORK/fuera.txt" ] && [ ! -e "$BASE/.ai/epics/02-paquete/fuera.txt" ]; then
+        ok '--out fuera de .ai/epics/<épica>/evidence/*.txt sale 2 sin escribir'
+    else fail "--out con una ruta no permitida: salidas $rcs (2222)"; fi
     e=$BASE/.ai/epics/02-paquete
     if grep -qx '> \*\*Tarea externa:\*\* E1-01' "$e/phase-01.md" && grep -qx '> \*\*Tipo:\*\* código' "$e/phase-01.md" \
        && grep -qx '> \*\*Tipo:\*\* operación' "$e/phase-02.md" && grep -qx '> \*\*Estado:\*\* ESPERA_EVIDENCIA' "$e/phase-02.md" \

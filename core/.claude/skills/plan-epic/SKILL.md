@@ -189,8 +189,9 @@ varios merges intermedios que no se quieren en `main`.
    antes de lanzarlo (`.ai/WORKFLOW.md §Dependencia nueva`).
 4. `sh bin/check-docs.sh --strict` en verde.
 5. Di qué dejaste fuera a propósito, y dónde esperas que la ejecución se bloquee y por qué.
-6. **Tokens de la sesión**: `sh bin/session-tokens.sh` (suelta) y una línea en el chat con el total y lo que más
-   gastó (por origen y el turno más caro). Es sólo de esta sesión.
+6. **Tokens de la sesión**: `sh bin/session-tokens.sh --out .ai/epics/<NN-slug>/evidence/plan-epic-tokens.txt`
+   (suelta; con un paquete de varias épicas, en la primera), que entra en el commit del paso 7. Lo que imprime es la
+   línea del chat: el `.txt` no se relee. Es sólo de esta sesión.
 
 7. **Entrega de la planificación** (también la de `/plan-phase` y `/review-epic`, que la citan). Con `check-docs --strict` en verde, y sin preguntar, crea desde `main` la rama
    `chore/plan-epic-<NN-slug>`, el commit `chore(planning): plan epic <NN>, <qué>`, `git push -u origin <rama>` y

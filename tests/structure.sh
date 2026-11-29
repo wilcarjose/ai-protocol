@@ -26,7 +26,8 @@
 #                     .claude/settings.json de cada stack. Lo mismo cada
 #                     `sh bin/…` o `bash bin/…` de un archivo del núcleo,
 #                     frente a cada stack, y de un archivo de un stack, frente
-#                     al suyo. §Entrega firma con bin/signoff.sh, y cada
+#                     al suyo, y sin redirecciones (`--out`, no `>`). §Entrega
+#                     firma con bin/signoff.sh, y cada
 #                     stack deniega publicar un status a mano (gh api
 #                     …/statuses/…): la firma sólo sale del script.
 #
@@ -195,7 +196,7 @@ grep -q "^$r" "$TMPD/orders" || bad "$r: §Rama de la fase no tiene ninguna orde
 grep -qF 'sh bin/protocol-feedback.sh' "$TMPD/orders" || bad "$c: §Fricciones del protocolo no tiene la orden de bin/protocol-feedback.sh"
 grep -qF 'sh bin/signoff.sh' "$TMPD/orders" || bad "$c: §Entrega no tiene la orden de bin/signoff.sh"
 while IFS="$(printf '\t')" read -r src o; do
-    case "$o" in *'&&'*|*'||'*|*';'*|*'|'*|*'<<'*) bad "$src: «$o» no va suelta" ;; esac
+    case "$o" in *'&&'*|*'||'*|*';'*|*'|'*|*'<<'*|*'>'*) bad "$src: «$o» no va suelta" ;; esac
 done < "$TMPD/orders"
 
 # perms <settings.json> <allow|deny>: los patrones Bash(…) de esa lista, sin el envoltorio.
@@ -235,7 +236,7 @@ for s in $STACKS; do
         if matches "$o" "$TMPD/$s.deny"; then bad "$f deniega «$o», que pide $src"; fi
     done < "$TMPD/orders"
     while IFS="$(printf '\t')" read -r src o; do
-        case "$o" in *'&&'*|*'||'*|*';'*|*'|'*|*'<<'*) bad "$src: «$o» no va suelta" ;; esac
+        case "$o" in *'&&'*|*'||'*|*';'*|*'|'*|*'<<'*|*'>'*) bad "$src: «$o» no va suelta" ;; esac
         matches "$o" "$TMPD/$s.allow" || bad "$f no permite «$o», que pide $src"
         if matches "$o" "$TMPD/$s.deny"; then bad "$f deniega «$o», que pide $src"; fi
     done < "$TMPD/$s.orders"

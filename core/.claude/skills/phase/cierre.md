@@ -225,6 +225,6 @@ El RESULTADO es el reporte: el chat no lo repite. Cinco líneas, más la de los 
    línea propia: no basta «PR #N» (si no hay PR, la orden que falta). Y la firma de `bin/signoff.sh` (publicada,
    lanzada en la CI o la orden que falta) y dónde está el RESULTADO. Cuando se fusione, `/sync-main`.
 6. **Tokens de la sesión**, una línea con el total y lo que más gastó. El detalle se genera antes del commit de cierre
-   (paso 14), suelta: `sh bin/session-tokens.sh > .ai/epics/<NN-slug>/evidence/<FF>-tokens.txt`; sólo cuenta esta
-   sesión. El chat resume su primera línea y el primer turno de «los 5 más caros». Sin transcript, el archivo dice
+   (paso 14), suelta: `sh bin/session-tokens.sh --out .ai/epics/<NN-slug>/evidence/<FF>-tokens.txt`; sólo cuenta
+   esta sesión. Lo que imprime es el resumen para el chat: el `.txt` no se relee. Sin transcript, el archivo dice
    «sin transcript» y se sigue.
