@@ -233,6 +233,18 @@ test_archive() {
 Texto de la decisión.\
 
 }' "$d/.ai/DOMAIN.md"
+    # Las de planificación: la épica sale del título o de la primera línea, con el slug exacto de una carpeta. Se
+    # quedan la transversal, la que nombra una épica abierta y la que nombra la de un repo hermano.
+    # shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
+    printf '%s\n' '' '### 2026-01-03 — La demo, `01-demo` (sesión de planificación)' '' 'Texto A.' \
+        '' '### 2026-01-04 — El paquete (sesión de planificación)' '' 'Épica `01-demo` (R1). Texto B.' \
+        '' '### 2026-01-05 — Un detalle (01-demo/01)' '' 'Texto C.' \
+        '' '### 2026-01-06 — Transversal (sesión de planificación)' '' 'Vale para todo; la épica `01-demo` lo estrenó.' \
+        '' '### 2026-01-07 — Dos épicas, `01-demo` y `02-paquete` (sesión de planificación)' '' 'Texto D.' \
+        '' '### 2026-01-08 — Del hermano (sesión de planificación)' '' 'La épica `01-otra` es del repo hermano.' \
+        > "$WORK/arch.dec"
+    awk -v f="$WORK/arch.dec" '{ print } /^### 2026-01-02 — Usar tokens/ { t = 1 } t && /^Texto de la decisión\.$/ { while ((getline l < f) > 0) print l; t = 0 }' \
+        "$d/.ai/DOMAIN.md" > "$WORK/arch.dom" && cp "$WORK/arch.dom" "$d/.ai/DOMAIN.md"
     sed -i '/^## Contrato con el otro repositorio/,/^## /{/^Nada todavía\./c\
 GET /api/x devuelve 404 si no existe.
 }' "$d/.ai/DOMAIN.md"
@@ -245,6 +257,11 @@ GET /api/x devuelve 404 si no existe.
        && ! grep -q '^### 2026-01-02' "$d/.ai/DOMAIN.md" \
        && grep -qxF -- '- 2026-01-02 — Usar tokens (fase 01/01)' "$d/.ai/DOMAIN.md"; then ok 'la decisión pasó entera al archivo y dejó su línea en el índice'
     else fail 'la decisión no se archivó bien:'; sed 's/^/      /' "$WORK/arch.log"; fi
+    if [ "$(grep -c '^### 2026-01-0[345] ' "$d/.ai/archive/DOMAIN.md")" = 3 ] && ! grep -q '^### 2026-01-0[345] ' "$d/.ai/DOMAIN.md" \
+       && [ "$(grep -c '^- 2026-01-0[345] ' "$d/.ai/DOMAIN.md")" = 3 ] \
+       && [ "$(grep -c '^### 2026-01-0[678] ' "$d/.ai/DOMAIN.md")" = 3 ] && ! grep -q '^### 2026-01-0[678] ' "$d/.ai/archive/DOMAIN.md"; then
+        ok 'las de planificación de la épica cerrada se archivan; la transversal, la de dos épicas y la del hermano se quedan'
+    else fail 'las decisiones de planificación no se archivaron como se espera:'; grep -n '^### \|^- 20' "$d/.ai/DOMAIN.md" | sed 's/^/      /'; fi
     if grep -q 'GET /api/x' "$d/.ai/project/CONTRACT.md" && ! grep -q 'GET /api/x' "$d/.ai/DOMAIN.md"; then ok 'el contrato pasó a .ai/project/CONTRACT.md'
     else fail 'el contrato no pasó a CONTRACT.md'; fi
     if (cd "$d" && sh bin/archive-memory.sh 2>&1 | grep -qF 'nada que archivar' && sh bin/check-docs.sh --strict > "$WORK/arch.log" 2>&1); then ok 'es idempotente y el guardián queda en verde'
