@@ -150,6 +150,7 @@ secrets_gate() {
 deps_gate() {
     composer audit --no-interaction --no-dev --format=json > "$TMPD/audit.json" 2> "$TMPD/audit.err"
     rc=$?
+    # shellcheck disable=SC2016  # los $ son de PHP, no de sh
     php -r '
         $a = json_decode((string) file_get_contents($argv[1]), true);
         if (!is_array($a)) { echo "composer audit no devolvió JSON: ¿hay red?\n"; exit(1); }
