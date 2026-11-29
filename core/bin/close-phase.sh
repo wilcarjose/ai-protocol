@@ -116,6 +116,7 @@ awk -F'|' -v nn="$NN_ACT" '/^\| *D[0-9]+ *\|/ {
 }' "$AI/DOMAIN.md" > "$TMPD/dpend"
 D_N=$(grep -c . "$TMPD/dpend")
 D_M=$(awk -F'\t' '$2 == 1' "$TMPD/dpend" | grep -c .)
+# shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
 {
     if [ "$D_M" -gt 0 ]; then awk -F'\t' '$2 == 1 { print "- " $1 " — " $3 }' "$TMPD/dpend"
     elif [ "$N_EPIC" = '—' ]; then printf '**Ninguno.** No hay fase activa: el siguiente paso es planificar la siguiente épica (`/plan-epic`).\n'
