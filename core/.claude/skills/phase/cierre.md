@@ -34,6 +34,8 @@
 5. Hallazgos fuera de alcance a `.ai/BACKLOG.md`, sin arreglarlos (`CLAUDE.md §Alcance`). **Lo que el RESULTADO deja
    para más adelante** («para la siguiente ronda», «si aparece un cuarto») lleva su fila
    `diferido — <condición observable>`, y el RESULTADO la cita por su número: lo que sólo está en prosa no llega a nadie.
+   En los pasos 4 y 5, el número siguiente lo da `sh bin/phase-context.sh`; para escribir, lee sólo el final de la
+   sección (`Read` con `offset`, desde su `grep -n`), no el archivo entero.
 6. **Fricciones del protocolo**: lo anotado en «Qué mejorarías del protocolo» pasa a filas de `.ai/PROTOCOL.md`
    (§Fricciones del protocolo).
 7. **Las filas del BACKLOG `planificado` para esta fase** se cierran a mano (`cerrado — NN/FF`, con su «Cerrado por»),

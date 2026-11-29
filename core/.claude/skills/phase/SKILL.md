@@ -30,11 +30,11 @@ terminado.
 
 ## Paso A — Orientación (sin escribir código)
 
-Lectura en frío (`CLAUDE.md §Orden de lectura`), más `.ai/BACKLOG.md` y `.ai/DOMAIN.md §Decisiones pendientes`:
-¿algo abierto afecta a esta fase? Sincroniza `.ai/STATE.md` (§Sincronización post-lectura).
+Lectura en frío (`CLAUDE.md §Orden de lectura`), con `sh bin/phase-context.sh <epica> <FF>`: ¿algo abierto afecta
+a esta fase? Sincroniza `.ai/STATE.md` (§Sincronización post-lectura).
 
 **Revalida la fase**: pudo redactarse antes de que cerrara su predecesora. Contrasta cada supuesto (rutas, nombres,
-comportamiento) con lo que dejó la anterior (`sh bin/handoff.sh <epica> <FF anterior>`) y con el código actual. Lo
+comportamiento) con lo que dejó la anterior (está en ese briefing) y con el código actual. Lo
 mecánico lo corriges en el archivo de la fase (entra en el commit de arranque; qué cuenta como mecánico lo dice
 `.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`); lo que requiera decisión va a sus «Preguntas abiertas».
 

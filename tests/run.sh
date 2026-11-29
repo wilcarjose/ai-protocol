@@ -1744,8 +1744,8 @@ run_kit() {
         return
     fi
     printf '  ✓ la instalación con la épica de prueba pasa el guardián (--strict)\n'
-    if sh "$BASE/bin/measure-context.sh" > /dev/null; then
-        printf '  ✓ bin/measure-context.sh mide la instalación\n'
+    if sh "$BASE/bin/measure-context.sh" --detail | grep -q '^ *[0-9]*  @phase-context  (enteros, DOMAIN.md + BACKLOG.md + project/README.md: [0-9]*)$'; then
+        printf '  ✓ bin/measure-context.sh mide la instalación, con --detail y la salida de bin/phase-context.sh\n'
     else
         printf '  ✗ bin/measure-context.sh falla sobre la instalación\n'; FAIL=1
     fi
