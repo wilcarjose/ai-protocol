@@ -278,6 +278,7 @@ test_close() {
     if cmp -s "$d/.ai/STATE.md" "$WORK/close.before" && [ "$(grep -c '02/03 BLOQUEADA' "$d/.ai/STATE.md")" = 1 ]; then ok 'repetirlo no cambia nada ni repite la línea'
     else fail 'close-phase.sh no es idempotente'; fi
     # --sync: «Pendientes en otros repos» copia el **Cambio:** y no corta a media palabra.
+    # shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
     sed 's/^> \*\*Repos hermanos:\*\*.*/> **Repos hermanos:** `hermano`/' "$d/.ai/project/README.md" > "$d/r.tmp" && mv "$d/r.tmp" "$d/.ai/project/README.md"
     printf '%s\n' '| 7 | 2026-02-03 | hermano | visible | — | Un hallazgo largo que no cabe y que sigue y sigue. **Cambio:** renombrar el campo notifications_enabled por notifications.enabled en el formulario de ajustes y en su test. **Origen:** 02/03. | — | abierto |' >> "$d/.ai/BACKLOG.md"
     (cd "$d" && sh bin/close-phase.sh --sync > "$WORK/close.log" 2>&1)
@@ -679,6 +680,7 @@ test_protocol() {
         'un ámbito sin registrar falla, en cualquier rama' '«account» no está registrado'
     protect feature/orders CLAUDE.md 'feat(orders): add orders' falla \
         'el ejemplo de la plantilla de COMMIT-SCOPES.md no registra «orders»' '«orders» no está registrado'
+    # shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
     printf -- '- `account`: cuentas.\n' >> "$REPO/.ai/project/COMMIT-SCOPES.md"
     g commit -q -am 'docs(planning): register the account scope'
     protect feature/scope-ok CLAUDE.md 'feat(account): add the account feature' pasa \
@@ -1455,9 +1457,14 @@ test_reaper() {
     ) > /dev/null 2>&1 &
     server=$!
     sleep 1
-    pid_of() { for c in $(pgrep -P "$server"); do
-        ls -l /proc/$c/fd 2> /dev/null | grep -q "/$1/tasks" && echo "$c" && return; done; }
-    for id in marcada-vieja marcada-reciente marcada-con-hijo; do printf '%s\n' "$(pid_of $id)" > "$h/session-close/$id"; done
+    pid_of() {
+        for c in $(pgrep -P "$server"); do
+            for fd in "/proc/$c"/fd/*; do
+                case $(readlink "$fd" 2> /dev/null) in */"$1"/tasks) echo "$c"; return ;; esac
+            done
+        done
+    }
+    for id in marcada-vieja marcada-reciente marcada-con-hijo; do printf '%s\n' "$(pid_of "$id")" > "$h/session-close/$id"; done
     printf '1\n' > "$h/session-close/marcada-otro-pid"
     reap() { RC_PARENTS=$server RC_TMP=$t RC_HOME=$h RC_MEMKB=8000000 sh "$ROOT/docs/vps/rc-reaper.sh" "$@" 2>&1; }
 
@@ -1466,7 +1473,7 @@ test_reaper() {
        && printf '%s\n' "$out" | grep -q 'libre-80h inactividad'; then
         ok '--dry-run lista sólo la marcada con el turno terminado y la de 80 h sin marca'
     else fail '--dry-run no listó lo esperado:'; printf '%s\n' "$out" | sed 's/^/      /'; fi
-    kill -0 "$(pid_of marcada-vieja)" 2> /dev/null && ok '--dry-run no mata nada' || fail '--dry-run mató una sesión'
+    if kill -0 "$(pid_of marcada-vieja)" 2> /dev/null; then ok '--dry-run no mata nada'; else fail '--dry-run mató una sesión'; fi
 
     out=$(RC_MEMKB=500000 reap --dry-run)
     if printf '%s\n' "$out" | grep -q 'libre-80h' && ! printf '%s\n' "$out" | grep -q 'libre-1h'; then
@@ -1694,7 +1701,14 @@ run_kit() {
         fail 'bin/handoff.sh no imprime sólo «Lo que la siguiente fase necesita saber»'
     fi
     st=$(sh "$BASE/bin/session-tokens.sh" "$ROOT/tests/fixtures/session-tokens/sesion.jsonl" 2>&1)
-    if printf '%s\n' "$st" | grep -q '^Tokens de la sesión: 3,195$' \
+    # Sin python3 (la imagen de Alpine de la CI sólo trae git), el script lo dice y sale 0: es lo que se comprueba.
+    if ! command -v python3 > /dev/null 2>&1; then
+        if [ "$st" = 'sin transcript: falta python3; no hay total de tokens.' ]; then
+            ok 'bin/session-tokens.sh sin python3: lo dice en lugar de fallar'
+        else
+            fail "bin/session-tokens.sh sin python3 no lo dijo: $st"
+        fi
+    elif printf '%s\n' "$st" | grep -q '^Tokens de la sesión: 3,195$' \
        && printf '%s\n' "$st" | grep -q 'agent-reviewer  *10 ' && printf '%s\n' "$st" | grep -q '2,055  sesión · claude-sonnet-5-5 · Read' \
        && sh "$BASE/bin/session-tokens.sh" "$WORK/no-existe.jsonl" | grep -q '^sin transcript'; then
         ok 'bin/session-tokens.sh deduplica por mensaje, suma el subagente, nombra la herramienta y sin transcript sale 0'
