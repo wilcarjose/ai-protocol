@@ -195,6 +195,8 @@ g checkout -q -- docs/contract/openapi.json
 # Los tipos que dejó un `next dev` anterior, con una ruta que ya no existe: «tipos» los borra, como en la CI.
 mkdir -p "$APP/.next/dev/types"
 printf 'import type * as P from "../../../src/app/[locale]/page.js";\nexport type Page = typeof P;\n' > "$APP/.next/dev/types/validator.ts"
+# .next/ no es código para el sello (está ignorado): sin borrarlo, este --fast reutilizaría el verde y no correría «tipos».
+rm -f "$(g rev-parse --absolute-git-dir)/verify-green"
 (cd "$APP" && sh bin/verify.sh --fast > "$WORK/dev-types.log" 2>&1)
 # shellcheck disable=SC2016  # las comillas invertidas del mensaje son literales
 if grep -q "^▸ tipos" "$WORK/dev-types.log" && ! gate_fails "$WORK/dev-types.log" tipos && [ ! -e "$APP/.next/dev/types" ]; then

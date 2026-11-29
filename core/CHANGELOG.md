@@ -3,6 +3,12 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.52.1] — 2026-11-29
+
+### Corregido
+
+- `bin/check-docs.sh`, `bin/check-protocol.sh`, `bin/close-phase.sh` y `bin/session-tokens.sh`: las directivas de shellcheck que faltaban (las comillas invertidas del Markdown, una ruta por palabra, el `ls -t` del transcript más reciente). No cambia lo que hacen; la CI del kit (`kit.yml`) vuelve a pasar shellcheck.
+
 ## [2.52.0] — 2026-11-29
 
 ### Añadido

@@ -54,7 +54,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 . "$ROOT/tests/lib.sh"
 
 SKELETON_VERSION=13.10.1
-DEPS='laravel/framework:13.34.0 dedoc/scramble:0.13.47'
+DEPS='laravel/framework:13.44.1 dedoc/scramble:0.13.47'
 DEV_DEPS='pestphp/pest:5.3.0 pestphp/pest-plugin-laravel:5.0.1 larastan/larastan:3.12.3 laravel/pint:1.32.1'
 
 WORK=$(mktemp -d)

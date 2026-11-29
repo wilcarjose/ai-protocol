@@ -122,10 +122,12 @@ fi
 # ── Todo ámbito de commit está registrado, en cualquier rama ──
 # Válidos: los transversales de .ai/RULES.md §Ámbitos de commit, phase-<NN>-<FF> y los de .ai/project/COMMIT-SCOPES.md
 # (sus líneas con {{RELLENAR son el ejemplo de la plantilla y no cuentan).
+# shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
 if [ -f .ai/RULES.md ]; then
     awk '/^## .*Ámbitos de commit/ { f = 1; next } f && /^## / { exit } f && /^- Del dominio/ { exit } f' .ai/RULES.md \
         | grep -o '`[a-z0-9-]*`' | tr -d '`' > "$TMPD/scopes"
 fi
+# shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
 if [ -s "$TMPD/scopes" ]; then
     [ ! -f .ai/project/COMMIT-SCOPES.md ] || grep -v '{{RELLENAR' .ai/project/COMMIT-SCOPES.md | grep -o '`[a-z0-9-]*`' | tr -d '`' >> "$TMPD/scopes"
     : > "$TMPD/unknown"

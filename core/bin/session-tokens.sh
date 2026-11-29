@@ -35,6 +35,7 @@ else
     ROOT=$(cd "$(dirname "$0")/.." && pwd)
     # Claude Code nombra el directorio con la ruta del proyecto, cada «/» y «.» como «-».
     d=${CLAUDE_PROJECT_DIR_TRANSCRIPTS:-$HOME/.claude/projects/$(printf '%s' "$ROOT" | sed 's|[/.]|-|g')}
+    # shellcheck disable=SC2012  # el más reciente; los nombres son UUID
     t=$(ls -t "$d"/*.jsonl 2>/dev/null | head -n 1)
 fi
 if [ -z "$t" ] || [ ! -f "$t" ]; then

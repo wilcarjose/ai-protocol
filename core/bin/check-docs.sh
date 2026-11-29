@@ -378,6 +378,7 @@ fi
 # Las que se saltan siguen comparando su cabecera con el mapa, pero en una sola pasada y no una por fase.
 skipped=$(wc -l < "$SKIP" | tr -d ' ')
 if [ "$skipped" -gt 0 ]; then
+    # shellcheck disable=SC2046  # una ruta por línea, sin espacios: las de las fases
     awk -v root="$ROOT/" '
         NR == FNR { m[$1 "/" $2] = $3; next }
         FNR == 1 { done = 0 }
@@ -1055,6 +1056,7 @@ if [ -f "$ROOT/bin/archive-memory.sh" ]; then
     done
 fi
 strip_comments "$DOMAIN" | section_of 'Decisiones archivadas (índice)' | grep '^- ' | sed 's/^- //' | while IFS= read -r t; do
+    # shellcheck disable=SC2046  # el archivo, si existe, o nada
     grep -qxF "### $t" "$DOMAIN" $(ls "$ARCHIVE/DOMAIN.md" 2> /dev/null) \
         || bad "DOMAIN.md §Decisiones archivadas (índice): «$t» no tiene su texto («### $t») en .ai/archive/DOMAIN.md"
 done

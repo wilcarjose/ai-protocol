@@ -58,7 +58,7 @@ trap 'rm -f "$list"' EXIT
 for parent in $parents; do
     for pid in $(pgrep -P "$parent"); do
         tasks=''
-        for fd in /proc/$pid/fd/*; do
+        for fd in "/proc/$pid"/fd/*; do
             t=$(readlink "$fd" 2> /dev/null) || continue
             case $t in "$TMP"/*/tasks) tasks=$t; break ;; esac
         done
@@ -78,7 +78,9 @@ for parent in $parents; do
             reason=inactividad
         fi
         [ -n "$reason" ] || continue
-        mb=$(( $(ps -o rss= -p "$pid" | tr -d ' ') / 1024 ))
+        # La memoria residente, de /proc: el ps de busybox (Alpine) no tiene -p.
+        mb=$(awk '/^VmRSS:/ { print int($2 / 1024) }' "/proc/$pid/status" 2> /dev/null)
+        [ -n "$mb" ] || mb=0
         printf '%s %s %s %s %s %s\n' "$idle" "$pid" "$proj" "$id" "$reason" "$mb" >> "$list"
     done
 done
