@@ -40,8 +40,17 @@
 # (de 68113, 70283 y 72627); cierre.md baja de 19793 a 17714 caracteres. Cada regla queda en un solo sitio (las órdenes
 # sueltas, en cierre.md §Entrega; los bloqueos previstos del Paso A, en una lista) y los incidentes salen del cuerpo.
 #
+# 2026-11-29 (core 2.53.0, bloque B): el ejecutor baja a 52445 (laravel), 54621 (nextjs) y 56971 (expo), un ~18 % (de
+# 63725, 65895 y 68239 en main). Deja de leer enteros .ai/DOMAIN.md, .ai/BACKLOG.md y .ai/project/README.md: lee la
+# salida de bin/phase-context.sh, que en un proyecto con historia es lo que más ahorra (base-api: el ejecutor de 234k a
+# 67k). Y nunca leyó la plantilla de fase, que sólo figuraba en la medida. CLAUDE.md sube 37 (el paso 2 de §Orden de
+# lectura dice cómo pedir una decisión). Entran plan-fase y revisor de laravel, para vigilarlos también; el revisor
+# suma 85 de su frontmatter (modelo, esfuerzo, tope de turnos y sin herramientas de escritura).
+#
 # <stack> <sesión> <caracteres>
-laravel cualquiera 4665
-laravel ejecutor 62658
-nextjs ejecutor 64828
-expo ejecutor 67172
+laravel cualquiera 4702
+laravel ejecutor 52445
+nextjs ejecutor 54621
+expo ejecutor 56971
+laravel plan-fase 80723
+laravel revisor 38928

@@ -20,8 +20,8 @@ pregunta cuál.
 fases encajan entre sí y cómo trabajó la ejecución. No bloquea el cierre: es lo que decide qué hacer después.
 
 **Sesión nueva, sin contexto de ejecución.** Si esta sesión ejecutó o planificó fases de la épica, dilo y para: la
-revisión tiene que poder contradecir lo que se pretendía. Sólo lees; escribes en el epic-plan, en `.ai/BACKLOG.md`
-y en `.ai/PROTOCOL.md`, y nada más. **No arreglas ni planificas**: arreglar es una fase y planificar es `/plan-epic`.
+revisión tiene que poder contradecir lo que se pretendía. Sólo lees; escribes en el epic-plan, en `.ai/BACKLOG.md`,
+en `.ai/PROTOCOL.md` y en el archivo de los tokens (§5), y nada más. **No arreglas ni planificas**: arreglar es una fase y planificar es `/plan-epic`.
 
 ## 1. Qué lees
 
@@ -32,7 +32,8 @@ y en `.ai/PROTOCOL.md`, y nada más. **No arreglas ni planificas**: arreglar es 
 3. Las filas de `.ai/BACKLOG.md` y `.ai/archive/BACKLOG.md` cuyo hallazgo cita una fase de la épica.
 4. El código: `git log --oneline --grep='(phase-<NN>-'` da los commits de la épica, y `git diff --stat <padre del
    primer chore(phase-<NN>-<FF>): start>..<HEAD>` su alcance. Lo que se contrasta se lee en el repo, no en el
-   RESULTADO (`.ai/WORKFLOW.md §El ciclo obligatorio`, la regla del `grep`).
+   RESULTADO (`.ai/WORKFLOW.md §El ciclo obligatorio`, la regla del `grep`). Las búsquedas ruidosas (conteos, usos,
+   si algo existe) van al subagente `explorer`, con preguntas cerradas.
 
 ## 2. Qué comprobar
 
@@ -52,7 +53,8 @@ Cada hallazgo cita la evidencia (archivo y fragmento, o un comando y su salida);
    `.ai/project/GLOSSARY.md` no recoge.
 5. **Ejecución.** Sólo hechos del repo: fases que acabaron `BLOQUEADA` o `VERIFICACION_ROJA` y por qué; STOP & ASK y
    su causa; bloqueantes de `/review` que se repiten entre fases (la señal de que el plan o una regla no los
-   evitaba); archivos fuera de los «Archivos» de la fase; filas que la épica abrió en `.ai/BACKLOG.md` y de qué tipo.
+   evitaba); archivos fuera de los «Archivos» de la fase; filas que la épica abrió en `.ai/BACKLOG.md` y de qué tipo;
+   y lo que costó cada fase, de la primera línea de cada `evidence/*-tokens.txt`.
 6. **Lo que se pudo hacer mejor.** Para el plan (un corte de fases, un criterio, un riesgo que no se previó), para
    el código y para el proceso.
 
@@ -115,7 +117,9 @@ Si el veredicto es `NO CUMPLIDA`, la opción **b)** sólo vale si la persona ace
 ## 5. Cierre
 
 Dices en cinco líneas: el veredicto, cuántos A, M y P, qué decidió la persona y el siguiente paso (`/plan-epic` o
-nada. Después, sin preguntar, la **entrega** de `.claude/skills/plan-epic/SKILL.md §Antes de dar la épica por lista`
+nada. Antes del commit, `sh bin/session-tokens.sh --out .ai/epics/<NN-slug>/evidence/review-epic-tokens.txt`
+(suelta), que entra en él; lo que imprime es la línea de los tokens en el chat, sin releer el `.txt`. Después, sin
+preguntar, la **entrega** de `.claude/skills/plan-epic/SKILL.md §Antes de dar la épica por lista`
 (paso 7): rama desde `main`, el commit `chore(planning): review epic <NN>` con la revisión, el backlog y el protocolo
 (`epic-<NN>` no es un ámbito registrado y el gate «protocolo» lo rechaza), push, `gh pr create` y `sh bin/signoff.sh`
 suelta, sin mergear; el título del PR sí puede ser `docs(epic-<NN>): review`. Si el proyecto declara «Planificación:

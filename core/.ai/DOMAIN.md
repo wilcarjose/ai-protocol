@@ -38,10 +38,11 @@ Ninguna todavía.
 
 <!-- Formato de cada entrada:
 
-     ### AAAA-MM-DD — <título corto> (fase NN/FF | sesión de planificación)
+     ### AAAA-MM-DD — <título corto> (fase NN/FF | épica NN | sesión de planificación)
 
      Qué se decidió, por qué, y qué alternativas se descartaron. Si responde a una fila de §Decisiones pendientes,
-     cita su id. -->
+     cita su id. «épica NN» es la de planificación de una épica, que se archiva al cerrarla; «sesión de
+     planificación» a secas, la transversal, que se queda. -->
 
 Ninguna todavía.
 

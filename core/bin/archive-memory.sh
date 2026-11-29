@@ -5,12 +5,16 @@
 # ◆ QUÉ HACE
 #   Mueve, enteros y sin reescribirlos, a .ai/archive/ los textos que ya no se
 #   leen al arrancar una fase, y deja en su sitio un índice o una fila:
-#     · .ai/DOMAIN.md §Decisiones tomadas: las de una épica CERRADA (la fase de
-#       su título, «fase NN/FF» o «épica NN»), a .ai/archive/DOMAIN.md; en
-#       DOMAIN.md queda una línea por decisión en §Decisiones archivadas
-#       (índice). Las «**Reemplazada por:**» y las filas «respondida» de
-#       §Decisiones pendientes se archivan igual, sin índice. Las decisiones de
-#       la épica activa y las de «sesión de planificación» se quedan.
+#     · .ai/DOMAIN.md §Decisiones tomadas: las de una épica CERRADA, a
+#       .ai/archive/DOMAIN.md; en DOMAIN.md queda una línea por decisión en
+#       §Decisiones archivadas (índice). La épica sale del título («fase
+#       NN/FF», «épica NN», `NN-slug` o «(NN-slug/FF)») o de la primera línea
+#       del texto, si empieza por «Épica `NN-slug`» o «La épica `NN-slug`»; un
+#       slug cuenta sólo si es el de una carpeta de .ai/epics/ (el de un repo
+#       hermano, no). Si nombra varias épicas, se archiva cuando todas están
+#       CERRADA. Las «**Reemplazada por:**» y las filas «respondida» de
+#       §Decisiones pendientes se archivan igual, sin índice. Las de una épica
+#       abierta y las transversales (sólo «sesión de planificación») se quedan.
 #     · .ai/DOMAIN.md §Contrato con el otro repositorio: su texto, a
 #       .ai/project/CONTRACT.md (que se lee cuando la fase toca el contrato).
 #     · .ai/STATE.md §Mapa de fases: una épica CERRADA queda en una fila («|
@@ -46,6 +50,9 @@ CHANGED=''
 { grep -H -m 1 '\*\*Estado:\*\*' /dev/null $(ls "$AI"/epics/*/epic-plan.md 2> /dev/null) 2> /dev/null || true; } \
     | awk -F: '$0 ~ /\*\*Estado:\*\* *CERRADA *$/ { n = split($1, p, "/"); print p[n - 1] }' > "$TMPD/closed"
 CLOSED=$(tr '\n' ' ' < "$TMPD/closed")
+# Todas las épicas, cerradas o no: un `NN-slug` que no es una de ellas es de otro repo.
+ALL=''
+for e in "$AI"/epics/*/; do [ -d "$e" ] && { e=${e%/}; ALL="$ALL ${e##*/}"; }; done
 
 # apply <destino> <origen>: sustituye el archivo si cambió.
 apply() {
@@ -102,15 +109,30 @@ awk -v cf="$TMPD/contract" '
 # ── DOMAIN.md: las decisiones de épicas cerradas, las reemplazadas y las respondidas ──
 NNS=$(sed 's/-.*//' "$TMPD/closed" | tr '\n' ' ')
 : > "$TMPD/dom-closed"; : > "$TMPD/dom-repl"; : > "$TMPD/dom-resp"
-awk -v nns=" $NNS" -v dir="$TMPD" '
-    function flush(   i, epic, t, repl, out) {
+awk -v nns=" $NNS" -v alls="$ALL " -v dir="$TMPD" '
+    # E[NN]: las épicas que nombra la decisión. Un slug cuenta si es el de una carpeta de .ai/epics/.
+    function slug(s) { if (index(alls, " " s " ")) E[substr(s, 1, 2)] = 1 }
+    function slugs(s,   r) {
+        r = s; while (match(r, /`[0-9][0-9]-[a-z0-9-]+`/)) { slug(substr(r, RSTART + 1, RLENGTH - 2)); r = substr(r, RSTART + RLENGTH) }
+        r = s; while (match(r, /\([0-9][0-9]-[a-z0-9-]+\//)) { slug(substr(r, RSTART + 1, RLENGTH - 2)); r = substr(r, RSTART + RLENGTH) }
+    }
+    function flush(   i, k, t, fl, closed, repl, out) {
         if (n == 0) return
         repl = 0; for (i = 1; i <= n; i++) if (index(B[i], "**Reemplazada por:**")) repl = 1
-        epic = ""
-        if (match(B[1], /(ase|pica) [0-9]+/)) { t = substr(B[1], RSTART, RLENGTH); sub(/^[a-z]+ /, "", t); epic = sprintf("%02d", t + 0) }
+        split("", E)
+        if (match(B[1], /(ase|pica) [0-9]+/)) { t = substr(B[1], RSTART, RLENGTH); sub(/^[a-z]+ /, "", t); E[sprintf("%02d", t + 0)] = 1 }
+        slugs(B[1])
+        # La primera línea con texto: «Épica `NN-slug`…» o «La épica `NN-slug`…». Más adelante en la frase no cuenta.
+        fl = ""; for (i = 2; i <= n; i++) if (B[i] ~ /[^ \t]/) { fl = B[i]; break }
+        sub(/^La /, "", fl)
+        if (substr(fl, 1, 8) == "Épica `" || substr(fl, 1, 8) == "épica `") {
+            t = substr(fl, 9); k = index(t, "`"); if (k > 1) slug(substr(t, 1, k - 1))
+        }
+        closed = 0; for (k in E) { closed = 1; break }
+        for (k in E) if (!index(nns, " " k " ")) closed = 0
         out = ""
         if (repl) out = dir "/dom-repl"
-        else if (epic != "" && index(nns, " " epic " ")) { out = dir "/dom-closed"; idx = idx "- " substr(B[1], 5) "\n" }
+        else if (closed) { out = dir "/dom-closed"; idx = idx "- " substr(B[1], 5) "\n" }
         for (i = 1; i <= n; i++) if (out == "") print B[i]; else print B[i] > out
         n = 0
     }

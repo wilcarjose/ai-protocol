@@ -22,13 +22,16 @@ Argumentos: `$ARGUMENTS`. Una épica que ya existe (`<NN-slug>`), un paquete de 
 
 - **Lee por secciones, no documentos enteros.** Cada llamada a una herramienta vuelve a leer todo el contexto, y una
   épica que lee la hoja de ruta, `.ai/DOMAIN.md` y `FEATURES.md` completos los paga en cada turno. De `.ai/DOMAIN.md`
-  lee los títulos (`grep -n "^##\|^###" .ai/DOMAIN.md`; el contrato con el repo hermano está en `.ai/project/CONTRACT.md`), y las entradas que cita la
-  épica; de `FEATURES.md` y `GLOSSARY.md`, sólo las filas de su área (`grep`). Las mediciones que escriben archivos
-  (copia temporal, build, servidor, sondas) se delegan a un subagente con un encargo cerrado (qué medir y qué
-  devolver: la salida de cada orden y su conclusión), y las sondas de una misma copia van en un solo script, no una
-  orden por turno.
-- Haz la lectura en frío de `CLAUDE.md §Orden de lectura`, y además `.ai/BACKLOG.md`, `.ai/PROTOCOL.md` y el
-  epic-plan si la épica ya existe. Para una fase, lo que dejó la anterior (`sh bin/handoff.sh <epica> <FF>`).
+  y `.ai/BACKLOG.md`, el índice y una línea por fila de `sh bin/phase-context.sh` (el contrato con el repo hermano está
+  en `.ai/project/CONTRACT.md`), y enteras sólo las entradas que cita la épica (`--decision`) y las filas de su área
+  (`grep`); de `FEATURES.md` y `GLOSSARY.md`, sólo las filas de su área. Las búsquedas ruidosas (rutas, usos,
+  conteos, el código del repo hermano) van al subagente `explorer`, con preguntas cerradas. Las mediciones que
+  escriben archivos (copia temporal, build, servidor, sondas) se delegan a un subagente con un encargo cerrado (qué
+  medir y qué devolver: la salida de cada orden y su conclusión), y las sondas de una misma copia van en un solo
+  script, no una orden por turno.
+- Haz la lectura en frío de `CLAUDE.md §Orden de lectura` con `sh bin/phase-context.sh <NN-slug>`; **si la épica es
+  nueva y su carpeta aún no existe, sin argumentos** (con un slug que no existe sale 1). Además, `.ai/PROTOCOL.md` y
+  el epic-plan si la épica ya existe. Para una fase, `sh bin/phase-context.sh <epica> <FF>` trae lo que dejó la anterior.
 - Lee `.ai/project/GLOSSARY.md`: los términos del negocio y su nombre en el código, que va en inglés. La épica usa
   esos nombres y, si introduce un término, lo dice para que la fase que lo crea añada su fila.
 - **Lee el código real** de la zona que se va a tocar y mide lo que se pueda medir (`grep`, conteos,
@@ -56,7 +59,9 @@ y el slug, kebab-case.
 - **Decisiones pendientes**: cada una se crea primero como fila de `.ai/DOMAIN.md §Decisiones pendientes`, con
   `Bloquea` en la forma `NN/FF` (épica/fase) o `NN` (épica completa). El epic-plan sólo nombra los ids y, si
   aporta, la recomendación argumentada. **Nunca una tabla propia**: una copia de `DOMAIN.md` acaba contradiciéndolo.
-- **Decisiones ya tomadas**: sólo lo específico de la épica; lo general vive en `.ai/DOMAIN.md`.
+- **Decisiones ya tomadas**: sólo lo específico de la épica; lo general vive en `.ai/DOMAIN.md`. La que esta sesión
+  escribe allí para la épica lleva «(épica NN)» en el título, y `bin/archive-memory.sh` la archiva al cerrarla; sólo la
+  transversal va con «(sesión de planificación)» a secas.
   Una medida del entorno de los E2E (un enlace, un servicio, una variable) se contrasta también con el workflow de la
   CI que los corre: la máquina donde se midió puede no ser la de la CI. Si difieren, la fase que lo estrena lista ese
   workflow en sus «Archivos».
@@ -185,8 +190,9 @@ varios merges intermedios que no se quieren en `main`.
    antes de lanzarlo (`.ai/WORKFLOW.md §Dependencia nueva`).
 4. `sh bin/check-docs.sh --strict` en verde.
 5. Di qué dejaste fuera a propósito, y dónde esperas que la ejecución se bloquee y por qué.
-6. **Tokens de la sesión**: `sh bin/session-tokens.sh` (suelta) y una línea en el chat con el total y lo que más
-   gastó (por origen y el turno más caro). Es sólo de esta sesión.
+6. **Tokens de la sesión**: `sh bin/session-tokens.sh --out .ai/epics/<NN-slug>/evidence/plan-epic-tokens.txt`
+   (suelta; con un paquete de varias épicas, en la primera), que entra en el commit del paso 7. Lo que imprime es la
+   línea del chat: el `.txt` no se relee. Es sólo de esta sesión.
 
 7. **Entrega de la planificación** (también la de `/plan-phase` y `/review-epic`, que la citan). Con `check-docs --strict` en verde, y sin preguntar, crea desde `main` la rama
    `chore/plan-epic-<NN-slug>`, el commit `chore(planning): plan epic <NN>, <qué>`, `git push -u origin <rama>` y

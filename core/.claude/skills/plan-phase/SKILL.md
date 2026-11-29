@@ -115,7 +115,7 @@ uno o dos entregables, el contrato sin cambios y, si la plantilla lo pide, «Mig
   fila. Los commits de arranque y de cierre no van en §9
   (`.claude/skills/phase/SKILL.md §Commits durante la fase`).
 - **Referencias** a clases, métodos o secciones, nunca a números de línea (`.ai/WORKFLOW.md §Documentación`).
-- **Contexto que debes leer antes (§2).** Rutas concretas: siempre `sh bin/handoff.sh` de la fase anterior, los
+- **Contexto que debes leer antes (§2).** Rutas concretas (lo que dejó la fase anterior ya lo trae el Paso A): los
   temas de `.ai/rules/` que toca la fase (el índice está en `.ai/RULES.md`) y las filas de
   `.ai/project/FEATURES.md` de las funcionalidades que toca; si crea una o le añade una carpeta, §4 lista ese
   archivo. Si la fase lee cabeceras, la IP o la identidad de quien llama, también `.ai/project/CONTRACT.md`: dice
@@ -151,10 +151,12 @@ ASK se repite en cada fase redactada a la vez.
 ## Antes de dar el plan por listo
 
 **Cuida el contexto.** Cada llamada a una herramienta vuelve a leer todo el contexto: lo que entra entero en la
-sesión se paga en cada turno. Lee por secciones (`grep -n "^##\|^###"` para los títulos y sólo las entradas que la fase
-cita; de `FEATURES.md` y `GLOSSARY.md`, las filas de su área) y delega a un subagente, con un encargo cerrado (qué
-medir y qué devolver: la salida de cada orden y su conclusión), las mediciones que escriben archivos o levantan
-servicios. Las sondas de una misma copia van agrupadas en un solo script, no una orden por turno.
+sesión se paga en cada turno. Lee por secciones: `sh bin/phase-context.sh <epica> <FF>` da el índice de `.ai/DOMAIN.md`
+y una línea por fila de `.ai/BACKLOG.md`; de ahí, sólo las entradas que la fase cita (`--decision`) y las filas enteras
+que la tocan (`grep`); de `FEATURES.md` y `GLOSSARY.md`, las filas de su área. Las búsquedas ruidosas (rutas, usos,
+conteos, el código del repo hermano), al subagente `explorer`, con preguntas cerradas. Delega a un subagente, con un
+encargo cerrado (qué medir y qué devolver: la salida de cada orden y su conclusión), las mediciones que escriben
+archivos o levantan servicios. Las sondas de una misma copia van agrupadas en un solo script, no una orden por turno.
 
 1. **Mide lo que el plan da por hecho**, que es de donde salen las preguntas del Paso A:
    - **Lo que la fase afirma que hace una orden o un config, contrastado con el código** antes de pedir que se
@@ -366,8 +368,9 @@ servicios. Las sondas de una misma copia van agrupadas en un solo script, no una
 4. Revisa `.ai/PROTOCOL.md`: si alguna fase cerrada propuso algo que afecta a lo que acabas de escribir, aplícalo
    ahora o anota por qué no.
 5. Di qué dejaste fuera a propósito, y dónde esperas que la ejecución se bloquee y por qué.
-6. **Tokens de la sesión**: `sh bin/session-tokens.sh` (suelta) y una línea en el chat con el total y lo que más
-   gastó (por origen y el turno más caro). Es sólo de esta sesión.
+6. **Tokens de la sesión**: `sh bin/session-tokens.sh --out .ai/epics/<NN-slug>/evidence/<FF>-plan-tokens.txt`
+   (suelta), que entra en el commit del paso 7. Lo que imprime es la línea del chat: el `.txt` no se relee. Es sólo
+   de esta sesión.
 
 7. **Entrega.** La de `.claude/skills/plan-epic/SKILL.md §Antes de dar la épica por lista` (paso 7), con el commit
    `chore(planning): plan phase <NN>-<FF>`: rama, commit, push, `gh pr create` y `sh bin/signoff.sh` sin mergear, para

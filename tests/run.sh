@@ -233,6 +233,18 @@ test_archive() {
 Texto de la decisión.\
 
 }' "$d/.ai/DOMAIN.md"
+    # Las de planificación: la épica sale del título o de la primera línea, con el slug exacto de una carpeta. Se
+    # quedan la transversal, la que nombra una épica abierta y la que nombra la de un repo hermano.
+    # shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
+    printf '%s\n' '' '### 2026-01-03 — La demo, `01-demo` (sesión de planificación)' '' 'Texto A.' \
+        '' '### 2026-01-04 — El paquete (sesión de planificación)' '' 'Épica `01-demo` (R1). Texto B.' \
+        '' '### 2026-01-05 — Un detalle (01-demo/01)' '' 'Texto C.' \
+        '' '### 2026-01-06 — Transversal (sesión de planificación)' '' 'Vale para todo; la épica `01-demo` lo estrenó.' \
+        '' '### 2026-01-07 — Dos épicas, `01-demo` y `02-paquete` (sesión de planificación)' '' 'Texto D.' \
+        '' '### 2026-01-08 — Del hermano (sesión de planificación)' '' 'La épica `01-otra` es del repo hermano.' \
+        > "$WORK/arch.dec"
+    awk -v f="$WORK/arch.dec" '{ print } /^### 2026-01-02 — Usar tokens/ { t = 1 } t && /^Texto de la decisión\.$/ { while ((getline l < f) > 0) print l; t = 0 }' \
+        "$d/.ai/DOMAIN.md" > "$WORK/arch.dom" && cp "$WORK/arch.dom" "$d/.ai/DOMAIN.md"
     sed -i '/^## Contrato con el otro repositorio/,/^## /{/^Nada todavía\./c\
 GET /api/x devuelve 404 si no existe.
 }' "$d/.ai/DOMAIN.md"
@@ -245,6 +257,11 @@ GET /api/x devuelve 404 si no existe.
        && ! grep -q '^### 2026-01-02' "$d/.ai/DOMAIN.md" \
        && grep -qxF -- '- 2026-01-02 — Usar tokens (fase 01/01)' "$d/.ai/DOMAIN.md"; then ok 'la decisión pasó entera al archivo y dejó su línea en el índice'
     else fail 'la decisión no se archivó bien:'; sed 's/^/      /' "$WORK/arch.log"; fi
+    if [ "$(grep -c '^### 2026-01-0[345] ' "$d/.ai/archive/DOMAIN.md")" = 3 ] && ! grep -q '^### 2026-01-0[345] ' "$d/.ai/DOMAIN.md" \
+       && [ "$(grep -c '^- 2026-01-0[345] ' "$d/.ai/DOMAIN.md")" = 3 ] \
+       && [ "$(grep -c '^### 2026-01-0[678] ' "$d/.ai/DOMAIN.md")" = 3 ] && ! grep -q '^### 2026-01-0[678] ' "$d/.ai/archive/DOMAIN.md"; then
+        ok 'las de planificación de la épica cerrada se archivan; la transversal, la de dos épicas y la del hermano se quedan'
+    else fail 'las decisiones de planificación no se archivaron como se espera:'; grep -n '^### \|^- 20' "$d/.ai/DOMAIN.md" | sed 's/^/      /'; fi
     if grep -q 'GET /api/x' "$d/.ai/project/CONTRACT.md" && ! grep -q 'GET /api/x' "$d/.ai/DOMAIN.md"; then ok 'el contrato pasó a .ai/project/CONTRACT.md'
     else fail 'el contrato no pasó a CONTRACT.md'; fi
     if (cd "$d" && sh bin/archive-memory.sh 2>&1 | grep -qF 'nada que archivar' && sh bin/check-docs.sh --strict > "$WORK/arch.log" 2>&1); then ok 'es idempotente y el guardián queda en verde'
@@ -252,6 +269,43 @@ GET /api/x devuelve 404 si no existe.
     sed -i 's/^- 2026-01-02 — Usar tokens (fase 01\/01)$/&\n- 2026-09-09 — Fantasma (fase 01\/01)/' "$d/.ai/DOMAIN.md"
     if (cd "$d" && sh bin/check-docs.sh --strict > "$WORK/arch.log" 2>&1); then fail 'una línea del índice sin texto pasó el guardián'
     else ok 'una línea del índice sin su texto en el archivo falla'; fi
+}
+
+# ── bin/phase-context.sh: el briefing en frío de una fase, sin leer DOMAIN.md ni BACKLOG.md enteros ──
+test_phase_context() {
+    printf '  ◆ bin/phase-context.sh: el briefing en frío de la fase activa\n'
+    d=$(fresh pctx)
+    # Una decisión de la épica activa (02-paquete) y una transversal; una fila de la épica, una diferida y una
+    # archivada, que cuenta para el siguiente #.
+    # shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
+    printf '%s\n' '### 2026-01-03 — El paquete, `02-paquete` (sesión de planificación)' '' 'Texto de la épica.' '' \
+        '### 2026-01-04 — Transversal (sesión de planificación)' '' 'Texto transversal.' > "$WORK/pctx.dec"
+    awk -v f="$WORK/pctx.dec" '/^## / { s = $0 } s == "## Decisiones tomadas" && /^Ninguna todavía\.$/ { while ((getline l < f) > 0) print l; next } { print }' \
+        "$d/.ai/DOMAIN.md" > "$WORK/pctx.dom" && cp "$WORK/pctx.dom" "$d/.ai/DOMAIN.md"
+    printf '| 7 | %s | api | interno | 02 | Hallazgo de la épica. | — | abierto |\n| 8 | %s | api | interno | — | Un hallazgo que no sale. | — | diferido — cuando haya un consumidor |\n' \
+        "$DATE" "$DATE" >> "$d/.ai/BACKLOG.md"
+    printf '| 9 | %s | api | — | — | Archivada. | 01/01 | cerrado — 01/01 |\n' "$DATE" >> "$d/.ai/archive/BACKLOG.md"
+    out=$(cd "$d" && sh bin/phase-context.sh 2>&1); rc=$?
+    if [ "$rc" = 0 ] && printf '%s\n' "$out" | grep -qx '# Contexto en frío — 02-paquete/03' \
+       && printf '%s\n' "$out" | grep -q '^## Lo que dejó la fase anterior' \
+       && printf '%s\n' "$out" | grep -qx 'Texto de la épica\.' && ! printf '%s\n' "$out" | grep -q 'Texto transversal' \
+       && printf '%s\n' "$out" | grep -qx -- '- 2026-01-04 — Transversal (sesión de planificación)' \
+       && printf '%s\n' "$out" | grep -q '^| 7 | .*Hallazgo de la épica\.' \
+       && printf '%s\n' "$out" | grep -qx -- '- #8 · api · interno · diferido — cuando haya un consumidor' \
+       && ! printf '%s\n' "$out" | grep -q 'Un hallazgo que no sale' && ! printf '%s\n' "$out" | grep -q '^#* *Planificación' \
+       && printf '%s\n' "$out" | grep -q '^Siguiente #: 10 · siguiente D: D1 '; then
+        ok 'sin argumentos, la fase activa: lo de su épica entero, del resto un índice, y el siguiente #'
+    else fail 'phase-context.sh no dio el briefing que se espera:'; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    if (cd "$d" && sh bin/phase-context.sh --decision Transversal | grep -qx 'Texto transversal\.') \
+       && ! (cd "$d" && sh bin/phase-context.sh --decision 'No existe' > /dev/null 2>&1); then
+        ok '--decision imprime el texto entero de una decisión, y sale 1 si no hay ninguna'
+    else fail '--decision no imprime la decisión o no falla sin ella'; fi
+    (cd "$d" && sh bin/phase-context.sh 99-nada > /dev/null 2>&1); r1=$?
+    (cd "$d" && sh bin/phase-context.sh 02-paquete 3 > /dev/null 2>&1); r2=$?
+    (cd "$d" && sh bin/phase-context.sh 02-paquete 04 > "$WORK/pctx.new" 2>&1); r3=$?
+    if [ "$r1" = 1 ] && [ "$r2" = 2 ] && [ "$r3" = 0 ] && grep -q 'la fase aún no existe' "$WORK/pctx.new"; then
+        ok 'una épica que no existe sale 1, un uso mal 2, y una fase por planificar se acepta'
+    else fail "phase-context.sh: épica inexistente $r1 (1), uso $r2 (2), fase por planificar $r3 (0)"; fi
 }
 
 # ── bin/close-phase.sh: lo derivado del cierre, por script (plan 1h, fase 5) ──
@@ -304,6 +358,8 @@ test_context() {
     clean="$WORK/$KIT-clean"
     sh "$ROOT/install.sh" --stack "$KIT" --target "$clean" > /dev/null 2>&1 || { fail 'no se pudo instalar limpio'; return; }
     sh "$clean/bin/measure-context.sh" > "$WORK/$KIT.context" || { fail 'bin/measure-context.sh falla'; return; }
+    if sh "$clean/bin/phase-context.sh" 2>&1 | grep -q '^# Contexto en frío — sin fase activa$'; then ok 'phase-context.sh, en una instalación limpia: sin fase activa y sale 0'
+    else fail 'phase-context.sh falla en una instalación limpia'; fi
     awk -v k="$KIT" '$1 == k { print $2, $3 }' "$ROOT/tests/context-baseline.txt" | while read -r sess base; do
         now=$(awk -v s="$sess" '$1 == s { print $2 }' "$WORK/$KIT.context")
         if [ -z "$now" ]; then
@@ -1688,8 +1744,8 @@ run_kit() {
         return
     fi
     printf '  ✓ la instalación con la épica de prueba pasa el guardián (--strict)\n'
-    if sh "$BASE/bin/measure-context.sh" > /dev/null; then
-        printf '  ✓ bin/measure-context.sh mide la instalación\n'
+    if sh "$BASE/bin/measure-context.sh" --detail | grep -q '^ *[0-9]*  @phase-context  (enteros, DOMAIN.md + BACKLOG.md + project/README.md: [0-9]*)$'; then
+        printf '  ✓ bin/measure-context.sh mide la instalación, con --detail y la salida de bin/phase-context.sh\n'
     else
         printf '  ✗ bin/measure-context.sh falla sobre la instalación\n'; FAIL=1
     fi
@@ -1712,9 +1768,36 @@ run_kit() {
        && printf '%s\n' "$st" | grep -q 'agent-reviewer  *10 ' && printf '%s\n' "$st" | grep -q '2,055  sesión · claude-sonnet-5-5 · Read' \
        && sh "$BASE/bin/session-tokens.sh" "$WORK/no-existe.jsonl" | grep -q '^sin transcript'; then
         ok 'bin/session-tokens.sh deduplica por mensaje, suma el subagente, nombra la herramienta y sin transcript sale 0'
+        tk=$ROOT/tests/fixtures/session-tokens/sesion.jsonl
+        ev=$BASE/.ai/epics/02-paquete/evidence/09-tokens.txt
+        if printf '%s\n' "$st" | grep -q '^  lectura de caché: 96\.2 % · contexto máximo por turno: 2,005 · turnos: 2 de la sesión, 1 de subagentes$' \
+           && printf '%s\n' "$st" | grep -qx '  Read 1' \
+           && sh "$BASE/bin/session-tokens.sh" --summary "$tk" | head -n 1 | grep -q '^Tokens de la sesión: 3,195 · lectura de caché 96\.2 %'; then
+            ok 'bin/session-tokens.sh: la lectura de caché, el contexto máximo por turno, las llamadas por herramienta y --summary'
+        else fail "bin/session-tokens.sh no da la lectura de caché, el pico, las herramientas o el resumen: $st"; fi
+        sh "$BASE/bin/session-tokens.sh" --out .ai/epics/02-paquete/evidence/09-tokens.txt "$tk" > "$WORK/tk.out" 2>&1
+        sh "$BASE/bin/session-tokens.sh" --out .ai/epics/02-paquete/evidence/09-tokens.txt "$tk" > /dev/null 2>&1
+        if [ "$(grep -c '^=== sesión sesion · ' "$ev")" = 1 ] && grep -qx 'Tokens de la sesión: 3,195' "$ev" \
+           && grep -q '^Tokens de la sesión: 3,195 · ' "$WORK/tk.out" && grep -q '→ .*09-tokens\.txt$' "$WORK/tk.out"; then
+            ok '--out escribe el informe en evidence/, imprime el resumen, y repetirlo en la sesión no lo duplica'
+        else fail '--out no dejó un solo bloque de la sesión o no imprimió el resumen:'; sed 's/^/      /' "$WORK/tk.out"; fi
+        # La sesión de CLAUDE_CODE_SESSION_ID, aunque haya otro transcript más reciente (otra sesión, otro worktree).
+        mkdir -p "$WORK/tr" && cp "$tk" "$WORK/tr/s1.jsonl" && touch -t 202001010000 "$WORK/tr/s1.jsonl" && : > "$WORK/tr/s2.jsonl"
+        if CLAUDE_PROJECT_DIR_TRANSCRIPTS=$WORK/tr CLAUDE_CODE_SESSION_ID=s1 sh "$BASE/bin/session-tokens.sh" | grep -qx 'Tokens de la sesión: 3,185' \
+           && CLAUDE_PROJECT_DIR_TRANSCRIPTS=$WORK/tr sh "$BASE/bin/session-tokens.sh" | grep -qx 'Tokens de la sesión: 0'; then
+            ok 'sin argumento, el transcript de CLAUDE_CODE_SESSION_ID; sin ella, el más reciente'
+        else fail 'bin/session-tokens.sh no eligió el transcript de CLAUDE_CODE_SESSION_ID'; fi
     else
         fail 'bin/session-tokens.sh no da 3,195 tokens en el fixture de tests/fixtures/session-tokens/'
     fi
+    # --out sólo escribe en el evidence/ de una épica que existe (con o sin python3).
+    rcs=''
+    for o in "$WORK/fuera.txt" .ai/epics/02-paquete/evidence/../fuera.txt .ai/epics/99-nada/evidence/x.txt .ai/epics/02-paquete/evidence/x.md; do
+        sh "$BASE/bin/session-tokens.sh" --out "$o" "$WORK/no-existe.jsonl" > /dev/null 2>&1; rcs="$rcs$?"
+    done
+    if [ "$rcs" = 2222 ] && [ ! -e "$WORK/fuera.txt" ] && [ ! -e "$BASE/.ai/epics/02-paquete/fuera.txt" ]; then
+        ok '--out fuera de .ai/epics/<épica>/evidence/*.txt sale 2 sin escribir'
+    else fail "--out con una ruta no permitida: salidas $rcs (2222)"; fi
     e=$BASE/.ai/epics/02-paquete
     if grep -qx '> \*\*Tarea externa:\*\* E1-01' "$e/phase-01.md" && grep -qx '> \*\*Tipo:\*\* código' "$e/phase-01.md" \
        && grep -qx '> \*\*Tipo:\*\* operación' "$e/phase-02.md" && grep -qx '> \*\*Estado:\*\* ESPERA_EVIDENCIA' "$e/phase-02.md" \
@@ -1740,6 +1823,7 @@ run_kit() {
         group test_signoff
         group test_incremental
         group test_archive
+        group test_phase_context
         group test_close
         group test_sync
         group test_new_project

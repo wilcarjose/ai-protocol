@@ -11,13 +11,13 @@
 ## Orden de lectura (sesión en frío)
 
 1. `.ai/STATE.md`: qué fase está activa y qué la bloquea.
-2. `.ai/project/README.md`: el contexto operativo y los repos hermanos. El resto de `.ai/project/` se lee cuando
-   una regla lo cita.
-3. `.ai/DOMAIN.md`: lo decidido. **No se vuelve a preguntar.** Lo cerrado o reemplazado está en `.ai/archive/`.
-4. `.ai/RULES.md`: el núcleo de las reglas de código. Los temas de `.ai/rules/` se leen cuando la fase los cita.
-5. `.ai/WORKFLOW.md`: cuándo parar, cómo preguntar y cómo verificar.
-6. El archivo de la fase activa y lo que cite en «Contexto que debes leer antes».
-7. **El código real**, antes de citar un documento como evidencia de algo: si discrepan, gana el código y lo
+2. `sh bin/phase-context.sh [<epica> <FF>]`: lo que dejó la fase anterior, el contexto operativo, lo decidido
+   (**no se vuelve a preguntar**; `--decision`) y el backlog. `.ai/DOMAIN.md` y `.ai/BACKLOG.md` no se leen
+   enteros; el resto de `.ai/project/`, cuando una regla lo cita.
+3. `.ai/RULES.md`: el núcleo de las reglas de código. Los temas de `.ai/rules/` se leen cuando la fase los cita.
+4. `.ai/WORKFLOW.md`: cuándo parar, cómo preguntar y cómo verificar.
+5. El archivo de la fase activa y lo que cite en «Contexto que debes leer antes».
+6. **El código real**, antes de citar un documento como evidencia de algo: si discrepan, gana el código y lo
    reportas (`.ai/WORKFLOW.md §El ciclo obligatorio`).
 
 ## Qué hace cada sesión
