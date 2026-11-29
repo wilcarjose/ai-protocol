@@ -30,6 +30,15 @@
 #                     firma con bin/signoff.sh, y cada
 #                     stack deniega publicar un status a mano (gh api
 #                     …/statuses/…): la firma sólo sale del script.
+#   7. frontmatter  — cada subagente de core/.claude/agents/ y cada skill de
+#                     core/.claude/skills/ usa sólo claves que Claude Code
+#                     documenta, y su «name» es el de su archivo o carpeta. Un
+#                     subagente fija model (haiku, sonnet, opus, fable, inherit
+#                     o un id claude-…), maxTurns (1–100) y, si lo lleva,
+#                     effort; no tiene Edit, Write ni NotebookEdit en «tools»
+#                     y los niega en «disallowedTools». Una skill sólo lleva
+#                     model o effort con «context: fork»: en la sesión, cambiar
+#                     de modelo vuelve a leer toda la conversación sin caché.
 #
 # ◆ FORMATO DE LOS MANIFIESTOS
 #   JSON con un valor por línea, como lo escribe cualquier formateador: los
@@ -241,6 +250,41 @@ for s in $STACKS; do
         if matches "$o" "$TMPD/$s.deny"; then bad "$f deniega «$o», que pide $src"; fi
     done < "$TMPD/$s.orders"
 done
+
+# ── 7. El frontmatter de los subagentes y de las skills ─────────────────────
+printf '◆ frontmatter (claves documentadas; subagentes con modelo, tope de turnos y sin escribir; skills sin cambiar de modelo)\n'
+# shellcheck disable=SC2016  # los $ son de awk
+awk '
+    function has(list, w) { return (" " list " ") ~ ("[ ,]" w "[ ,]") }
+    function fin(   k, n, base, agent) {
+        if (file == "") return
+        n = split(file, P, "/"); agent = (P[n - 1] == "agents"); base = agent ? P[n] : P[n - 1]; sub(/\.md$/, "", base)
+        if (!seen) { print file ": no empieza por un frontmatter (---)"; file = ""; return }
+        if (V["name"] != base) print file ": name «" V["name"] "» no es «" base "»"
+        for (k in K) if (!has(agent ? AK : SK, k)) print file ": la clave «" k "» no es del frontmatter de " (agent ? "un subagente" : "una skill") " de Claude Code"
+        if ("effort" in K && !has("low medium high xhigh max", V["effort"])) print file ": effort «" V["effort"] "» no es low, medium, high, xhigh ni max"
+        if (agent) {
+            if (!("description" in K) || !("tools" in K)) print file ": le falta description o tools"
+            if (!has("haiku sonnet opus fable inherit", V["model"]) && V["model"] !~ /^claude-[a-z0-9.-]+$/) print file ": model «" V["model"] "» no es haiku, sonnet, opus, fable, inherit ni un id claude-…"
+            if (V["maxTurns"] !~ /^[0-9]+$/ || V["maxTurns"] + 0 < 1 || V["maxTurns"] + 0 > 100) print file ": maxTurns «" V["maxTurns"] "» no es un entero de 1 a 100"
+            if (V["tools"] ~ /(^|[ ,])(Edit|Write|NotebookEdit)([ ,]|$)/) print file ": tools incluye una herramienta que escribe"
+            if (!has(V["disallowedTools"], "Edit") || !has(V["disallowedTools"], "Write") || !has(V["disallowedTools"], "NotebookEdit"))
+                print file ": disallowedTools no niega Edit, Write y NotebookEdit"
+        } else if ((("model" in K) || ("effort" in K)) && V["context"] != "fork")
+            print file ": model o effort sin «context: fork»: cambia el modelo de la sesión, que vuelve a leer toda la conversación sin caché"
+        file = ""
+    }
+    # Las claves que se leen existen siempre: gawk 5.2 aborta al pasar a una función un elemento que no existe.
+    FNR == 1 { fin(); file = FILENAME; seen = 0; inm = 0; split("", K); split("", V)
+               V["name"] = V["model"] = V["effort"] = V["maxTurns"] = V["tools"] = V["disallowedTools"] = V["context"] = ""
+               if ($0 == "---") { seen = inm = 1; next } }
+    inm && $0 == "---" { inm = 0; next }
+    inm && /^[A-Za-z_][A-Za-z0-9_-]*:/ { k = $0; sub(/:.*/, "", k); v = $0; sub(/^[^:]*:[ \t]*/, "", v); gsub(/^"|"$/, "", v); K[k] = 1; V[k] = v }
+    END { fin() }
+' AK='name description tools disallowedTools model effort maxTurns color permissionMode skills hooks background isolation memory' \
+  SK='name description argument-hint disable-model-invocation user-invocable allowed-tools model effort context agent hooks' \
+  core/.claude/agents/*.md core/.claude/skills/*/SKILL.md > "$TMPD/frontmatter" || bad 'el chequeo del frontmatter no terminó (awk)'
+while read -r l; do bad "$l"; done < "$TMPD/frontmatter"
 
 printf '\n'
 FAIL=0

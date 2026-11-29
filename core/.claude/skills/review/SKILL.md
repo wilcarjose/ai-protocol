@@ -31,7 +31,10 @@ la memoria que el cierre ya escribió (o una revisión anterior) no es parte del
    `bin/check-docs.sh` rechaza en ella una revisión «reducida».
 4. **El revisor.** Lanza el subagente `reviewer` (`.claude/agents/reviewer.md`) con la ruta de la fase, la base
    (el hash del paso 1), el número de esta revisión (las que ya tiene «Revisión», más una), `desde` en un seguimiento y `reducida` si lo es.
-   Sólo eso: ni tu opinión ni la conversación, que son lo que la revisión tiene que poder contradecir. El informe
+   Sólo eso: ni tu opinión ni la conversación, que son lo que la revisión tiene que poder contradecir. Corre en
+   Sonnet (su archivo); lánzalo con `model: opus` si la fase dice `CAMBIO AUTORIZADO` o su `--stat` toca una zona
+   sensible (`.ai/RULES.md §Zonas sensibles`, `.ai/project/SENSITIVE-ZONES.md`). Si vuelve marcado como parcial y sin
+   el bloque, reanúdalo una vez pidiéndole sólo el bloque; si tampoco llega, la revisión no vale y lo dices. El informe
    llega como el último bloque de texto de asistente del subagente, no como un registro `"type":"result"`: una espera
    en segundo plano que busque esa marca no dispara nunca; mira el texto del bloque. Sin
    subagentes, ábrelo en una sesión nueva con ese archivo como instrucciones; en la misma sesión, sólo si el Tech Lead lo acepta, y dilo en la revisión.

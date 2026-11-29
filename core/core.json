@@ -5,6 +5,7 @@
     ".ai/WORKFLOW.md",
     ".ai/handoffs/README.md",
     ".ai/stages/README.md",
+    ".claude/agents/explorer.md",
     ".claude/agents/reviewer.md",
     ".claude/skills/close/SKILL.md",
     ".claude/skills/end-session/SKILL.md",

@@ -24,10 +24,11 @@ Argumentos: `$ARGUMENTS`. Una épica que ya existe (`<NN-slug>`), un paquete de 
   épica que lee la hoja de ruta, `.ai/DOMAIN.md` y `FEATURES.md` completos los paga en cada turno. De `.ai/DOMAIN.md`
   y `.ai/BACKLOG.md`, el índice y una línea por fila de `sh bin/phase-context.sh` (el contrato con el repo hermano está
   en `.ai/project/CONTRACT.md`), y enteras sólo las entradas que cita la épica (`--decision`) y las filas de su área
-  (`grep`); de `FEATURES.md` y `GLOSSARY.md`, sólo las filas de su área. Las mediciones que escriben archivos
-  (copia temporal, build, servidor, sondas) se delegan a un subagente con un encargo cerrado (qué medir y qué
-  devolver: la salida de cada orden y su conclusión), y las sondas de una misma copia van en un solo script, no una
-  orden por turno.
+  (`grep`); de `FEATURES.md` y `GLOSSARY.md`, sólo las filas de su área. Las búsquedas ruidosas (rutas, usos,
+  conteos, el código del repo hermano) van al subagente `explorer`, con preguntas cerradas. Las mediciones que
+  escriben archivos (copia temporal, build, servidor, sondas) se delegan a un subagente con un encargo cerrado (qué
+  medir y qué devolver: la salida de cada orden y su conclusión), y las sondas de una misma copia van en un solo
+  script, no una orden por turno.
 - Haz la lectura en frío de `CLAUDE.md §Orden de lectura` con `sh bin/phase-context.sh <NN-slug>`; **si la épica es
   nueva y su carpeta aún no existe, sin argumentos** (con un slug que no existe sale 1). Además, `.ai/PROTOCOL.md` y
   el epic-plan si la épica ya existe. Para una fase, `sh bin/phase-context.sh <epica> <FF>` trae lo que dejó la anterior.

@@ -153,9 +153,10 @@ ASK se repite en cada fase redactada a la vez.
 **Cuida el contexto.** Cada llamada a una herramienta vuelve a leer todo el contexto: lo que entra entero en la
 sesión se paga en cada turno. Lee por secciones: `sh bin/phase-context.sh <epica> <FF>` da el índice de `.ai/DOMAIN.md`
 y una línea por fila de `.ai/BACKLOG.md`; de ahí, sólo las entradas que la fase cita (`--decision`) y las filas enteras
-que la tocan (`grep`); de `FEATURES.md` y `GLOSSARY.md`, las filas de su área. Delega a un subagente, con un encargo cerrado (qué
-medir y qué devolver: la salida de cada orden y su conclusión), las mediciones que escriben archivos o levantan
-servicios. Las sondas de una misma copia van agrupadas en un solo script, no una orden por turno.
+que la tocan (`grep`); de `FEATURES.md` y `GLOSSARY.md`, las filas de su área. Las búsquedas ruidosas (rutas, usos,
+conteos, el código del repo hermano), al subagente `explorer`, con preguntas cerradas. Delega a un subagente, con un
+encargo cerrado (qué medir y qué devolver: la salida de cada orden y su conclusión), las mediciones que escriben
+archivos o levantan servicios. Las sondas de una misma copia van agrupadas en un solo script, no una orden por turno.
 
 1. **Mide lo que el plan da por hecho**, que es de donde salen las preguntas del Paso A:
    - **Lo que la fase afirma que hace una orden o un config, contrastado con el código** antes de pedir que se
