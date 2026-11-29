@@ -94,6 +94,7 @@ expect_gate() {
 # tiene que fallar con ese texto.
 deps_case() {
     sed -n '/^deps_gate() {/,/^}/p' "$APP/bin/verify.sh" > "$WORK/deps-gate.sh"
+    # shellcheck disable=SC1091,SC2034  # verify.conf y la función son del proyecto; TMPD lo lee deps_gate
     if (cd "$APP" && set -a && . ./.ai/project/verify.conf && set +a \
             && TMPD=$WORK && . "$WORK/deps-gate.sh" && deps_gate) > "$WORK/case.log" 2>&1; then
         fail "$3"
@@ -107,6 +108,7 @@ deps_case() {
 }
 
 step "proyecto nuevo (create-expo-app@$EXPO_APP_VERSION)"
+# shellcheck disable=SC2016,SC2046  # los ${…} y las comillas invertidas son de JavaScript; un paquete por palabra
 if ! quiet "$WORK/create.log" npx --yes "create-expo-app@$EXPO_APP_VERSION" "$APP" --yes --no-install \
    || ! (
         cd "$APP" || exit 1
@@ -231,6 +233,7 @@ expect_gate 'contrato: un cambio en el OpenAPI sin regenerar el cliente hace fal
 
 # `web` en platforms: el gate «config».
 edit "$APP/app.json" 's/"platforms": \[/"platforms": [\n      "web",/'
+# shellcheck disable=SC2016  # las comillas invertidas del mensaje son literales
 expect_gate 'config: `web` en platforms hace fallar el gate «config»' config \
     'sin web' 'config: el gate «config» no detecta web en platforms'
 
