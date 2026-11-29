@@ -12,8 +12,8 @@ carpeta, `01-auth`) y `<FF>` (`01`, o `03b` si es una fase insertada): la activa
 no, dilo y para.
 El archivo de la fase es `.ai/epics/<epica>/phase-<FF>.md`.
 
-Una sesión por fase: rama → orientación → ejecución → verificación → cierre. Una fase sin cerrar no ha
-terminado. El cierre vive en `.claude/skills/phase/cierre.md` y se lee al llegar al Paso C.
+Una sesión por fase: rama → orientación → ejecución → revisión y verificación → cierre. Una fase sin cerrar no ha
+terminado.
 
 ## Paso 0 — Qué fase y en qué rama
 
@@ -76,15 +76,16 @@ la fase. Una pregunta en el Paso A no cambia el estado.
 1. `EN_CURSO` (§Estado de una fase) y commit de arranque.
 2. **Una fila de «Plan de commits» a la vez**, con su commit en cuanto pasa `bash bin/verify.sh --fast`
    (§Commits durante la fase). Si un cambio te saca de los «Archivos» de la fase: `CLAUDE.md §Alcance`.
-3. **Un CLI que genera o instala** (shadcn/ui, un `init`, un `create-…`) puede preguntar aunque lleve `-y`, y con la
-   salida en una tubería se cuelga. Lánzalo con `--dry-run` si lo tiene y siempre con la entrada cerrada
-   (`< /dev/null`), con el tope de tiempo de la herramienta (el `timeout` de la orden) y no con `timeout` delante, que
-   la saca de los permisos. Una pregunta que la fase no responde es STOP & ASK. Una orden que el `allow` ya autoriza
-   tal cual (en Next.js, `npm i --save-exact <paquete>@<versión>`) se lanza sin redirección ni tubería.
-4. **Órdenes sueltas y sin `sleep`** (`cierre.md §Entrega`). Para esperar a un proceso largo, `run_in_background` y su
-   aviso.
+3. **Un CLI que genera o instala** (shadcn/ui, un `init`, un `create-…`) puede preguntar aunque lleve `-y` y colgarse
+   en una tubería: lánzalo con `--dry-run` si lo tiene, con `< /dev/null` y con el `timeout` de la herramienta, no
+   con `timeout` delante (lo saca de los permisos). Una pregunta que la fase no responde es STOP & ASK. Una orden que
+   el `allow` autoriza tal cual (en Next.js, `npm i --save-exact <paquete>@<versión>`) va sin redirección ni tubería.
+4. **Sin `sleep`** (y órdenes sueltas, `cierre.md §Entrega`): para esperar a un proceso largo, `run_in_background`
+   y su aviso.
 5. Si te bloqueas: STOP & ASK (§Estado de una fase dice cuándo pasa a `BLOQUEADA`).
-6. Al terminar las filas, `bash bin/verify.sh` completo (§Verificación).
+6. Al terminar las filas, con el último `--fast` y los tests de sus «Criterios de éxito» en verde: `/review` y
+   después **un solo** `bash bin/verify.sh` completo (§Verificación). Su salida es la evidencia del cierre: el Paso C
+   no lo relanza.
 
 ## Paso C — Cierre (siempre, también bloqueada o en rojo)
 
@@ -158,8 +159,8 @@ de la fase, que lleva el RESULTADO.
 
 ## Sincronización post-lectura
 
-Antes de trabajar, y antes de responder algo que dependa del estado, regenera estas zonas de `.ai/STATE.md`. Es
-idempotente. **Las escribe `sh bin/close-phase.sh --sync`** (y el cierre, con su estado): no las cuadres a mano.
+Antes de trabajar, y antes de responder algo que dependa del estado, regenera estas zonas de `.ai/STATE.md`.
+**Las escribe `sh bin/close-phase.sh --sync`** (y el cierre, con su estado): no las cuadres a mano.
 
 - **`Decisiones abiertas: N (M bloquean la épica activa)`.** `N`, las filas `pendiente` de
   `.ai/DOMAIN.md §Decisiones pendientes`; `M`, las que en `Bloquea` citan la épica activa (`NN` o `NN/FF`).
@@ -197,15 +198,15 @@ La **única** regla sobre commits; los demás archivos la citan.
 ## Tope de la fase
 
 Pasado un contexto de ~150k tokens o unas 150 llamadas a herramientas sin cerrar, para: cierra la fase `BLOQUEADA`
-(§Estado de una fase) con lo que la siguiente sesión necesita en el RESULTADO (qué filas están hechas, qué falta y
-dónde quedó) y sigue en una sesión nueva, que la reanuda como una `BLOQUEADA`. Una fase que lo supera dos veces es
-demasiado grande: se divide (`/plan-phase`).
+con lo que la siguiente sesión necesita en el RESULTADO (qué filas están hechas, qué falta y dónde quedó) y sigue en
+una sesión nueva, que la reanuda. Una fase que lo supera dos veces es demasiado grande: se divide (`/plan-phase`).
 
 ## Verificación
 
-`bash bin/verify.sh` es el único árbitro: sus gates y su baseline los define el script. `--fast` es el de cada
-fila; **el cierre exige el completo**. Hay como mucho **3 intentos** de ponerlo en verde, cada corrección en su
-commit; al tercero, la fase se cierra `VERIFICACION_ROJA` con los fallos en el RESULTADO. Si se pone rojo por algo
-ajeno: `.ai/WORKFLOW.md §Cuando un gate se pone rojo por algo ajeno a la fase`. Repetirlo es barato: un verde
-completo sella el código (`bin/verify-seal.sh`) y, si después sólo cambian documentos, corre sólo `docs`,
-`protocolo` y `secretos`; `--all` lo fuerza.
+`bash bin/verify.sh` es el único árbitro, con sus gates y su baseline. `--fast` es el de cada fila; **el cierre exige
+el completo**. Hay como mucho **3 intentos** de ponerlo en verde; al tercero, la fase se cierra `VERIFICACION_ROJA`
+con los fallos en el RESULTADO. Si se pone rojo por algo ajeno:
+`.ai/WORKFLOW.md §Cuando un gate se pone rojo por algo ajeno a la fase`. En rojo, cada gate imprime la ruta de su log
+entero: no lo relances para verlo. Un verde completo sella el código y sus métricas (`bin/verify-seal.sh`): si
+después sólo cambian documentos o la baseline mejora dentro de lo sellado, corre sólo `docs`, `protocolo` y
+`secretos`.

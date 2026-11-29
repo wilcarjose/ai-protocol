@@ -3,6 +3,18 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [1.11.0] — 2026-11-29
+
+Compatible con el núcleo `>=2.52.0 <3.0.0` (trae `bin/verify-lib.sh`).
+
+### Cambiado
+
+- `bin/verify.sh`, sobre `bin/verify-lib.sh`, en cuatro lotes: los gates baratos que sólo leen (`contrato` antes de `tipos`); `tipos` con `dependencias`; `estilo` con `tests`; y el build solo, que ya exporta las dos plataformas a la vez. La salida entera de Jest va al log del gate, y el conteo de tests y las supresiones se sellan como métricas.
+
+### Al actualizar un proyecto
+
+- `VERIFY_JOBS` (el bloque «VELOCIDAD» de la semilla de `.ai/project/verify.conf`) es opcional: sin la línea, los núcleos, 4 como mucho; con `1`, uno detrás de otro como antes.
+
 ## [1.10.0] — 2026-11-27
 
 Compatible con el núcleo `>=2.44.0 <3.0.0`.

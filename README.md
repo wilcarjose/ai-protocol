@@ -110,7 +110,9 @@ bin/
   measure-context.sh      Cuántos caracteres lee cada tipo de sesión al arrancar.                    [núcleo · kit]
   protocol-feedback.sh    Las mejoras de núcleo o stack de .ai/PROTOCOL.md, como issues en el kit.  [núcleo · kit]
   protocol-upgrade.sh     El upgrade a la última versión del kit, de main a main (§Actualizar).     [núcleo · kit]
-  verify-seal.sh          El sello del último verify en verde: si sólo cambian documentos, no se repite.  [núcleo · kit]
+  verify-seal.sh          El sello del último verify en verde: si sólo cambian documentos (o la baseline
+                          dentro de lo sellado), no se repite.                                       [núcleo · kit]
+  verify-lib.sh           La maquinaria de verify.sh: gates en lotes paralelos y el log de los rojos. [núcleo · kit]
   signoff.sh              El verify completo, firmado como el check «verify» del commit empujado.  [núcleo · kit]
   sync-main.sh            Tras fusionar un PR, su rama base activa y al día con origin (§Roles).   [núcleo · kit]
   verify.sh               El único árbitro: gates, su orden y la baseline que nunca empeora.         [stack · kit]

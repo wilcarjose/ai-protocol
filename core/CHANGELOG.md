@@ -3,6 +3,22 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.52.0] — 2026-11-29
+
+### Añadido
+
+- `bin/verify-lib.sh`: la maquinaria de `bin/verify.sh` de cada stack. Los gates de un lote corren a la vez (`VERIFY_JOBS`: el entorno o `.ai/project/verify.conf`; si no, los núcleos, 4 como mucho; `1`, uno detrás de otro como antes) y salen en el orden en que se lanzaron. El log entero de cada gate en rojo queda en `$(git rev-parse --git-path verify-logs)/<gate>.log` (dentro de `.git`: no ensucia `git status` ni la firma, y cada worktree tiene el suyo), se vacía al empezar cada verify, y la consola enseña las 15 primeras y las 25 últimas líneas con la ruta.
+
+### Cambiado
+
+- `bin/verify-seal.sh`, sello v2: guarda también las métricas del verde (`MIN_TESTS=…`, `MAX_…=…`) y un hash de `.ai/project/verify.conf` sin las líneas de umbral literal. Subir `MIN_TESTS` o bajar un `MAX_*` dentro de lo que el verde sellado cumple ya no invalida el sello, así que la firma del commit de cierre no repite el verify completo. Cualquier otro cambio de `verify.conf`, un umbral no literal o un sello del formato anterior fuerzan el completo. `metrics` imprime lo sellado.
+- `phase/SKILL.md §Paso B — Ejecución`: con el último `--fast` y los tests de los «Criterios de éxito» en verde, `/review` y después **un solo** `bash bin/verify.sh` completo, cuya salida es la evidencia del cierre. `review/SKILL.md`: los arreglos van antes de ese verify; los no bloqueantes, a `.ai/BACKLOG.md` salvo un ajuste trivial, y sólo antes del completo. `cierre.md`: el paso 1 remite al Paso B, el 3 no relanza el verify y el 10 dice que la baseline mejorada no pide otro.
+
+### Al actualizar un proyecto
+
+- El primer `bin/verify.sh` completo tras el upgrade corre entero: el sello de antes no vale.
+- Un verify en rojo deja sus logs en `.git/verify-logs/` (o el de su worktree): léelos antes de relanzarlo.
+
 ## [2.51.0] — 2026-11-27
 
 ### Cambiado

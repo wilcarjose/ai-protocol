@@ -131,6 +131,9 @@ else
     sed 's/^/      /' "$WORK/verify.log"
     fail 'verify.sh no está en verde sobre un proyecto nuevo'
 fi
+# Un verify deja sus logs dentro de .git (verify-logs/, verify-green): el árbol sigue limpio para la firma.
+if [ -z "$(g status --porcelain)" ]; then ok 'verify.sh no deja nada en git status (sus logs y su sello van dentro de .git)'
+else g status --porcelain | sed 's/^/      /'; fail 'verify.sh ensucia git status'; fi
 
 if [ "${E2E_LIGHTHOUSE:-0}" = 1 ]; then
     step "Lighthouse CI (@lhci/cli@$LHCI_VERSION)"

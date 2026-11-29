@@ -22,7 +22,8 @@
 #      entonces el PR sigue BLOCKED). Si tampoco puede,
 #      imprime esa orden, para lanzarla desde otra máquina.
 #
-#      Si desde el último verde completo sólo cambiaron documentos
+#      Si desde el último verde completo sólo cambiaron documentos, o la
+#      baseline de .ai/project/verify.conf dentro de lo que ese verde cumple
 #      (bin/verify-seal.sh), bin/verify.sh corre sólo sus gates y el status
 #      dice «reutiliza el verde de <sha>».
 #
@@ -70,8 +71,8 @@ sha=$(git rev-parse HEAD)
     || die "HEAD no es lo que hay en origin: empuja «$branch» antes de firmar"
 
 # ── 2. El verify ────────────────────────────────────────────────────────────
-# El árbol está limpio: si sólo cambiaron documentos desde el último verde completo (bin/verify-seal.sh), el verify
-# que sigue corre sólo los gates de documentos y el status lo dice.
+# El árbol está limpio: si sólo cambiaron documentos (o la baseline, dentro de lo sellado) desde el último verde completo
+# (bin/verify-seal.sh), el verify que sigue corre sólo los gates de documentos y el status lo dice.
 reuse=$(sh bin/verify-seal.sh scope 2> /dev/null) || reuse=''
 start=$(date +%s)
 # shellcheck disable=SC2086  # FAST es vacío o --fast

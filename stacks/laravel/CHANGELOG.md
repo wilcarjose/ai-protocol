@@ -3,6 +3,19 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.18.0] — 2026-11-29
+
+Compatible con el núcleo `>=2.52.0 <3.0.0` (trae `bin/verify-lib.sh`).
+
+### Cambiado
+
+- `bin/verify.sh`, sobre `bin/verify-lib.sh`, en tres lotes: los gates baratos que sólo leen; PHPStan con `arquitectura`; y, en el completo, `dependencias` con la suite. PHPStan y la suite no comparten lote, ni corren dos Pest a la vez. La salida entera de la suite va al log del gate, y el conteo de tests y las entradas de `phpstan-baseline.neon` se sellan como métricas.
+- La suite en paralelo, opcional: `PEST_PARALLEL=1` (o `PEST_PROCESSES=N`) en `.ai/project/verify.conf` corre `pest --parallel`. Pest sigue imprimiendo un solo «Tests:» con el total, así que el conteo se lee igual. `VERIFY_JOBS`, `PEST_PARALLEL` y `PEST_PROCESSES` del entorno del host viajan al contenedor de `VERIFY_SERVICE`.
+
+### Al actualizar un proyecto
+
+- `verify.conf` es del proyecto y `--upgrade` no lo toca: sin las líneas nuevas, la suite sigue en serie y `VERIFY_JOBS` es automático. Para activar la suite en paralelo, copia el bloque «VELOCIDAD» de la semilla. Necesita que el usuario de la base de `.env.testing` pueda crear y borrar bases (Laravel crea `<base>_test_<n>` por proceso desde `template1`); con PostGIS, una migración tiene que hacer `CREATE EXTENSION IF NOT EXISTS postgis`.
+
 ## [3.17.0] — 2026-11-27
 
 Compatible con el núcleo `>=2.44.0 <3.0.0`.

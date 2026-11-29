@@ -85,7 +85,11 @@
 #
 # ◆ ADEMÁS
 #   Provoca en una copia del repo un fallo de cada chequeo de
-#   tests/structure.sh y comprueba que lo detecta. Y corre docs/vps/doctor.sh
+#   tests/structure.sh y comprueba que lo detecta. Y bin/verify-lib.sh con un
+#   bin/verify.sh de prueba: los gates de un lote corren a la vez y salen en
+#   orden; uno en rojo deja su log entero en .git/verify-logs/ (también en un
+#   worktree) sin ensuciar git status, y la consola lo compacta; un verde
+#   vacía los logs y sella la métrica que dejó un gate. Y corre docs/vps/doctor.sh
 #   con un PATH de stubs: con todo, pasa; sin gitleaks, con Node 20 o con un
 #   .env de staging legible, lo reporta. Y comprueba que cada ruta y cada
 #   script que cita docs/guia.md existen en el kit o en una instalación de
@@ -1073,6 +1077,32 @@ test_signoff() {
     if [ "$rc" -eq 1 ]; then ok 'cambiar un archivo de código invalida el sello'
     else fail 'cambiar código no invalidó el sello'; fi
     up_git "$d" checkout -q x.txt
+    # El sello v2: con las métricas del verde, un umbral de verify.conf que ese verde cumple no lo invalida.
+    conf="$d/.ai/project/verify.conf"
+    cp "$conf" "$WORK/$KIT-conf"
+    printf 'MAX_X=4\n' >> "$conf"
+    seal write MIN_TESTS=5 MAX_X=3
+    # umbral <líneas que se añaden a verify.conf> <salida esperada> <qué>
+    umbral() {
+        cp "$WORK/$KIT-conf" "$conf"; printf 'MAX_X=4\n%s' "$1" >> "$conf"
+        out=$(seal scope); rc=$?
+        if [ "$rc" -eq "$2" ]; then ok "$3"; else fail "$3: no ($out, salida $rc)"; fi
+    }
+    umbral ''                          0 'el sello con métricas vale con los umbrales de siempre'
+    umbral 'MIN_TESTS=5   # sube'      0 'subir MIN_TESTS hasta los tests sellados no invalida el sello'
+    umbral 'MIN_TESTS=6'               1 'MIN_TESTS por encima de los tests sellados invalida el sello'
+    umbral 'MAX_X=3'                   0 'bajar un MAX_* hasta lo sellado no invalida el sello'
+    umbral 'MAX_X=2'                   1 'un MAX_* por debajo de lo sellado invalida el sello'
+    umbral 'CONTRACT_SPEC=otro.json'   1 'cambiar una línea de verify.conf que no es un umbral invalida el sello'
+    umbral 'MIN_TESTS=${Y:-5}'         1 'un umbral que no es un número literal invalida el sello'
+    if [ "$(seal metrics)" = 'MIN_TESTS=5 MAX_X=3' ]; then ok 'metrics imprime las métricas del sello'
+    else fail "metrics no imprime las métricas del sello: $(seal metrics)"; fi
+    printf '%s HEAD\n' "$(seal tree)" > "$d/.git/verify-green"
+    out=$(seal scope); rc=$?
+    if [ "$rc" -eq 1 ]; then ok 'un sello del formato anterior no vale: el siguiente verify corre todo'
+    else fail "un sello del formato anterior valió: $out"; fi
+    cp "$WORK/$KIT-conf" "$conf"
+    seal write
     # La firma de un commit que sólo trae documentos lo dice en el status.
     up_git "$d" add -A && up_git "$d" commit -q -m docs && up_git "$d" push -q
     sha=$(git -C "$d" rev-parse HEAD)
@@ -1211,6 +1241,95 @@ test_sync() {
     done
 }
 
+# ── bin/verify-lib.sh: los gates de un lote a la vez, su salida en orden, el log entero de uno en rojo ─────────
+# Un repo con la librería, el sello y un bin/verify.sh de prueba: «a» espera la marca que deja «b» (en un lote en
+# paralelo la encuentra; uno detrás de otro, no), «b» deja además una métrica, y «análisis» imprime 100 líneas y
+# sale con $ROJO.
+# shellcheck disable=SC2016  # el bin/verify.sh de prueba se escribe tal cual
+test_verify_lib() {
+    printf '◆ bin/verify-lib.sh\n'
+    d="$WORK/verify-lib"
+    mkdir -p "$d/bin" "$d/.ai/project"
+    cp "$ROOT/core/bin/verify-lib.sh" "$ROOT/core/bin/verify-seal.sh" "$d/bin/"
+    printf 'MIN_TESTS=0\n' > "$d/.ai/project/verify.conf"
+    printf '%s\n' '#!/bin/sh' 'cd "$(dirname "$0")/.." || exit 1' '. ./.ai/project/verify.conf' '. ./bin/verify-lib.sh' \
+        'verify_init "$@"' \
+        'espera() { i=0; while [ ! -f "$TMPD/b.done" ] && [ "${ESPERA:-1}" = 1 ]; do i=$((i + 1)); [ "$i" -le 3 ] || { echo "b no llegó"; return 1; }; sleep 1; done; echo "a: hecho"; }' \
+        'marca() { : > "$TMPD/b.done"; metric MIN_TESTS 7; echo "b: hecho"; }' \
+        'largo() { n=1; while [ "$n" -le 100 ]; do echo "línea $n"; n=$((n + 1)); done; return "${ROJO:-0}"; }' \
+        "run 'a' espera" "run 'b' marca" 'flush' "run 'análisis' largo" 'verify_finish' > "$d/bin/verify.sh"
+    if ! { git -C "$d" init -q && up_git "$d" add -A && up_git "$d" commit -q -m init; }; then
+        fail 'verify-lib: no pude preparar el repo'; return
+    fi
+    vl() { v=$1; shift; (cd "$v" && sh bin/verify.sh "$@" 2>&1); }
+    # en_orden <salida> <gate…>: los «▸ <gate>» aparecen en ese orden.
+    en_orden() {
+        o=$1; shift; prev=0
+        for g in "$@"; do
+            at=$(printf '%s\n' "$o" | grep -nxF "▸ $g" | head -n 1 | cut -d: -f1)
+            [ -n "$at" ] && [ "$at" -gt "$prev" ] || return 1
+            prev=$at
+        done
+    }
+    logs=$(cd "$d" && git rev-parse --absolute-git-dir)/verify-logs
+    out=$(VERIFY_JOBS=2 ROJO=1 vl "$d"); rc=$?
+    printf '%s\n' "$out" > "$WORK/verify-lib.out"
+    if ! gate_fails "$WORK/verify-lib.out" a && ! gate_fails "$WORK/verify-lib.out" b && en_orden "$out" a b análisis; then
+        ok 'los gates de un lote corren a la vez y se imprimen en el orden en que se lanzaron'
+    else fail 'el lote no corrió en paralelo o no salió en orden:'; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -qx '  │ línea 15' && printf '%s\n' "$out" | grep -qx '  │ línea 76' \
+       && printf '%s\n' "$out" | grep -qx '  │ línea 100' && ! printf '%s\n' "$out" | grep -qx '  │ línea 50' \
+       && printf '%s\n' "$out" | grep -qxF "  │ log completo: $logs/analisis.log" \
+       && [ "$(wc -l < "$logs/analisis.log")" -eq 100 ] && [ -z "$(git -C "$d" status --porcelain)" ]; then
+        ok 'un gate en rojo: 15 + 25 líneas en la consola y el log entero en .git/verify-logs/, sin ensuciar git status'
+    else fail 'un gate en rojo no dejó su log entero o la consola no lo compactó:'; printf '%s\n' "$out" | tail -n 12 | sed 's/^/      /'; fi
+    if printf '%s\n' "$out" | sed -n '/^Gates en rojo:$/,$p' | grep -qxF '▸ análisis'; then ok 'el resumen del final nombra el gate en rojo'
+    else fail 'el resumen del final no nombra el gate en rojo'; fi
+    out=$(VERIFY_JOBS=2 vl "$d"); rc=$?
+    if [ "$rc" -eq 0 ] && [ ! -e "$logs/analisis.log" ] && [ "$(cd "$d" && sh bin/verify-seal.sh metrics)" = 'MIN_TESTS=7' ]; then
+        ok 'un verde completo vacía verify-logs/ y sella la métrica que dejó un gate en paralelo'
+    else fail "el verde no vació verify-logs/ o no selló la métrica (salida $rc)"; printf '%s\n' "$out" | tail -n 5 | sed 's/^/      /'; fi
+    out=$(VERIFY_JOBS=1 ESPERA=0 vl "$d" --all); rc=$?
+    if [ "$rc" -eq 0 ] && en_orden "$out" a b análisis && ! printf '%s\n' "$out" | grep -q 'en paralelo'; then
+        ok 'con VERIFY_JOBS=1, uno detrás de otro'
+    else fail "con VERIFY_JOBS=1 no corrió uno detrás de otro (salida $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    wt="$WORK/verify-lib-wt"
+    if up_git "$d" worktree add -q -b wt "$wt" 2> /dev/null; then
+        out=$(VERIFY_JOBS=2 ROJO=1 vl "$wt")
+        wlogs=$(cd "$wt" && git rev-parse --git-path verify-logs)
+        if [ -f "$wlogs/analisis.log" ] && printf '%s\n' "$wlogs" | grep -q '/worktrees/' \
+           && printf '%s\n' "$out" | grep -qxF "  │ log completo: $wlogs/analisis.log" && [ -z "$(git -C "$wt" status --porcelain)" ]; then
+            ok 'en un git worktree, el log va a su propio directorio de git'
+        else fail "en un git worktree, el log no fue a $wlogs"; printf '%s\n' "$out" | tail -n 5 | sed 's/^/      /'; fi
+    else fail 'verify-lib: no pude crear el worktree'; fi
+}
+
+# ── bin/verify.sh de laravel: la suite con Pest --parallel, opcional (PEST_PARALLEL, PEST_PROCESSES) ─────────
+# tests_gate, extraído tal cual, con un Pest de mentira que imprime sus argumentos y el resumen de Pest: con
+# --parallel, el mismo «Tests:» y debajo «ESC[1A  Parallel: N processes».
+# shellcheck disable=SC2016  # el stub y la orden se escriben tal cual
+test_pest_args() {
+    [ "$KIT" = laravel ] || return 0
+    printf '  ◆ bin/verify.sh: la suite con Pest --parallel\n'
+    d="$WORK/$KIT-pest"
+    mkdir -p "$d/vendor/bin"
+    sed -n '/^tests_gate() {/,/^}/p' "$BASE/bin/verify.sh" > "$d/gate.sh"
+    printf '%s\n' '#!/bin/sh' 'echo "ARGS: $*"' 'printf "\n  Tests:    2345 passed (6789 assertions)\n  Duration: 1.00s\n\n"' \
+        'case " $* " in *" --parallel "*) printf "\033[1A  Parallel: 2 processes\n\n" ;; esac' > "$d/vendor/bin/pest"
+    chmod +x "$d/vendor/bin/pest"
+    # pest_gate <PEST_PARALLEL> <PEST_PROCESSES> <argumentos esperados> <qué>
+    pest_gate() {
+        out=$(cd "$d" && TMPD=$d MIN_TESTS=2345 PEST_PARALLEL=$1 PEST_PROCESSES=$2 \
+            sh -c '. ./gate.sh; metric() { echo "métrica $1=$2"; }; tests_gate' 2>&1); rc=$?
+        if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -qx "ARGS: $3" && printf '%s\n' "$out" | grep -qx 'tests: 2345 (mínimo 2345)' \
+           && printf '%s\n' "$out" | grep -qx 'métrica MIN_TESTS=2345'; then ok "$4"
+        else fail "$4: no (salida $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    }
+    pest_gate 0 '' '--colors=never'                          'por defecto, la suite en serie, y su conteo es la métrica que se sella'
+    pest_gate 1 '' '--colors=never --parallel'               'PEST_PARALLEL=1: pest --parallel, y el conteo se lee igual con «Parallel: N processes» debajo'
+    pest_gate 0 3  '--colors=never --parallel --processes=3' 'PEST_PROCESSES=3: --parallel --processes=3'
+}
+
 # ── tests/structure.sh, frente a un fallo de cada chequeo ───────────────────
 # breaks <caso> <texto que structure.sh tiene que imprimir>: en una copia limpia del repo, mete el defecto.
 breaks() { case_job breaks_now "$@"; }
@@ -1225,6 +1344,7 @@ breaks_now() {
             capas)     cp core/AGENTS.md stacks/nextjs/AGENTS.md
                        edit stacks/nextjs/stack.json 's#^  "files": \[$#  "files": [\n    "AGENTS.md",#' ;;
             gates)     edit stacks/nextjs/bin/verify.sh "s/^run 'tipos'/run 'types'/" ;;
+            flush)     edit stacks/nextjs/bin/verify.sh '/^ *flush$/d' ;;
             stacks)    printf '\nVer `phpstan.neon`.\n' >> stacks/nextjs/.ai/RULES.md ;;
             nucleo)    printf '\nVer `docs/vendor/INDEX.md`.\n' >> core/CLAUDE.md ;;
             permisos)  edit stacks/nextjs/.claude/settings.json 's/"Bash(gh pr edit \*)", //' ;;
@@ -1263,6 +1383,7 @@ test_structure() {
     breaks listado 'stacks/laravel/extra.md no está en stack.json'
     breaks capas   'stacks/nextjs/AGENTS.md ya lo trae el núcleo'
     breaks gates   'corre el gate «types», que stack.json no declara'
+    breaks flush   'stacks/nextjs/bin/verify.sh: el gate «docs» no tiene un flush detrás antes de verify_finish'
     breaks stacks  'cita «phpstan.neon», que es de otro stack'
     breaks nucleo  'cita «docs/vendor/INDEX.md», que no traen todos los stacks'
     breaks permisos 'stacks/nextjs/.claude/settings.json no permite «gh pr edit --body-file'
@@ -1595,6 +1716,7 @@ run_kit() {
     if [ "$KIT" != expo ] || [ "$KIT" = "${KITS%% *}" ]; then group guardian_cases "$BASE"; fi
     group test_installer
     group test_verify_deps
+    group test_pest_args
     # Los scripts del núcleo (feedback, upgrade, firma, sync-main, proyecto nuevo, protección) son los mismos en todos
     # los stacks: se prueban con el primero. Lo que cambia por stack (la instalación, el guardián, bin/verify.sh) va
     # arriba, en cada uno. Con «sh tests/run.sh nextjs» se prueban con nextjs.
@@ -1637,6 +1759,7 @@ GROUP_N=0
 
 for k in $KITS; do group run_kit "$k"; done
 group test_ci_status
+group test_verify_lib
 group test_structure
 group test_doctor
 group test_reaper

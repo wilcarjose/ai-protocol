@@ -14,7 +14,10 @@
 #      (make_test_epics), genera los baselines del contrato y lo versiona todo
 #      en un repo git.
 #   3. Comprueba que el guardián pasa con esa épica y que `sh bin/verify.sh`
-#      completo termina en verde, con la suite contra PostgreSQL con PostGIS.
+#      completo termina en verde, con la suite contra PostgreSQL con PostGIS,
+#      sin dejar nada en git status; y que la suite con `pest --parallel`
+#      (PEST_PARALLEL de .ai/project/verify.conf) pasa con una base por
+#      proceso y cuenta los mismos tests.
 #   4. Provoca los dos fallos que el stack promete detectar: una Action que usa
 #      Illuminate\Http\Request hace fallar las pruebas de arquitectura, y un
 #      endpoint que cambia sin actualizar el baseline hace fallar el gate
@@ -135,6 +138,26 @@ if grep -qF '"tool":"pint"' "$WORK/verify.log"; then
     fail 'el gate «estilo» saca Pint en JSON cuando lo lanza un agente'
 else
     ok 'el gate «estilo» saca Pint en texto también cuando lo lanza un agente'
+fi
+
+# Un verify deja sus logs dentro de .git (verify-logs/, verify-green): el árbol sigue limpio para la firma.
+if [ -z "$(g status --porcelain)" ]; then ok 'verify.sh no deja nada en git status (sus logs y su sello van dentro de .git)'
+else g status --porcelain | sed 's/^/      /'; fail 'verify.sh ensucia git status'; fi
+
+step 'la suite con Pest --parallel (PEST_PARALLEL)'
+# Laravel crea una base por proceso (testing_test_<n>) desde template1: la migración del fixture activa PostGIS en ella.
+serial=$(sed -n 's/^  │ tests: \([0-9][0-9]*\) .*/\1/p' "$WORK/verify.log" | tail -n 1)
+if (cd "$APP" && ./vendor/bin/pest --parallel --processes=2 --colors=never > "$WORK/parallel.log" 2>&1); then
+    par=$(sed -n 's/.*Tests:.* \([0-9][0-9]*\) passed.*/\1/p' "$WORK/parallel.log" | tail -n 1)
+    if [ -n "$par" ] && [ "$par" = "$serial" ] && grep -q 'Parallel: 2 processes' "$WORK/parallel.log"; then
+        ok "pest --parallel: $par tests, los mismos que en serie, y el conteo se lee igual"
+    else
+        sed 's/^/      /' "$WORK/parallel.log"
+        fail "pest --parallel: el conteo ($par) no es el de la suite en serie ($serial)"
+    fi
+else
+    sed 's/^/      /' "$WORK/parallel.log"
+    fail 'pest --parallel no pasa con una base por proceso (CREATE DATABASE, PostGIS)'
 fi
 
 step 'fallos provocados'
