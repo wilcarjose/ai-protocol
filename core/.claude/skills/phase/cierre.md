@@ -7,9 +7,10 @@
 
 1. **Revisión**, si la fase va a quedar `HECHA` o `ESPERA_EVIDENCIA`: `/review` (sin skills,
    `.claude/skills/review/SKILL.md`; reducida si la fase es ligera, de operación o de validación externa), y ningún
-   bloqueante sin marcar. Va antes de escribir nada, justo después del `bash bin/verify.sh` completo del Paso B:
-   revisa el diff, no el RESULTADO. Sus arreglos cuentan entre los intentos de
-   `.claude/skills/phase/SKILL.md §Verificación`. En `BLOQUEADA` o `VERIFICACION_ROJA` no hace falta.
+   bloqueante sin marcar. Ya la hizo el Paso B, antes de escribir nada y del único `bash bin/verify.sh` completo
+   (`.claude/skills/phase/SKILL.md §Paso B — Ejecución`): revisa el diff, no el RESULTADO, y sus arreglos entran antes
+   de ese verify. Un rescate (`/close`) sin revisión la hace ahora; si arregla algo, el completo se repite. En
+   `BLOQUEADA` o `VERIFICACION_ROJA` no hace falta.
 2. **RESULTADO** del archivo de la fase, sin borrar encabezados. Lo más importante es «Lo que la siguiente fase
    necesita saber»: la próxima sesión empieza sin memoria y sólo leerá eso (`bin/handoff.sh` lo imprime). Nombra ahí
    los casos que fijan un estado provisional, los que la fase siguiente de la épica va a deshacer a propósito. El
@@ -25,7 +26,8 @@
    (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`). Una salida de más de **40 líneas** va entera a
    `.ai/epics/<NN-slug>/evidence/<FF>-<nombre>.txt`, y «Verificación» enlaza esa ruta entre comillas invertidas,
    con el código de salida y las líneas que deciden. **La de `bash bin/verify.sh` va siempre a su archivo**
-   (`<FF>-verify.txt`), sin contar líneas, y «Verificación» la resume en una línea («`✅ VERDE`, `tests: 233`»).
+   (`<FF>-verify.txt`), sin contar líneas: la del único completo del Paso B, que no se relanza para esto, y
+   «Verificación» la resume en una línea («`✅ VERDE`, `tests: 233`»).
    `bin/check-docs.sh` exige que cada evidencia enlazada exista y que una `HECHA` que marca `bin/verify.sh` enlace una
    (las cerradas desde el 2026-10-23). Una casilla `[humano]` o `[entorno]` no la marca la IA (§Evidencia humana).
 4. Decisiones de negocio nuevas a `.ai/DOMAIN.md §Decisiones tomadas`, con fecha y fase.
@@ -43,8 +45,9 @@
    `HECHA` sin esa nota.
 9. **Si la fase deja algo para otro repo**, su traspaso (§Traspaso al otro repo).
 10. **Si la fase mejoró la baseline** (más tests, menos deuda), el número en `.ai/project/verify.conf`, nunca en la
-    dirección mala. Si la herramienta lo deniega (el modo auto puede tomarlo por saltarse la CI), no lo rodees: pide a
-    la persona la línea exacta (`MIN_TESTS=48`) y sigue.
+    dirección mala. No pide otro verify completo: el sello admite lo que el verde obtuvo (`bin/verify-seal.sh`). Si
+    la herramienta lo deniega (el modo auto puede tomarlo por saltarse la CI), no lo rodees: pide a la persona la línea
+    exacta (`MIN_TESTS=48`) y sigue.
 11. **`sh bin/close-phase.sh <ESTADO> -m "<línea de Últimos movimientos>"`**, con el RESULTADO y las casillas escritos
     (pasos 2 a 10) y después del último `bash bin/verify.sh`. Escribe lo derivado: memoria archivada, estado de la fase
     (con «Estado final» y «Fecha») y del mapa con `Cerrada`, puntero, zonas derivadas de `.ai/STATE.md`, la línea de

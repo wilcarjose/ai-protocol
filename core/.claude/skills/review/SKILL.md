@@ -39,22 +39,23 @@ la memoria que el cierre ya escribió (o una revisión anterior) no es parte del
    la anterior, que no se borra. Si la fase no tiene la sección (se escribió con una plantilla anterior), créala
    justo antes de `---`.
 6. **Cada bloqueante** se resuelve antes de cerrar:
-   - Si se arregla dentro del alcance, su `fix(...)` va en su propio commit
-     (`.claude/skills/phase/SKILL.md §Commits durante la fase`), la casilla se marca con
-     `— resuelto en <hash>`, y vuelven `bash bin/verify.sh` y un seguimiento.
+   - Si se arregla dentro del alcance, su `fix(...)` va en su propio commit con `bash bin/verify.sh --fast`
+     (`.claude/skills/phase/SKILL.md §Commits durante la fase`), la casilla se marca con `— resuelto en <hash>` y
+     sigue un seguimiento. El verify completo va después, una sola vez
+     (`.claude/skills/phase/SKILL.md §Paso B — Ejecución`).
    - Si el arreglo sale del alcance, o el hallazgo te parece falso: STOP & ASK (`.ai/WORKFLOW.md §STOP & ASK`).
      Sólo el Tech Lead lo descarta, y la casilla se marca con `— descartado por el Tech Lead (<fecha>): <motivo>`.
    - Si el seguimiento sigue con bloqueantes: STOP & ASK.
-7. **Los no bloqueantes** no se arreglan en la fase salvo que estén en su alcance; lo de otra parte va a
-   `.ai/BACKLOG.md` (`CLAUDE.md §Alcance`). **Un seguimiento sin bloqueantes cierra la revisión:** sus no bloqueantes
-   y los que quedaran de antes van a `.ai/BACKLOG.md` en lugar de arreglarse, salvo que el Tech Lead pida otra
+7. **Los no bloqueantes van a `.ai/BACKLOG.md`** (`CLAUDE.md §Alcance`), salvo un **ajuste trivial** (las tres
+   condiciones del paso 8), que se arregla antes del verify completo; con el completo ya en verde, ninguno. **Un
+   seguimiento sin bloqueantes cierra la revisión:** lo que quede va al BACKLOG, salvo que el Tech Lead pida otra
    cosa. Si no, cada arreglo abre otra vuelta con hallazgos nuevos y el ciclo no tiene fin.
-8. **Lo que se cierra está revisado.** Si después de la última revisión entra un commit de código, `bash
-   bin/verify.sh` vuelve a pasar, y además:
+8. **Lo que se cierra está revisado.** Si después de la última revisión entra un commit de código (el arreglo de un
+   verify en rojo), el verify completo vuelve a pasar, y además:
    - **Por regla general, un seguimiento:** un arreglo puede introducir lo que ninguna revisión vio. Cuesta poco,
      porque sólo lee ese cambio (paso 2).
-   - **Sin revisión nueva,** sólo el arreglo de un **no bloqueante** que cumple las tres condiciones: está en el
-     alcance de la fase; sólo toca archivos que el diff revisado ya tocaba, y ninguno es un test existente, el
+   - **Sin revisión nueva,** sólo un **ajuste trivial**, que cumple las tres condiciones: está en el alcance de la
+     fase; sólo toca archivos que el diff revisado ya tocaba, y ninguno es un test existente, el
      contrato, una dependencia, una migración ni una zona sensible; y cambia 30 líneas o menos en total
      (`git diff --shortstat <head de la última revisión>..HEAD`). El RESULTADO lo declara en «Qué se hizo», con su
      hash. Si no cumple una, seguimiento.
