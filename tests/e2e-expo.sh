@@ -193,6 +193,10 @@ for pass in frío caché; do
     fi
 done
 
+# Un verify deja sus logs dentro de .git (verify-logs/, verify-green): el árbol sigue limpio para la firma.
+if [ -z "$(g status --porcelain)" ]; then ok 'verify.sh no deja nada en git status (sus logs y su sello van dentro de .git)'
+else g status --porcelain | sed 's/^/      /'; fail 'verify.sh ensucia git status'; fi
+
 step 'fallos provocados'
 # Una feature que importa de otra: la regla de capas.
 mkdir -p "$APP/src/features/other"
