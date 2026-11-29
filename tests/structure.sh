@@ -14,7 +14,8 @@
 #   3. capas        — ningún stack trae un archivo que ya trae el núcleo: el
 #                     stack añade, no sobrescribe.
 #   4. gates        — los «gates» de stack.json son los `run '<gate>'` de su
-#                     bin/verify.sh.
+#                     bin/verify.sh, que carga bin/verify-lib.sh, cierra cada
+#                     lote de gates con flush y acaba en verify_finish.
 #   5. referencias  — ningún stack cita un archivo que sólo trae otro stack, ni
 #                     la carpeta de otro stack; el núcleo no cita un archivo
 #                     que no traigan todos los stacks.
@@ -125,6 +126,17 @@ for s in $STACKS; do
     sed -n "s/^ *run '\\([^']*\\)'.*/\\1/p" "$v" | sort > "$TMPD/$s.runs"
     comm -13 "$TMPD/$s.gates" "$TMPD/$s.runs" | while read -r g; do bad "$v corre el gate «$g», que stack.json no declara"; done
     comm -23 "$TMPD/$s.gates" "$TMPD/$s.runs" | while read -r g; do bad "stacks/$s/stack.json declara el gate «$g», que $v no corre"; done
+    # Los gates corren en los lotes de bin/verify-lib.sh: cada run tiene un flush detrás, antes de verify_finish, que
+    # es lo que imprime el resultado y sale con él.
+    awk '
+        /^[ \t]*\. \.\/bin\/verify-lib\.sh[ \t]*$/ { lib = 1 }
+        /^[ \t]*run \047/ { if (!open) { g = $0; sub(/^[ \t]*run \047/, "", g); sub(/\047.*/, "", g) } open = 1 }
+        /^[ \t]*flush[ \t]*$/ { open = 0 }
+        /^[ \t]*verify_finish[ \t]*$/ { fin = 1; if (open) print "el gate «" g "» no tiene un flush detrás antes de verify_finish"; open = 0 }
+        END {
+            if (!lib) print "no carga bin/verify-lib.sh («. ./bin/verify-lib.sh»)"
+            if (!fin) print "no acaba en verify_finish"
+        }' "$v" | while read -r m; do bad "$v: $m"; done
 done
 
 # ── 5. Referencias entre stacks ─────────────────────────────────────────────

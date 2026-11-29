@@ -1344,6 +1344,7 @@ breaks_now() {
             capas)     cp core/AGENTS.md stacks/nextjs/AGENTS.md
                        edit stacks/nextjs/stack.json 's#^  "files": \[$#  "files": [\n    "AGENTS.md",#' ;;
             gates)     edit stacks/nextjs/bin/verify.sh "s/^run 'tipos'/run 'types'/" ;;
+            flush)     edit stacks/nextjs/bin/verify.sh '/^ *flush$/d' ;;
             stacks)    printf '\nVer `phpstan.neon`.\n' >> stacks/nextjs/.ai/RULES.md ;;
             nucleo)    printf '\nVer `docs/vendor/INDEX.md`.\n' >> core/CLAUDE.md ;;
             permisos)  edit stacks/nextjs/.claude/settings.json 's/"Bash(gh pr edit \*)", //' ;;
@@ -1382,6 +1383,7 @@ test_structure() {
     breaks listado 'stacks/laravel/extra.md no está en stack.json'
     breaks capas   'stacks/nextjs/AGENTS.md ya lo trae el núcleo'
     breaks gates   'corre el gate «types», que stack.json no declara'
+    breaks flush   'stacks/nextjs/bin/verify.sh: el gate «docs» no tiene un flush detrás antes de verify_finish'
     breaks stacks  'cita «phpstan.neon», que es de otro stack'
     breaks nucleo  'cita «docs/vendor/INDEX.md», que no traen todos los stacks'
     breaks permisos 'stacks/nextjs/.claude/settings.json no permite «gh pr edit --body-file'
