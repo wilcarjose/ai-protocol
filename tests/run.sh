@@ -1073,6 +1073,32 @@ test_signoff() {
     if [ "$rc" -eq 1 ]; then ok 'cambiar un archivo de código invalida el sello'
     else fail 'cambiar código no invalidó el sello'; fi
     up_git "$d" checkout -q x.txt
+    # El sello v2: con las métricas del verde, un umbral de verify.conf que ese verde cumple no lo invalida.
+    conf="$d/.ai/project/verify.conf"
+    cp "$conf" "$WORK/$KIT-conf"
+    printf 'MAX_X=4\n' >> "$conf"
+    seal write MIN_TESTS=5 MAX_X=3
+    # umbral <líneas que se añaden a verify.conf> <salida esperada> <qué>
+    umbral() {
+        cp "$WORK/$KIT-conf" "$conf"; printf 'MAX_X=4\n%s' "$1" >> "$conf"
+        out=$(seal scope); rc=$?
+        if [ "$rc" -eq "$2" ]; then ok "$3"; else fail "$3: no ($out, salida $rc)"; fi
+    }
+    umbral ''                          0 'el sello con métricas vale con los umbrales de siempre'
+    umbral 'MIN_TESTS=5   # sube'      0 'subir MIN_TESTS hasta los tests sellados no invalida el sello'
+    umbral 'MIN_TESTS=6'               1 'MIN_TESTS por encima de los tests sellados invalida el sello'
+    umbral 'MAX_X=3'                   0 'bajar un MAX_* hasta lo sellado no invalida el sello'
+    umbral 'MAX_X=2'                   1 'un MAX_* por debajo de lo sellado invalida el sello'
+    umbral 'CONTRACT_SPEC=otro.json'   1 'cambiar una línea de verify.conf que no es un umbral invalida el sello'
+    umbral 'MIN_TESTS=${Y:-5}'         1 'un umbral que no es un número literal invalida el sello'
+    if [ "$(seal metrics)" = 'MIN_TESTS=5 MAX_X=3' ]; then ok 'metrics imprime las métricas del sello'
+    else fail "metrics no imprime las métricas del sello: $(seal metrics)"; fi
+    printf '%s HEAD\n' "$(seal tree)" > "$d/.git/verify-green"
+    out=$(seal scope); rc=$?
+    if [ "$rc" -eq 1 ]; then ok 'un sello del formato anterior no vale: el siguiente verify corre todo'
+    else fail "un sello del formato anterior valió: $out"; fi
+    cp "$WORK/$KIT-conf" "$conf"
+    seal write
     # La firma de un commit que sólo trae documentos lo dice en el status.
     up_git "$d" add -A && up_git "$d" commit -q -m docs && up_git "$d" push -q
     sha=$(git -C "$d" rev-parse HEAD)
