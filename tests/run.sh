@@ -271,6 +271,43 @@ GET /api/x devuelve 404 si no existe.
     else ok 'una línea del índice sin su texto en el archivo falla'; fi
 }
 
+# ── bin/phase-context.sh: el briefing en frío de una fase, sin leer DOMAIN.md ni BACKLOG.md enteros ──
+test_phase_context() {
+    printf '  ◆ bin/phase-context.sh: el briefing en frío de la fase activa\n'
+    d=$(fresh pctx)
+    # Una decisión de la épica activa (02-paquete) y una transversal; una fila de la épica, una diferida y una
+    # archivada, que cuenta para el siguiente #.
+    # shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
+    printf '%s\n' '### 2026-01-03 — El paquete, `02-paquete` (sesión de planificación)' '' 'Texto de la épica.' '' \
+        '### 2026-01-04 — Transversal (sesión de planificación)' '' 'Texto transversal.' > "$WORK/pctx.dec"
+    awk -v f="$WORK/pctx.dec" '/^## / { s = $0 } s == "## Decisiones tomadas" && /^Ninguna todavía\.$/ { while ((getline l < f) > 0) print l; next } { print }' \
+        "$d/.ai/DOMAIN.md" > "$WORK/pctx.dom" && cp "$WORK/pctx.dom" "$d/.ai/DOMAIN.md"
+    printf '| 7 | %s | api | interno | 02 | Hallazgo de la épica. | — | abierto |\n| 8 | %s | api | interno | — | Un hallazgo que no sale. | — | diferido — cuando haya un consumidor |\n' \
+        "$DATE" "$DATE" >> "$d/.ai/BACKLOG.md"
+    printf '| 9 | %s | api | — | — | Archivada. | 01/01 | cerrado — 01/01 |\n' "$DATE" >> "$d/.ai/archive/BACKLOG.md"
+    out=$(cd "$d" && sh bin/phase-context.sh 2>&1); rc=$?
+    if [ "$rc" = 0 ] && printf '%s\n' "$out" | grep -qx '# Contexto en frío — 02-paquete/03' \
+       && printf '%s\n' "$out" | grep -q '^## Lo que dejó la fase anterior' \
+       && printf '%s\n' "$out" | grep -qx 'Texto de la épica\.' && ! printf '%s\n' "$out" | grep -q 'Texto transversal' \
+       && printf '%s\n' "$out" | grep -qx -- '- 2026-01-04 — Transversal (sesión de planificación)' \
+       && printf '%s\n' "$out" | grep -q '^| 7 | .*Hallazgo de la épica\.' \
+       && printf '%s\n' "$out" | grep -qx -- '- #8 · api · interno · diferido — cuando haya un consumidor' \
+       && ! printf '%s\n' "$out" | grep -q 'Un hallazgo que no sale' && ! printf '%s\n' "$out" | grep -q '^#* *Planificación' \
+       && printf '%s\n' "$out" | grep -q '^Siguiente #: 10 · siguiente D: D1 '; then
+        ok 'sin argumentos, la fase activa: lo de su épica entero, del resto un índice, y el siguiente #'
+    else fail 'phase-context.sh no dio el briefing que se espera:'; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    if (cd "$d" && sh bin/phase-context.sh --decision Transversal | grep -qx 'Texto transversal\.') \
+       && ! (cd "$d" && sh bin/phase-context.sh --decision 'No existe' > /dev/null 2>&1); then
+        ok '--decision imprime el texto entero de una decisión, y sale 1 si no hay ninguna'
+    else fail '--decision no imprime la decisión o no falla sin ella'; fi
+    (cd "$d" && sh bin/phase-context.sh 99-nada > /dev/null 2>&1); r1=$?
+    (cd "$d" && sh bin/phase-context.sh 02-paquete 3 > /dev/null 2>&1); r2=$?
+    (cd "$d" && sh bin/phase-context.sh 02-paquete 04 > "$WORK/pctx.new" 2>&1); r3=$?
+    if [ "$r1" = 1 ] && [ "$r2" = 2 ] && [ "$r3" = 0 ] && grep -q 'la fase aún no existe' "$WORK/pctx.new"; then
+        ok 'una épica que no existe sale 1, un uso mal 2, y una fase por planificar se acepta'
+    else fail "phase-context.sh: épica inexistente $r1 (1), uso $r2 (2), fase por planificar $r3 (0)"; fi
+}
+
 # ── bin/close-phase.sh: lo derivado del cierre, por script (plan 1h, fase 5) ──
 test_close() {
     printf '  ◆ bin/close-phase.sh: estado, puntero, zonas derivadas y esqueleto del PR\n'
@@ -321,6 +358,8 @@ test_context() {
     clean="$WORK/$KIT-clean"
     sh "$ROOT/install.sh" --stack "$KIT" --target "$clean" > /dev/null 2>&1 || { fail 'no se pudo instalar limpio'; return; }
     sh "$clean/bin/measure-context.sh" > "$WORK/$KIT.context" || { fail 'bin/measure-context.sh falla'; return; }
+    if sh "$clean/bin/phase-context.sh" 2>&1 | grep -q '^# Contexto en frío — sin fase activa$'; then ok 'phase-context.sh, en una instalación limpia: sin fase activa y sale 0'
+    else fail 'phase-context.sh falla en una instalación limpia'; fi
     awk -v k="$KIT" '$1 == k { print $2, $3 }' "$ROOT/tests/context-baseline.txt" | while read -r sess base; do
         now=$(awk -v s="$sess" '$1 == s { print $2 }' "$WORK/$KIT.context")
         if [ -z "$now" ]; then
@@ -1757,6 +1796,7 @@ run_kit() {
         group test_signoff
         group test_incremental
         group test_archive
+        group test_phase_context
         group test_close
         group test_sync
         group test_new_project
