@@ -32,9 +32,12 @@
 #   y «secretos»).
 #   Si falta una, su gate falla y dice cómo instalarla.
 #
-# ◆ LOGS
-#   Cada ejecución usa su propio directorio temporal: dos sesiones en paralelo
-#   no se pisan los logs.
+# ◆ LOTES Y LOGS (bin/verify-lib.sh)
+#   Los gates de un lote corren a la vez (VERIFY_JOBS); cada flush cierra uno.
+#   Lo que genera archivos va antes de lo que los lee: «contrato» antes de
+#   «tipos», «tipos» antes de «estilo», y `next build`, que escribe .next/,
+#   solo y al final. El log entero de un gate en rojo queda en
+#   .git/verify-logs/; cada ejecución usa su propio directorio temporal.
 # ─────────────────────────────────────────────────────────────────────────────
 cd "$(dirname "$0")/.." || exit 1
 
@@ -51,41 +54,15 @@ cd "$(dirname "$0")/.." || exit 1
 : "${MAX_SUPPRESSIONS:?falta en .ai/project/verify.conf}"
 : "${I18N_CATALOGS=src/shared/i18n/messages/*.json}"  # sin la línea, este valor; vacío la apaga
 
-FAST=0
-ALL=0
-case "${1:-}" in --fast) FAST=1 ;; --all) ALL=1 ;; esac
-# El sello del último verify en verde (bin/verify-seal.sh): si desde entonces sólo cambiaron documentos, los tests y el
-# build ya pasaron sobre este mismo código. Sin sello, con otro código o con --all, corre todo.
-DOCS_ONLY=
-[ "$ALL" -eq 1 ] || DOCS_ONLY=$(sh bin/verify-seal.sh scope 2> /dev/null) || DOCS_ONLY=
-[ -z "$DOCS_ONLY" ] || printf '▸ sólo documentos desde el verde de %s: tests y build reutilizados (corren docs, protocolo y secretos; --all lo fuerza todo)\n' "${DOCS_ONLY#docs }"
+# run, flush, metric y el sello: bin/verify-lib.sh, del núcleo.
+[ -f bin/verify-lib.sh ] || { echo '✗ falta bin/verify-lib.sh (core 2.52.0 o posterior): install.sh --upgrade'; exit 1; }
+# shellcheck source=/dev/null  # es del núcleo
+. ./bin/verify-lib.sh
+verify_init "$@"
 # Sin node_modules/, npx pregunta si descarga cada herramienta, y como la salida de cada gate va a un archivo, la pregunta
 # no se ve y el verify se queda esperando una respuesta: falla antes, diciendo qué falta.
 [ -d node_modules ] || { echo '✗ verify: falta node_modules/: instala las dependencias con «npm ci» y vuelve a lanzarlo'; exit 1; }
-FAIL=0
-TMPD=$(mktemp -d)
-trap 'rm -rf "$TMPD"' EXIT
 export NO_COLOR=1 NEXT_TELEMETRY_DISABLED=1
-
-# run <nombre> <comando…>: ejecuta un gate; si falla, enseña el final de su salida.
-run() {
-    name=$1
-    shift
-    if [ -n "$DOCS_ONLY" ]; then
-        case $name in docs|protocolo|secretos) ;; *) return 0 ;; esac
-    fi
-    printf '\n▸ %s\n' "$name"
-    if "$@" > "$TMPD/gate.log" 2>&1 < /dev/null; then
-        tail -n 1 "$TMPD/gate.log" | sed 's/^/  │ /'
-        printf '  ✓\n'
-    else
-        tail -n 40 "$TMPD/gate.log" | sed 's/^/  │ /'
-        printf '  ✗\n'
-        FAIL=1
-        # Para el resumen del final: lo que falló cabe en la cola de la salida (un gate posterior la tapa).
-        { printf '▸ %s\n' "$name"; tail -n 12 "$TMPD/gate.log" | sed 's/^/  │ /'; } >> "$TMPD/red.log"
-    fi
-}
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Gates propios del stack
@@ -99,6 +76,7 @@ suppressions_gate() {
         # La suma de todos los «"count": N» del archivo que genera `eslint --suppress-all`.
         n=$(grep -oE '"count": *[0-9]+' eslint-suppressions.json | grep -oE '[0-9]+$' | awk '{ s += $1 } END { print s + 0 }')
     fi
+    metric MAX_SUPPRESSIONS "$n"
     echo "supresiones: $n (máximo $MAX_SUPPRESSIONS)"
     [ "$n" -le "$MAX_SUPPRESSIONS" ] || { echo "las supresiones subieron: $n > $MAX_SUPPRESSIONS"; return 1; }
 }
@@ -193,58 +171,61 @@ keys_gate() {
 }
 
 # Los tests y su baseline: el conteo sale de la línea «Tests  N passed» de Vitest (anclada, para no
-# confundirla con «Test Files»). Sin archivos de test, cuenta 0.
+# confundirla con «Test Files»). Sin archivos de test, cuenta 0. Su salida va entera al log del gate.
 # shellcheck disable=SC2329  # se invoca a través de run()
 tests_gate() {
     npx vitest run --reporter=dot --passWithNoTests > "$TMPD/vitest.log" 2>&1
     rc=$?
-    tail -n 30 "$TMPD/vitest.log"
+    cat "$TMPD/vitest.log"
     [ "$rc" -eq 0 ] || return 1
     count=$(grep -E '^[[:space:]]*Tests[[:space:]]+[0-9]+[[:space:]]+passed' "$TMPD/vitest.log" | grep -oE '[0-9]+' | head -n 1)
     if [ -z "$count" ]; then
         grep -q 'No test files found' "$TMPD/vitest.log" || { echo 'no pude leer el conteo de tests de la salida de Vitest'; return 1; }
         count=0
     fi
+    metric MIN_TESTS "$count"
     echo "tests: $count (mínimo $MIN_TESTS)"
     [ "$count" -ge "$MIN_TESTS" ] || { echo "el conteo de tests bajó: $count < $MIN_TESTS"; return 1; }
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Gates — barato primero
+# Gates — barato primero, en lotes
 # ─────────────────────────────────────────────────────────────────────────────
 # check-docs salta las fases cerradas que no cambiaron; --all (y la CI, que no tiene sello ni historia que comparar) las revisa.
 DOCS_ARGS=--strict
 { [ "$ALL" -eq 1 ] || [ -n "${CI:-}" ]; } && DOCS_ARGS='--strict --all'
+# Lote 1: los baratos, que sólo leen. «contrato» genera en su directorio temporal y va antes de «tipos», que compila
+# contra lo que genera.
 # shellcheck disable=SC2086  # son dos opciones
 run 'docs'         sh bin/check-docs.sh $DOCS_ARGS
 run 'protocolo'    sh bin/check-protocol.sh
 run 'secretos'     secrets_gate
-# Antes de «tipos», que compila contra lo que genera.
 run 'contrato'     sh bin/contract.sh --check
-run 'tipos'        types_gate
-run 'estilo'       npx eslint . --max-warnings=0 --cache --cache-location node_modules/.cache/eslint/
 run 'capas'        layers_gate
 run 'supresiones'  suppressions_gate
 run 'claves'       keys_gate
-# La auditoría consulta la red, y los tests y el build son lo más lento: sólo en el verify completo. De los E2E sólo
-# se comprueba que la configuración y los specs cargan; correrlos necesita el backend (.ai/rules/tests.md).
+flush
+# Lote 2: «tipos», que escribe .next/types, con la auditoría, que consulta la red y no los lee. Sólo lo que se
+# despliega: un aviso de una herramienta de desarrollo (linter, tests) no llega al bundle.
+run 'tipos'        types_gate
 if [ "$FAST" -eq 0 ]; then
-    # Sólo lo que se despliega: un aviso de una herramienta de desarrollo (linter, tests) no llega al bundle.
     run 'dependencias'  npm audit --audit-level=high --omit=dev
+fi
+flush
+# Lote 3: el lint, tras «tipos» (eslint.config.mjs es del proyecto y puede leer los tipos), con los tests. De los E2E
+# sólo se comprueba que la configuración y los specs cargan; correrlos necesita el backend (.ai/rules/tests.md).
+run 'estilo'       npx eslint . --max-warnings=0 --cache --cache-location node_modules/.cache/eslint/
+if [ "$FAST" -eq 0 ]; then
     run 'tests'    tests_gate
     run 'e2e'      npx playwright test --list --pass-with-no-tests
+fi
+flush
+# Lote 4: `next build`, que escribe .next/, solo. Los tests y el build son lo más lento: sólo en el verify completo.
+if [ "$FAST" -eq 0 ]; then
     run 'build'    npx next build
+    flush
 else
     printf '\n▸ dependencias, tests, e2e y build  (omitidos con --fast; el cierre de una fase exige el verify completo)\n'
 fi
 
-# Sólo un verde completo sobre código nuevo sella; uno que reutiliza el sello no lo mueve.
-[ "$FAIL" -eq 0 ] && [ "$FAST" -eq 0 ] && [ -z "$DOCS_ONLY" ] && sh bin/verify-seal.sh write
-
-printf '\n'
-if [ "$FAIL" -eq 0 ]; then echo '✅ VERDE'; else
-    # Los gates en rojo otra vez, juntos y al final: con «| tail» se ve lo que hay que arreglar sin repetir el verify.
-    printf 'Gates en rojo:\n'; cat "$TMPD/red.log"
-    echo '❌ ROJO'
-fi
-exit "$FAIL"
+verify_finish
