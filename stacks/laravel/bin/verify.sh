@@ -19,6 +19,11 @@
 #   remiten aquí sin repetirlos, así que se cambian aquí sin tocar
 #   documentación. Orden: barato y ruidoso primero, la suite al final.
 #
+# ◆ LOTES Y LOGS (bin/verify-lib.sh)
+#   Los gates de un lote corren a la vez (VERIFY_JOBS); cada flush cierra uno.
+#   PHPStan y la suite usan todos los núcleos: nunca van juntos, ni dos Pest a
+#   la vez. El log entero de un gate en rojo queda en .git/verify-logs/.
+#
 # ◆ EL PROYECTO
 #   Este script es del kit: una fase no lo cambia (.ai/WORKFLOW.md §Archivos
 #   del protocolo). Lo que es del proyecto —la baseline, que sólo se mueve en
@@ -30,6 +35,12 @@
 #   Si falta una, su gate falla y dice cómo instalarla.
 # ─────────────────────────────────────────────────────────────────────────────
 cd "$(dirname "$0")/.." || exit 1
+
+# Lo que el entorno del host fija y verify.conf, que usa ${VAR:-…}, no pisa: viaja al contenedor (más abajo).
+FWD=''
+[ -z "${VERIFY_JOBS+x}" ] || FWD="$FWD -e VERIFY_JOBS=$VERIFY_JOBS"
+[ -z "${PEST_PARALLEL+x}" ] || FWD="$FWD -e PEST_PARALLEL=$PEST_PARALLEL"
+[ -z "${PEST_PROCESSES+x}" ] || FWD="$FWD -e PEST_PROCESSES=$PEST_PROCESSES"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # CONFIGURACIÓN DEL PROYECTO: MIN_TESTS, MAX_PHPSTAN_IGNORES, VERIFY_SERVICE…
@@ -44,6 +55,9 @@ cd "$(dirname "$0")/.." || exit 1
 : "${COMPOSE_CMD:=docker compose}"
 : "${MIN_TESTS:?falta en .ai/project/verify.conf}"
 : "${MAX_PHPSTAN_IGNORES:?falta en .ai/project/verify.conf}"
+# La suite en paralelo (Pest --parallel), si el proyecto la activa en verify.conf; sin la línea, en serie.
+: "${PEST_PARALLEL:=0}"
+: "${PEST_PROCESSES:=}"
 
 # laravel/pao (en el esqueleto de Laravel) cambia la salida de Pest y PHPStan por JSON cuando detecta un agente;
 # los gates leen la salida de siempre. Pint no hace caso de PAO_DISABLE ni de --format: lo decide su propio
@@ -63,41 +77,15 @@ if [ -n "$VERIFY_SERVICE" ] && ! in_container && [ "${CI:-false}" != "true" ]; t
     printf '▸ en el host: relanzando dentro del servicio «%s»…\n' "$VERIFY_SERVICE"
     T_TTY=''
     [ -t 1 ] || T_TTY='-T'
-    # shellcheck disable=SC2086  # separar COMPOSE_CMD y T_TTY es lo que se quiere
-    exec $COMPOSE_CMD exec -e VERIFY_IN_DOCKER=1 $T_TTY "$VERIFY_SERVICE" sh bin/verify.sh "$@"
+    # shellcheck disable=SC2086  # separar COMPOSE_CMD, FWD y T_TTY es lo que se quiere
+    exec $COMPOSE_CMD exec -e VERIFY_IN_DOCKER=1 $FWD $T_TTY "$VERIFY_SERVICE" sh bin/verify.sh "$@"
 fi
 
-FAST=0
-ALL=0
-case "${1:-}" in --fast) FAST=1 ;; --all) ALL=1 ;; esac
-# El sello del último verify en verde (bin/verify-seal.sh): si desde entonces sólo cambiaron documentos, los tests y el
-# build ya pasaron sobre este mismo código. Sin sello, con otro código o con --all, corre todo.
-DOCS_ONLY=
-[ "$ALL" -eq 1 ] || DOCS_ONLY=$(sh bin/verify-seal.sh scope 2> /dev/null) || DOCS_ONLY=
-[ -z "$DOCS_ONLY" ] || printf '▸ sólo documentos desde el verde de %s: tests y build reutilizados (corren docs, protocolo y secretos; --all lo fuerza todo)\n' "${DOCS_ONLY#docs }"
-FAIL=0
-TMPD=$(mktemp -d)
-trap 'rm -rf "$TMPD"' EXIT
-
-# run <nombre> <comando…>: ejecuta un gate; si falla, enseña el final de su salida.
-run() {
-    name=$1
-    shift
-    if [ -n "$DOCS_ONLY" ]; then
-        case $name in docs|protocolo|secretos) ;; *) return 0 ;; esac
-    fi
-    printf '\n▸ %s\n' "$name"
-    if "$@" > "$TMPD/gate.log" 2>&1; then
-        tail -n 1 "$TMPD/gate.log" | sed 's/^/  │ /'
-        printf '  ✓\n'
-    else
-        tail -n 40 "$TMPD/gate.log" | sed 's/^/  │ /'
-        printf '  ✗\n'
-        FAIL=1
-        # Para el resumen del final: lo que falló cabe en la cola de la salida (un gate posterior la tapa).
-        { printf '▸ %s\n' "$name"; tail -n 12 "$TMPD/gate.log" | sed 's/^/  │ /'; } >> "$TMPD/red.log"
-    fi
-}
+# run, flush, metric y el sello: bin/verify-lib.sh, del núcleo.
+[ -f bin/verify-lib.sh ] || { echo '✗ falta bin/verify-lib.sh (core 2.52.0 o posterior): install.sh --upgrade'; exit 1; }
+# shellcheck source=/dev/null  # es del núcleo
+. ./bin/verify-lib.sh
+verify_init "$@"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Gates propios del stack
@@ -125,6 +113,7 @@ routes_gate() {
 phpstan_debt_gate() {
     n=0
     [ -f phpstan-baseline.neon ] && n=$(grep -c 'message:' phpstan-baseline.neon)
+    metric MAX_PHPSTAN_IGNORES "$n"
     echo "phpstan-baseline.neon: $n entrada(s) (máximo $MAX_PHPSTAN_IGNORES)"
     [ "$n" -le "$MAX_PHPSTAN_IGNORES" ] || {
         echo "el baseline de PHPStan creció: $n > $MAX_PHPSTAN_IGNORES; los errores nuevos se arreglan, no se ignoran"
@@ -155,10 +144,6 @@ secrets_gate() {
     fi
 }
 
-# La suite completa y su baseline: el conteo sale de la línea «Tests: … N passed» de Pest. Corre contra el motor de
-# producción con la conexión de .env.testing (.ai/rules/tests.md §Tests): el phpunit.xml del esqueleto la pisa con
-# SQLite en memoria.
-# shellcheck disable=SC2329  # se invoca a través de run()
 # composer audit, un aviso por línea (paquete, versiones afectadas, título y enlace): el cuerpo por defecto ocupa
 # varias líneas por aviso y la cola de la salida no los enseña todos.
 # shellcheck disable=SC2329  # se invoca a través de run()
@@ -180,54 +165,59 @@ deps_gate() {
     return "$rc"
 }
 
+# La suite completa y su baseline: el conteo sale de la línea «Tests: … N passed» de Pest, que con --parallel también es
+# una sola y la del total (debajo, «Parallel: N processes»). Corre contra el motor de producción con la conexión de
+# .env.testing (.ai/rules/tests.md §Tests): el phpunit.xml del esqueleto la pisa con SQLite en memoria. Su salida va
+# entera al log del gate: en rojo, el fallo de verdad suele estar arriba.
+# shellcheck disable=SC2329  # se invoca a través de run()
 tests_gate() {
     if grep -qE '<env name="DB_(CONNECTION|DATABASE)"' phpunit.xml 2> /dev/null; then
         echo 'phpunit.xml fija DB_CONNECTION o DB_DATABASE: quítalos, la conexión de los tests sale de .env.testing'
         return 1
     fi
-    ./vendor/bin/pest --colors=never > "$TMPD/pest.log" 2>&1
+    set -- --colors=never
+    { [ "$PEST_PARALLEL" = 1 ] || [ -n "$PEST_PROCESSES" ]; } && set -- "$@" --parallel
+    [ -z "$PEST_PROCESSES" ] || set -- "$@" "--processes=$PEST_PROCESSES"
+    ./vendor/bin/pest "$@" > "$TMPD/pest.log" 2>&1
     rc=$?
-    tail -n 30 "$TMPD/pest.log"
+    cat "$TMPD/pest.log"
     [ "$rc" -eq 0 ] || return 1
     count=$(sed -n 's/.*Tests:.* \([0-9][0-9]*\) passed.*/\1/p' "$TMPD/pest.log" | tail -n 1)
     [ -n "$count" ] || { echo 'no pude leer el conteo de tests de la salida de Pest'; return 1; }
+    metric MIN_TESTS "$count"
     echo "tests: $count (mínimo $MIN_TESTS)"
     [ "$count" -ge "$MIN_TESTS" ] || { echo "el conteo de tests bajó: $count < $MIN_TESTS"; return 1; }
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Gates — barato primero
+# Gates — barato primero, en lotes
 # ─────────────────────────────────────────────────────────────────────────────
 # check-docs salta las fases cerradas que no cambiaron; --all (y la CI, que no tiene sello ni historia que comparar) las revisa.
 DOCS_ARGS=--strict
 { [ "$ALL" -eq 1 ] || [ -n "${CI:-}" ]; } && DOCS_ARGS='--strict --all'
+# Lote 1: los baratos, que sólo leen (contrato genera en su directorio temporal).
 # shellcheck disable=SC2086  # son dos opciones
 run 'docs'          sh bin/check-docs.sh $DOCS_ARGS
 run 'protocolo'     sh bin/check-protocol.sh
 run 'secretos'      secrets_gate
 run 'estilo'        env -i PATH="$PATH" HOME="$HOME" ./vendor/bin/pint --test
-run 'análisis'      ./vendor/bin/phpstan analyse --no-progress --memory-limit="$PHPSTAN_MEMORY_LIMIT"
 run 'deuda'         phpstan_debt_gate
 run 'rutas'         routes_gate
 # El contrato es el OpenAPI que genera el código: si ya no genera el baseline, cambió (.ai/RULES.md §Contrato HTTP).
 run 'contrato'      sh bin/contract.sh --check
-# tests/Architecture tiene su propio gate, en los dos modos: las suites del phpunit.xml de Laravel son Unit y Feature.
+flush
+# Lote 2: PHPStan, que usa todos los núcleos, con tests/Architecture, que tiene su propio gate en los dos modos (las
+# suites del phpunit.xml de Laravel son Unit y Feature).
+run 'análisis'      ./vendor/bin/phpstan analyse --no-progress --memory-limit="$PHPSTAN_MEMORY_LIMIT"
 run 'arquitectura'  ./vendor/bin/pest --colors=never tests/Architecture
-# La auditoría consulta la red y la suite es lo más lento: los dos, sólo en el verify completo.
+flush
+# Lote 3: la auditoría consulta la red y la suite es lo más lento: los dos, sólo en el verify completo.
 if [ "$FAST" -eq 0 ]; then
     run 'dependencias'  deps_gate
     run 'suite'         tests_gate
+    flush
 else
     printf '\n▸ dependencias y suite  (omitidas con --fast; el cierre de una fase exige el verify completo)\n'
 fi
 
-# Sólo un verde completo sobre código nuevo sella; uno que reutiliza el sello no lo mueve.
-[ "$FAIL" -eq 0 ] && [ "$FAST" -eq 0 ] && [ -z "$DOCS_ONLY" ] && sh bin/verify-seal.sh write
-
-printf '\n'
-if [ "$FAIL" -eq 0 ]; then echo '✅ VERDE'; else
-    # Los gates en rojo otra vez, juntos y al final: con «| tail» se ve lo que hay que arreglar sin repetir el verify.
-    printf 'Gates en rojo:\n'; cat "$TMPD/red.log"
-    echo '❌ ROJO'
-fi
-exit "$FAIL"
+verify_finish

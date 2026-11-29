@@ -1304,6 +1304,32 @@ test_verify_lib() {
     else fail 'verify-lib: no pude crear el worktree'; fi
 }
 
+# ── bin/verify.sh de laravel: la suite con Pest --parallel, opcional (PEST_PARALLEL, PEST_PROCESSES) ─────────
+# tests_gate, extraído tal cual, con un Pest de mentira que imprime sus argumentos y el resumen de Pest: con
+# --parallel, el mismo «Tests:» y debajo «ESC[1A  Parallel: N processes».
+# shellcheck disable=SC2016  # el stub y la orden se escriben tal cual
+test_pest_args() {
+    [ "$KIT" = laravel ] || return 0
+    printf '  ◆ bin/verify.sh: la suite con Pest --parallel\n'
+    d="$WORK/$KIT-pest"
+    mkdir -p "$d/vendor/bin"
+    sed -n '/^tests_gate() {/,/^}/p' "$BASE/bin/verify.sh" > "$d/gate.sh"
+    printf '%s\n' '#!/bin/sh' 'echo "ARGS: $*"' 'printf "\n  Tests:    2345 passed (6789 assertions)\n  Duration: 1.00s\n\n"' \
+        'case " $* " in *" --parallel "*) printf "\033[1A  Parallel: 2 processes\n\n" ;; esac' > "$d/vendor/bin/pest"
+    chmod +x "$d/vendor/bin/pest"
+    # pest_gate <PEST_PARALLEL> <PEST_PROCESSES> <argumentos esperados> <qué>
+    pest_gate() {
+        out=$(cd "$d" && TMPD=$d MIN_TESTS=2345 PEST_PARALLEL=$1 PEST_PROCESSES=$2 \
+            sh -c '. ./gate.sh; metric() { echo "métrica $1=$2"; }; tests_gate' 2>&1); rc=$?
+        if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -qx "ARGS: $3" && printf '%s\n' "$out" | grep -qx 'tests: 2345 (mínimo 2345)' \
+           && printf '%s\n' "$out" | grep -qx 'métrica MIN_TESTS=2345'; then ok "$4"
+        else fail "$4: no (salida $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    }
+    pest_gate 0 '' '--colors=never'                          'por defecto, la suite en serie, y su conteo es la métrica que se sella'
+    pest_gate 1 '' '--colors=never --parallel'               'PEST_PARALLEL=1: pest --parallel, y el conteo se lee igual con «Parallel: N processes» debajo'
+    pest_gate 0 3  '--colors=never --parallel --processes=3' 'PEST_PROCESSES=3: --parallel --processes=3'
+}
+
 # ── tests/structure.sh, frente a un fallo de cada chequeo ───────────────────
 # breaks <caso> <texto que structure.sh tiene que imprimir>: en una copia limpia del repo, mete el defecto.
 breaks() { case_job breaks_now "$@"; }
@@ -1688,6 +1714,7 @@ run_kit() {
     if [ "$KIT" != expo ] || [ "$KIT" = "${KITS%% *}" ]; then group guardian_cases "$BASE"; fi
     group test_installer
     group test_verify_deps
+    group test_pest_args
     # Los scripts del núcleo (feedback, upgrade, firma, sync-main, proyecto nuevo, protección) son los mismos en todos
     # los stacks: se prueban con el primero. Lo que cambia por stack (la instalación, el guardián, bin/verify.sh) va
     # arriba, en cada uno. Con «sh tests/run.sh nextjs» se prueban con nextjs.
