@@ -85,7 +85,11 @@
 #
 # ◆ ADEMÁS
 #   Provoca en una copia del repo un fallo de cada chequeo de
-#   tests/structure.sh y comprueba que lo detecta. Y corre docs/vps/doctor.sh
+#   tests/structure.sh y comprueba que lo detecta. Y bin/verify-lib.sh con un
+#   bin/verify.sh de prueba: los gates de un lote corren a la vez y salen en
+#   orden; uno en rojo deja su log entero en .git/verify-logs/ (también en un
+#   worktree) sin ensuciar git status, y la consola lo compacta; un verde
+#   vacía los logs y sella la métrica que dejó un gate. Y corre docs/vps/doctor.sh
 #   con un PATH de stubs: con todo, pasa; sin gitleaks, con Node 20 o con un
 #   .env de staging legible, lo reporta. Y comprueba que cada ruta y cada
 #   script que cita docs/guia.md existen en el kit o en una instalación de
@@ -1237,6 +1241,69 @@ test_sync() {
     done
 }
 
+# ── bin/verify-lib.sh: los gates de un lote a la vez, su salida en orden, el log entero de uno en rojo ─────────
+# Un repo con la librería, el sello y un bin/verify.sh de prueba: «a» espera la marca que deja «b» (en un lote en
+# paralelo la encuentra; uno detrás de otro, no), «b» deja además una métrica, y «análisis» imprime 100 líneas y
+# sale con $ROJO.
+# shellcheck disable=SC2016  # el bin/verify.sh de prueba se escribe tal cual
+test_verify_lib() {
+    printf '◆ bin/verify-lib.sh\n'
+    d="$WORK/verify-lib"
+    mkdir -p "$d/bin" "$d/.ai/project"
+    cp "$ROOT/core/bin/verify-lib.sh" "$ROOT/core/bin/verify-seal.sh" "$d/bin/"
+    printf 'MIN_TESTS=0\n' > "$d/.ai/project/verify.conf"
+    printf '%s\n' '#!/bin/sh' 'cd "$(dirname "$0")/.." || exit 1' '. ./.ai/project/verify.conf' '. ./bin/verify-lib.sh' \
+        'verify_init "$@"' \
+        'espera() { i=0; while [ ! -f "$TMPD/b.done" ] && [ "${ESPERA:-1}" = 1 ]; do i=$((i + 1)); [ "$i" -le 3 ] || { echo "b no llegó"; return 1; }; sleep 1; done; echo "a: hecho"; }' \
+        'marca() { : > "$TMPD/b.done"; metric MIN_TESTS 7; echo "b: hecho"; }' \
+        'largo() { n=1; while [ "$n" -le 100 ]; do echo "línea $n"; n=$((n + 1)); done; return "${ROJO:-0}"; }' \
+        "run 'a' espera" "run 'b' marca" 'flush' "run 'análisis' largo" 'verify_finish' > "$d/bin/verify.sh"
+    if ! { git -C "$d" init -q && up_git "$d" add -A && up_git "$d" commit -q -m init; }; then
+        fail 'verify-lib: no pude preparar el repo'; return
+    fi
+    vl() { v=$1; shift; (cd "$v" && sh bin/verify.sh "$@" 2>&1); }
+    # en_orden <salida> <gate…>: los «▸ <gate>» aparecen en ese orden.
+    en_orden() {
+        o=$1; shift; prev=0
+        for g in "$@"; do
+            at=$(printf '%s\n' "$o" | grep -nxF "▸ $g" | head -n 1 | cut -d: -f1)
+            [ -n "$at" ] && [ "$at" -gt "$prev" ] || return 1
+            prev=$at
+        done
+    }
+    logs=$(cd "$d" && git rev-parse --absolute-git-dir)/verify-logs
+    out=$(VERIFY_JOBS=2 ROJO=1 vl "$d"); rc=$?
+    printf '%s\n' "$out" > "$WORK/verify-lib.out"
+    if ! gate_fails "$WORK/verify-lib.out" a && ! gate_fails "$WORK/verify-lib.out" b && en_orden "$out" a b análisis; then
+        ok 'los gates de un lote corren a la vez y se imprimen en el orden en que se lanzaron'
+    else fail 'el lote no corrió en paralelo o no salió en orden:'; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -qx '  │ línea 15' && printf '%s\n' "$out" | grep -qx '  │ línea 76' \
+       && printf '%s\n' "$out" | grep -qx '  │ línea 100' && ! printf '%s\n' "$out" | grep -qx '  │ línea 50' \
+       && printf '%s\n' "$out" | grep -qxF "  │ log completo: $logs/analisis.log" \
+       && [ "$(wc -l < "$logs/analisis.log")" -eq 100 ] && [ -z "$(git -C "$d" status --porcelain)" ]; then
+        ok 'un gate en rojo: 15 + 25 líneas en la consola y el log entero en .git/verify-logs/, sin ensuciar git status'
+    else fail 'un gate en rojo no dejó su log entero o la consola no lo compactó:'; printf '%s\n' "$out" | tail -n 12 | sed 's/^/      /'; fi
+    if printf '%s\n' "$out" | sed -n '/^Gates en rojo:$/,$p' | grep -qxF '▸ análisis'; then ok 'el resumen del final nombra el gate en rojo'
+    else fail 'el resumen del final no nombra el gate en rojo'; fi
+    out=$(VERIFY_JOBS=2 vl "$d"); rc=$?
+    if [ "$rc" -eq 0 ] && [ ! -e "$logs/analisis.log" ] && [ "$(cd "$d" && sh bin/verify-seal.sh metrics)" = 'MIN_TESTS=7' ]; then
+        ok 'un verde completo vacía verify-logs/ y sella la métrica que dejó un gate en paralelo'
+    else fail "el verde no vació verify-logs/ o no selló la métrica (salida $rc)"; printf '%s\n' "$out" | tail -n 5 | sed 's/^/      /'; fi
+    out=$(VERIFY_JOBS=1 ESPERA=0 vl "$d" --all); rc=$?
+    if [ "$rc" -eq 0 ] && en_orden "$out" a b análisis && ! printf '%s\n' "$out" | grep -q 'en paralelo'; then
+        ok 'con VERIFY_JOBS=1, uno detrás de otro'
+    else fail "con VERIFY_JOBS=1 no corrió uno detrás de otro (salida $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    wt="$WORK/verify-lib-wt"
+    if up_git "$d" worktree add -q -b wt "$wt" 2> /dev/null; then
+        out=$(VERIFY_JOBS=2 ROJO=1 vl "$wt")
+        wlogs=$(cd "$wt" && git rev-parse --git-path verify-logs)
+        if [ -f "$wlogs/analisis.log" ] && printf '%s\n' "$wlogs" | grep -q '/worktrees/' \
+           && printf '%s\n' "$out" | grep -qxF "  │ log completo: $wlogs/analisis.log" && [ -z "$(git -C "$wt" status --porcelain)" ]; then
+            ok 'en un git worktree, el log va a su propio directorio de git'
+        else fail "en un git worktree, el log no fue a $wlogs"; printf '%s\n' "$out" | tail -n 5 | sed 's/^/      /'; fi
+    else fail 'verify-lib: no pude crear el worktree'; fi
+}
+
 # ── tests/structure.sh, frente a un fallo de cada chequeo ───────────────────
 # breaks <caso> <texto que structure.sh tiene que imprimir>: en una copia limpia del repo, mete el defecto.
 breaks() { case_job breaks_now "$@"; }
@@ -1663,6 +1730,7 @@ GROUP_N=0
 
 for k in $KITS; do group run_kit "$k"; done
 group test_ci_status
+group test_verify_lib
 group test_structure
 group test_doctor
 group test_reaper

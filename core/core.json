@@ -31,6 +31,7 @@
     "bin/session-tokens.sh",
     "bin/signoff.sh",
     "bin/sync-main.sh",
+    "bin/verify-lib.sh",
     "bin/verify-seal.sh"
   ],
   "seed": [
