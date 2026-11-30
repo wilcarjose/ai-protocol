@@ -22,6 +22,7 @@
     "CLAUDE.md",
     "bin/archive-memory.sh",
     "bin/check-docs.sh",
+    "bin/check-plan.sh",
     "bin/check-protocol.sh",
     "bin/close-phase.sh",
     "bin/end-session.sh",
