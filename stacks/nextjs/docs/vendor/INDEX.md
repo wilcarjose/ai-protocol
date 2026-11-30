@@ -9,7 +9,7 @@
 
 - Un archivo por librería y versión mayor: `<libreria>-<versión>.md` (`nextjs-16-caching.md`, `zod-4.md`).
 - Sale de lo **instalado**: los `.d.ts` de `node_modules/<paquete>/` y la documentación de esa versión exacta
-  (`node -p "require('<paquete>/package.json').version"`). Nunca de memoria.
+  (`jq -r .version node_modules/<paquete>/package.json`). Nunca de memoria.
 - Cada sección responde a una pregunta concreta, con la firma real y un ejemplo mínimo, y una sección «Trampas»
   con lo que cambió respecto a la versión anterior.
 - La fase que necesita una respuesta que no está, escribe la nota y añade aquí su fila y su versión.

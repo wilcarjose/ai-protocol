@@ -1412,6 +1412,10 @@ breaks_now() {
             signoff)   edit stacks/laravel/.claude/settings.json 's/"Bash(sh bin\/signoff.sh)", //' ;;
             status)    edit stacks/nextjs/.claude/settings.json 's/"Bash(gh api \*statuses\*)", //' ;;
             moved)     edit stacks/nextjs/stack.json 's#"vitest.config.ts vitest.config.mts"#"vitest.config.ts vitest.config.mjs"#' ;;
+            hooks)     edit stacks/laravel/.claude/settings.json 's/"timeout": 5,/"timeout": 6,/' ;;
+            hookwrap)  edit stacks/nextjs/.claude/settings.json 's/\[ ! -f \\"\$f\\" \] || sh \\"\$f\\" --resumen/sh \\"\$f\\" --resumen/' ;;
+            hooksecr)  edit stacks/expo/.claude/settings.json 's/"Edit(\.\/credentials.json)", //' ;;
+            hookdeny)  edit stacks/nextjs/.claude/settings.json 's/"Read(\.\/\.env)"/"Read(.\/.env*)"/' ;;
             suelta)    edit core/.claude/skills/phase/cierre.md 's/^1\. `git push -u origin <rama de la fase>`/1. `git push -u origin <rama de la fase> \&\& gh pr view`/' ;;
         esac
     )
@@ -1451,8 +1455,192 @@ test_structure() {
     breaks signoff  'stacks/laravel/.claude/settings.json no permite «sh bin/signoff.sh», que pide core/.claude/skills/phase/cierre.md'
     breaks status   'stacks/nextjs/.claude/settings.json no deniega publicar un status a mano'
     breaks moved    'stacks/nextjs/stack.json: «moved» renombra a «vitest.config.mjs», que no es una semilla del paquete'
+    breaks hooks    'stacks/laravel/.claude/settings.json: el bloque «hooks» no es idéntico al de stacks/expo/.claude/settings.json'
+    breaks hookwrap 'stacks/nextjs/.claude/settings.json: una orden de «hooks» no envuelve el script'
+    breaks hooksecr 'stacks/expo/.claude/settings.json no deniega «Edit(./credentials.json)»'
+    breaks hookdeny 'casa con .env.example'
     breaks suelta   '«git push -u origin phase/01-demo/01 && gh pr view» no va suelta'
     case_flush
+}
+
+# ── Los hooks de Claude Code (core/bin/hooks/), con payloads JSON sintéticos ──
+# hk_json <orden|ruta> <campo> [agent_type] [session]: un payload como el que manda Claude Code.
+hk_esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk '{ printf "%s%s", (NR > 1 ? "\\n" : ""), $0 }'; }
+# hk <guard> <rc esperado> <qué se prueba> <payload> [texto de stderr]
+hk() {
+    out=$(printf '%s' "$4" | sh "$ROOT/core/bin/hooks/$1.sh" 2>&1 > /dev/null); rc=$?
+    if [ "$rc" -eq "$2" ] && { [ -z "${5:-}" ] || printf '%s\n' "$out" | grep -qF -- "$5"; }; then ok "hooks: $3"
+    else fail "hooks: $3 (salió $rc, quería $2)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+}
+# hkw <archivo> [agent]: payload de Edit; hkb <orden> [agent]: payload de Bash (cwd = $HKR).
+hkw() { printf '{"session_id":"s1","cwd":"%s","tool_name":"Edit","tool_input":{"file_path":"%s","old_string":"a"}}' "$HKR" "$(hk_esc "$1")"; }
+hkb() { printf '{"session_id":"s1","cwd":"%s"%s,"tool_name":"Bash","tool_input":{"command":"%s"}}' "$HKR" "${2:+,\"agent_type\":\"$2\"}" "$(hk_esc "$1")"; }
+
+test_hooks() {
+    printf '  ◆ hooks de Claude Code (bin/hooks)\n'
+    command -v git > /dev/null 2>&1 || { fail 'hooks: hace falta git'; return; }
+    HKR="$WORK/hooks-repo"; REPO=$HKR; H=$ROOT/core/bin/hooks
+    mkdir -p "$HKR/.ai/epics/02-paquete" "$HKR/src" "$WORK/hooks-sib" "$WORK/hooks-nogit" && cd "$HKR" || return
+    git init -q -b main . && printf 'file kit aaa CLAUDE.md\nfile kit aaa .claude/settings.json\nfile seed aaa .ai/STATE.md\n' > .ai/protocol.lock
+    printf -- '- **Épica activa:** 02-paquete\n- **Fase activa:** 03\n- **Archivo de la fase:** `.ai/epics/02-paquete/phase-03.md`\n' > .ai/STATE.md
+    cat > .ai/epics/02-paquete/phase-03.md <<'EOP'
+# Fase 03
+
+> **Estado:** EN_CURSO
+
+### Entregables
+
+- `src/a.ts`
+
+### No tocar
+
+<!-- ejemplo: `src/oculto.ts`
+     y otro: `src/oculto2.ts` -->
+- `src/legacy/` — no cambiar; `signOut` se usa fuera
+- `config/app.json`
+- `src/gen/*.ts`
+- prosa sin ruta
+
+### Otro
+
+- `src/libre.ts`
+
+## 9. Plan de commits
+
+| # | Commit |
+|---|---|
+| 1 | `feat(x): uno` |
+| 2 | `feat(x): dos` |
+
+## 10. Revisión
+EOP
+    echo x > CLAUDE.md
+    g add -A && g commit -q -m 'chore: base' || { fail 'hooks: no se pudo preparar el repo'; cd "$ROOT" || true; return; }
+    : > "$WORK/hooks-sib/.env"
+
+    # guard-write
+    hk guard-write 2 '.env' "$(hkw "$HKR/.env")" 'es un secreto'
+    hk guard-write 2 '../hermano/.env' "$(hkw "$WORK/hooks-sib/.env")" 'es un secreto'
+    hk guard-write 2 '.env.local' "$(hkw "$HKR/.env.local")"
+    hk guard-write 2 'llave .pem' "$(hkw "$HKR/certs/a.pem")"
+    hk guard-write 0 '.env.example' "$(hkw "$HKR/.env.example")"
+    hk guard-write 0 '.env.testing' "$(hkw "$HKR/.env.testing")"
+    hk guard-write 0 'archivo kit en main' "$(hkw "$HKR/CLAUDE.md")"
+    g switch -q -c phase/02-paquete/03
+    hk guard-write 2 'archivo kit en una fase' "$(hkw "$HKR/CLAUDE.md")" 'es del kit'
+    hk guard-write 2 'ruta relativa al cwd del payload' "$(hkw CLAUDE.md)" 'es del kit'
+    hk guard-write 2 'ruta con ..' "$(hkw "$HKR/src/../CLAUDE.md")" 'es del kit'
+    hk guard-write 2 '.ai/protocol.lock' "$(hkw "$HKR/.ai/protocol.lock")"
+    hk guard-write 2 'No tocar: exacto' "$(hkw "$HKR/config/app.json")" 'No tocar'
+    hk guard-write 2 'No tocar: prefijo dir/' "$(hkw "$HKR/src/legacy/nuevo/x.ts")" 'No tocar'
+    hk guard-write 2 'No tocar: glob' "$(hkw "$HKR/src/gen/a.ts")"
+    hk guard-write 0 'No tocar: la prosa de alrededor no cuenta' "$(hkw "$HKR/signOut")"
+    hk guard-write 0 'No tocar: un comentario HTML (varias líneas) no cuenta' "$(hkw "$HKR/src/oculto2.ts")"
+    hk guard-write 0 'una ruta libre de la fase' "$(hkw "$HKR/src/libre.ts")"
+    hk guard-write 0 'fuera del repo' "$(hkw "$WORK/hooks-nogit/a.txt")"
+    hk guard-write 2 'NotebookEdit' "$(printf '{"cwd":"%s","tool_input":{"notebook_path":"%s/config/app.json"}}' "$HKR" "$HKR")"
+    hk guard-write 0 'payload vacío' ''
+    hk guard-write 0 'payload roto' '{{{ no es json'
+    hk guard-write 0 'JSON en varias líneas' "$(printf '{\n "cwd": "%s",\n "tool_input": {\n  "file_path": "%s/src/libre.ts"\n }\n}\n' "$HKR" "$HKR")"
+    hk guard-write 2 'JSON en varias líneas (kit)' "$(printf '{\n "cwd": "%s",\n "tool_input": {\n  "file_path": "%s/CLAUDE.md"\n }\n}\n' "$HKR" "$HKR")"
+
+    # guard-bash
+    g switch -q main
+    hk guard-bash 2 'cat ../x/.env' "$(hkb 'cat ../x/.env')" 'secreto'
+    hk guard-bash 2 'grep K .env' "$(hkb 'grep K .env')"
+    hk guard-bash 2 'node -e readFileSync(".env")' "$(hkb "node -e 'require(\"fs\").readFileSync(\".env\")'")"
+    hk guard-bash 2 'cp .env a /tmp' "$(hkb 'cp /home/x/base-api/.env /tmp/e')"
+    hk guard-bash 0 'ls .env' "$(hkb 'ls .env')"
+    hk guard-bash 0 'test -f .env' "$(hkb 'test -f .env && echo si')"
+    hk guard-bash 0 'git check-ignore .env' "$(hkb 'git check-ignore .env')"
+    hk guard-bash 0 'cat .env.example' "$(hkb 'cat .env.example')"
+    hk guard-bash 0 'process.env e import.meta.env' "$(hkb "node -e 'console.log(process.env.X, import.meta.env.Y, a.key + b)'")"
+    hk guard-bash 0 'jq .a product.key.json' "$(hkb 'jq .a product.key.json')"
+    hk guard-bash 0 'cat .envrc' "$(hkb 'cat .envrc')"
+    hk guard-bash 0 'git commit -m "... .env ... push --force"' "$(hkb 'git commit -m "no leas .env; evita push --force"')"
+    hk guard-bash 0 'heredoc con push --force' "$(hkb "cat <<'EOF' | sh -c true
+git push --force
+EOF")"
+    hk guard-bash 2 'git commit -m x && cat .env' "$(hkb 'git commit -m "x" && cat .env')"
+    hk guard-bash 2 'bash -c "git push -f origin main"' "$(hkb 'bash -c "git push -f origin main"')" 'esconde'
+    hk guard-bash 2 'bash -c migrate:fresh' "$(hkb 'bash -c "php artisan migrate:fresh"')"
+    hk guard-bash 2 'node -e execSync eas build' "$(hkb "node -e 'execSync(\"npx eas-cli build\")'")"
+    hk guard-bash 2 'sh -c "git reset --hard"' "$(hkb 'sh -c "git reset --hard HEAD~1"')"
+    hk guard-bash 0 'bash -c con un prefijo de variables' "$(hkb 'bash -c "CI=1 npm run test"')"
+    hk guard-bash 0 'orden normal' "$(hkb 'git status --short')"
+    hk guard-bash 0 'payload vacío' ''
+    g switch -q phase/02-paquete/03
+    hk guard-bash 2 'fase: copyFileSync a CLAUDE.md' "$(hkb "node -e 'fs.copyFileSync(\"a\",\"CLAUDE.md\")'")" 'es del kit'
+    hk guard-bash 2 'fase: echo x >CLAUDE.md' "$(hkb 'echo x >CLAUDE.md')"
+    hk guard-bash 2 'fase: echo x >> CLAUDE.md' "$(hkb 'echo x >> CLAUDE.md')"
+    hk guard-bash 2 'fase: writeFileSync de CLAUDE.md' "$(hkb "node -e 'fs.writeFileSync(\"CLAUDE.md\",\"\")'")"
+    hk guard-bash 2 'fase: writeFileSync en No tocar' "$(hkb "node -e 'fs.writeFileSync(\"src/legacy/a.ts\",\"\")'")" 'No tocar'
+    hk guard-bash 2 'fase: sed -i en No tocar' "$(hkb 'sed -i s/a/b/ config/app.json')"
+    hk guard-bash 2 'fase: tee -a CLAUDE.md' "$(hkb 'echo a | tee -a CLAUDE.md')"
+    hk guard-bash 0 'fase: bash bin/verify.sh 2>&1 | tail' "$(hkb 'bash bin/verify.sh 2>&1 | tail')"
+    hk guard-bash 0 'fase: writeFileSync de una ruta libre' "$(hkb "node -e 'fs.writeFileSync(\"src/libre.ts\",\"\")'")"
+    hk guard-bash 0 'fase: copiar un archivo del kit a /tmp' "$(hkb "node -e 'fs.copyFileSync(\"CLAUDE.md\",\"/tmp/x\")'")"
+    g switch -q main
+    # subagentes de sólo lectura
+    hk guard-bash 2 'reviewer: git commit' "$(hkb 'git commit -m x' reviewer)" 'solo lee'
+    hk guard-bash 0 'reviewer: git show x > /tmp/a' "$(hkb 'git show x > /tmp/a' reviewer)"
+    hk guard-bash 0 "reviewer: awk 'length>120' f" "$(hkb "awk 'length>120' f" reviewer)"
+    hk guard-bash 0 'reviewer: 2>&1 y >/dev/null' "$(hkb 'git diff 2>&1 >/dev/null | head' reviewer)"
+    hk guard-bash 2 'reviewer: redirección a un archivo del repo' "$(hkb 'git show x > out.ts' reviewer)"
+    hk guard-bash 2 'reviewer: rm' "$(hkb 'git log | rm -f a' reviewer)"
+    hk guard-bash 2 'reviewer: bash bin/verify.sh' "$(hkb 'bash bin/verify.sh --fast' reviewer)"
+    hk guard-bash 2 'explorer: npx' "$(hkb 'npx eslint a.ts' explorer)"
+    hk guard-bash 2 'agent_type con espacio de nombres (equipo:reviewer)' "$(hkb 'git push origin x' equipo:reviewer)"
+    hk guard-bash 0 'el mismo git commit sin agent_type' "$(hkb 'git commit -m x')"
+    hk guard-bash 0 'Explore (el de Claude Code) no se toca' "$(hkb 'git commit -m x' Explore)"
+
+    # budget-tracker
+    g switch -q phase/02-paquete/03
+    RT=$(g rev-parse --git-path phase-runtime); case $RT in /*) ;; *) RT=$HKR/$RT ;; esac; mkdir -p "$RT"
+    bt() { # <semilla n> <rama> <tope> <texto que tiene que imprimir (o «-» = nada)> <qué> [payload]
+        printf '%s %s %s 0 0\n' "$2" "$1" "$3" > "$RT/budget-s1"
+        o=$(printf '%s' "${6:-{\"session_id\":\"s1\",\"cwd\":\"$HKR\",\"tool_name\":\"Read\"\}}" | sh "$H/budget-tracker.sh" 2>&1)
+        if { [ "$4" = - ] && [ -z "$o" ]; } || { [ "$4" != - ] && printf '%s' "$o" | grep -qF -- "$4"; }; then ok "hooks: budget-tracker: $5"
+        else fail "hooks: budget-tracker: $5 (imprimió «$o»)"; fi
+    }
+    bt 111 phase/02-paquete/03 150 'Llevas 112/150' 'al 75 % avisa'
+    bt 100 phase/02-paquete/03 150 - 'en 101 no avisa'
+    bt 149 phase/02-paquete/03 150 'Tope de la fase' 'al tope avisa'
+    bt 59 phase/02-paquete/03 80 'Llevas 60/80' 'ligero (tope 80) avisa al 75 %'
+    bt 111 phase/otra/01 150 - 'otra rama: reinicia el contador (sin aviso)'
+    printf '{"session_id":"s1","cwd":"%s","agent_id":"a1"}' "$HKR" > "$WORK/hooks-agent.json"
+    bt 111 phase/02-paquete/03 150 - 'con agent_id no cuenta' "$(cat "$WORK/hooks-agent.json")"
+    bt 111 phase/02-paquete/03 150 'Llevas 112/150' 'un agent_id dentro de tool_response no lo falsea' \
+        "$(printf '{"session_id":"s1","cwd":"%s","tool_name":"Bash","tool_response":{"stdout":"{\\"agent_id\\":\\"x\\"}","agent_id":"x"}}' "$HKR")"
+    g switch -q main
+    bt 111 phase/02-paquete/03 150 - 'fuera de una fase no imprime'
+    if [ -z "$(g status --porcelain)" ]; then ok 'hooks: budget-tracker no ensucia git status'; else fail 'hooks: budget-tracker ensucia git status'; fi
+
+    # phase-brief
+    g switch -q phase/02-paquete/03
+    g commit -q --allow-empty -m 'feat(x): uno'
+    out=$(printf '{"cwd":"%s"}' "$HKR" | sh "$H/phase-brief.sh" --resumen)
+    n=$(printf '%s\n' "$out" | wc -l)
+    if [ "$n" -lt 25 ]; then ok 'hooks: phase-brief: menos de 25 líneas'; else fail "hooks: phase-brief: $n líneas"; fi
+    if printf '%s\n' "$out" | grep -qF '§9 pendientes (1 de 2)' && printf '%s\n' "$out" | grep -qF 'feat(x): dos' \
+        && ! printf '%s\n' "$out" | grep -qF '  1 `feat(x): uno`'; then ok 'hooks: phase-brief: lista las filas de §9 pendientes según los commits'
+    else fail 'hooks: phase-brief: las filas pendientes no son las que dicen los commits'; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    printf '%s\n' "$out" | grep -qF 'Conserva literalmente' && ok 'hooks: phase-brief --resumen antepone la consigna' || fail 'hooks: phase-brief --resumen sin consigna'
+    g switch -q main
+    [ -z "$(printf '{"cwd":"%s"}' "$HKR" | sh "$H/phase-brief.sh")" ] && ok 'hooks: phase-brief: en main no imprime nada' || fail 'hooks: phase-brief imprime en main'
+
+    # El envoltorio de settings.json con el script ausente: rc 0, no el 2 de «sh ruta-que-no-existe».
+    # shellcheck disable=SC2016  # el envoltorio se prueba tal cual, con el $f sin expandir
+    w='f="$CLAUDE_PROJECT_DIR/bin/hooks/guard-write.sh"; [ ! -f "$f" ] || sh "$f"'
+    CLAUDE_PROJECT_DIR="$WORK/hooks-nogit" sh -c "$w" < /dev/null; rc=$?
+    [ "$rc" -eq 0 ] && ok 'hooks: el envoltorio con el script ausente sale 0' || fail "hooks: el envoltorio con el script ausente sale $rc"
+
+    # Latencia: 20 invocaciones de cada guard.
+    t0=$(date +%s); i=0; pw=$(hkw "$HKR/src/libre.ts"); pb=$(hkb 'git status --short')
+    while [ "$i" -lt 20 ]; do printf '%s' "$pw" | sh "$H/guard-write.sh"; printf '%s' "$pb" | sh "$H/guard-bash.sh"; i=$((i + 1)); done
+    dt=$(($(date +%s) - t0))
+    [ "$dt" -le 8 ] && ok "hooks: 40 invocaciones en ${dt}s (≤ 8 s con la CI cargada; solas, ~0,5 s)" || fail "hooks: 40 invocaciones tardan ${dt}s (más de 8 s)"
+    cd "$ROOT" || true
 }
 
 # ── docs/vps/doctor.sh, con un PATH de stubs ────────────────────────────────
@@ -1859,6 +2047,7 @@ for k in $KITS; do group run_kit "$k"; done
 group test_ci_status
 group test_verify_lib
 group test_structure
+group test_hooks
 group test_doctor
 group test_reaper
 group test_staging

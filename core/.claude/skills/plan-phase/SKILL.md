@@ -93,6 +93,7 @@ uno o dos entregables, el contrato sin cambios y, si la plantilla lo pide, «Mig
   **Ninguno depende de la CI del PR**: las casillas se marcan en el cierre, antes de que exista el PR
   (`.claude/skills/phase/cierre.md §Entrega`). Lo que mide un job de la CI (Lighthouse, p. ej.) se pide con la misma
   orden, ejecutada en la sesión; la CI lo confirma después, en el PR o en su pasada semanal sobre `main`.
+- **Criterios con la orden más simple.** Para el §5, `test -f`, `grep -q` y `jq -e` antes que `node -e`; y las ediciones, con Edit/Write, nunca con `fs.writeFileSync` (los hooks `bin/hooks/guard-*.sh` bloquean la escritura por `fs` en archivos del kit o de «No tocar»).
 - **Todo entregable que ningún gate ve tiene su propio criterio en §5.** `bin/verify.sh` comprueba lo que comprueba;
   lo que no cae ahí dentro —un traspaso a otro repo, una fila de un runbook, una tabla de un documento— no lo
   comprueba nadie si §5 no lo nombra con un comando. Una instrucción que está en el §3 de seis fases y en ningún §5

@@ -256,7 +256,7 @@ baseline (conteo de tests, deuda congelada) nunca empeora: si un cierre la empeo
 Los que `.ai/protocol.lock` marca `kit` (`CLAUDE.md`, las reglas, `.ai/templates/`, `.claude/`, `bin/`, `.github/`) y
 el lock; los `project` son del proyecto. **Una fase no los modifica**: si crees que algo está mal, STOP & ASK y la
 propuesta a `.ai/PROTOCOL.md`. Sólo cambian con `install.sh --upgrade`, en un commit `chore(protocol): …`; en una
-rama de fase lo vigila `bin/check-protocol.sh` (gate «protocolo»).
+rama de fase lo bloquean `bin/hooks/guard-*.sh` y el gate «protocolo» (`bin/check-protocol.sh`).
 
 ---
 

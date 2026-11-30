@@ -1,0 +1,72 @@
+#!/bin/sh
+# ─────────────────────────────────────────────────────────────────────────────
+# phase-brief.sh — el estado de la fase en curso, en menos de 25 líneas.
+#
+# Lo lanzan dos hooks (.claude/settings.json): PreCompact con --resumen (antepone «Conserva literalmente en el resumen:»,
+# que orienta el resumen) y SessionStart con matcher «compact» (su stdout llega a Claude antes del siguiente turno, así
+# la sesión sigue donde estaba). Fuera de una rama phase/<épica>/<fase> no imprime nada. Nunca sale con 2.
+# ─────────────────────────────────────────────────────────────────────────────
+HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
+# shellcheck source=lib.sh
+. "$HERE/lib.sh" 2> /dev/null || exit 0
+
+CWD=$(json_str cwd)
+repo_info "${CWD:-.}" || exit 0
+in_phase || exit 0
+phase_file
+_e=${R_BR#phase/}; E=${_e%%/*}; FF=${_e#*/}
+
+PHREL=""; MODO=normal; EST='?'
+if [ -n "$R_PH" ]; then
+    PHREL=${R_PH#"$R_TOP"/}
+    MODO=$(sed -n 's/^> \*\*Modo:\*\* *\([a-zA-Zñ]*\).*/\1/p' "$R_PH" | head -n 1)
+    EST=$(sed -n 's/^> \*\*Estado:\*\* *\([A-Z_]*\).*/\1/p' "$R_PH" | head -n 1)
+    [ -n "$MODO" ] || MODO=normal
+    [ -n "$EST" ] || EST='?'
+fi
+
+PTR='—'
+if [ -f "$R_TOP/.ai/STATE.md" ]; then
+    PTR=$(awk '
+        index($0, "- **Épica activa:** ") == 1 { e = substr($0, length("- **Épica activa:** ") + 1) }
+        index($0, "- **Fase activa:** ") == 1  { f = substr($0, length("- **Fase activa:** ") + 1) }
+        END { gsub(/[ `]/, "", e); gsub(/[ `]/, "", f); print (e == "" ? "—" : e) "/" (f == "" ? "—" : f) }' "$R_TOP/.ai/STATE.md")
+fi
+if [ "$PTR" = "$E/$FF" ]; then PTRTXT='coincide con la rama'; else PTRTXT='NO coincide: STOP & ASK'; fi
+
+BASE=epic/$E
+git -C "$R_TOP" rev-parse -q --verify "$BASE" > /dev/null 2>&1 || BASE=main
+MB=$(git -C "$R_TOP" merge-base HEAD "$BASE" 2> /dev/null)
+LOG=''
+[ -z "$MB" ] || LOG=$(git -C "$R_TOP" log --format='%h %s' "$MB..HEAD" 2> /dev/null)
+SUBJ=''
+[ -z "$MB" ] || SUBJ=$(git -C "$R_TOP" log --format='%s' "$MB..HEAD" 2> /dev/null)
+
+CNT=0
+SID=$(json_str session_id); [ -n "$SID" ] || SID=${CLAUDE_CODE_SESSION_ID:-nosesion}
+case $SID in *[!A-Za-z0-9_-]*) SID=nosesion ;; esac
+if [ -f "$R_RT/budget-$SID" ]; then read -r _b CNT TOPE _r < "$R_RT/budget-$SID" 2> /dev/null || true; fi
+[ -n "${TOPE:-}" ] || TOPE=150
+
+{
+    [ "${1:-}" != --resumen ] || printf 'Conserva literalmente en el resumen:\n'
+    printf '[ai-protocol] Estado de la fase (rama %s)\n' "$R_BR"
+    printf 'Archivo: %s · Modo: %s · Estado: %s\n' "${PHREL:-—}" "$MODO" "$EST"
+    printf 'Puntero de .ai/STATE.md: %s (%s)\n' "$PTR" "$PTRTXT"
+    printf 'Commits de la rama (base %s, últimos 5):\n' "$BASE"
+    if [ -n "$LOG" ]; then printf '%s\n' "$LOG" | head -n 5 | sed 's/^/  /'; else printf '  (ninguno)\n'; fi
+    if [ -n "$R_PH" ]; then
+        SUBJ=$SUBJ awk '
+            /^## / { s = (substr($0, 1, 5) == "## 9."); next }
+            !s || substr($0, 1, 1) != "|" { next }
+            { a = index($0, "`"); if (a == 0) next; r = substr($0, a + 1); b = index(r, "`"); if (b == 0) next
+              tok = substr(r, 1, b - 1); split($0, cols, "|"); n = cols[2]; gsub(/[ \t]/, "", n)
+              total++
+              if (index("\n" ENVIRON["SUBJ"] "\n", "\n" tok "\n") == 0) { pend++; if (pend <= 8) line[pend] = "  " n " `" tok "`" }
+            }
+            END { printf "§9 pendientes (%d de %d):\n", pend, total; for (i = 1; i <= pend && i <= 8; i++) print line[i] }' "$R_PH"
+    fi
+    printf 'Presupuesto: %s/%s llamadas de herramienta\n' "$CNT" "$TOPE"
+    printf 'Sigue: primera fila pendiente; `bash bin/verify.sh --fast` por fila (phase/SKILL.md).\n'
+}
+exit 0
