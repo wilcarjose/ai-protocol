@@ -91,4 +91,6 @@ como tweakcn) cambia toda la web.
   §Componentes, textos e identificadores sale del componente (`document.cookie` en un componente de presentación).
   Cada retoque se declara en el RESULTADO, porque volver a generarlo lo deshace. El código copiado de otros bloques
   (Tailark, plantillas MIT…) es del proyecto: sus colores pasan a tokens al copiarlo.
-- El revisor lo comprueba en el diff: el linter no ve las clases de Tailwind.
+- El linter rechaza una clase de la paleta de Tailwind y un valor de color (`bg-[#fff]`) en un `className`, en una
+  plantilla o en `cn()`/`cva()` (`eslint.layers.mjs`), salvo en `src/shared/ui/`, la salida de shadcn/ui. Un color escrito
+  de otro modo (un estilo en línea, una constante) lo comprueba el revisor en el diff.

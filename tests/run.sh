@@ -1560,6 +1560,27 @@ test_check_plan() {
     cd "$ROOT" || return
 }
 
+# ── nextjs: las reglas que exige layers_gate de bin/verify.sh son las de eslint.layers.mjs, y al revés ──
+# shellcheck disable=SC2016  # las comillas invertidas son literales
+test_nextjs_gate_rules() {
+    printf '◆ nextjs: layers_gate frente a eslint.layers.mjs\n'
+    gate=$(awk '/^layers_gate\(\)/ { f = 1 } f && /const kit = \[/ { k = 1 } k { print } k && /\];/ { exit }' "$ROOT/stacks/nextjs/bin/verify.sh" | grep -oE '"[a-z0-9@/-]+"' | tr -d '"' | grep -v '^kit$')
+    [ -n "$gate" ] || { fail 'no encuentro la lista «kit» de layers_gate en stacks/nextjs/bin/verify.sh'; return; }
+    miss=''
+    for r in $gate; do
+        case $r in
+            jsx-a11y/*) grep -qF "\"${r#jsx-a11y/}\"" "$ROOT/stacks/nextjs/eslint.layers.mjs" || miss="$miss $r" ;;
+            *) grep -qF "\"$r\":" "$ROOT/stacks/nextjs/eslint.layers.mjs" || miss="$miss $r" ;;
+        esac
+    done
+    # Al revés: cada regla que declara eslint.layers.mjs (salvo las jsx-a11y, que son una lista) la exige el gate.
+    for r in $(grep -oE '"(no-[a-z-]+|boundaries/dependencies|react/[a-z-]+)": *(\[|2)' "$ROOT/stacks/nextjs/eslint.layers.mjs" | grep -oE '^"[a-z/-]+"' | tr -d '"' | sort -u); do
+        printf '%s\n' "$gate" | grep -qxF "$r" || miss="$miss $r(sin gate)"
+    done
+    if [ -z "$miss" ]; then ok 'las reglas de layers_gate y las de eslint.layers.mjs coinciden'
+    else fail "layers_gate y eslint.layers.mjs no coinciden en:$miss"; fi
+}
+
 # ── Los hooks de Claude Code (core/bin/hooks/), con payloads JSON sintéticos ──
 # hk_json <orden|ruta> <campo> [agent_type] [session]: un payload como el que manda Claude Code.
 hk_esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk '{ printf "%s%s", (NR > 1 ? "\\n" : ""), $0 }'; }
@@ -2143,6 +2164,7 @@ GROUP_N=0
 
 for k in $KITS; do group run_kit "$k"; done
 group test_ci_status
+group test_nextjs_gate_rules
 group test_verify_lib
 group test_structure
 group test_hooks

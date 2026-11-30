@@ -199,17 +199,17 @@ sólo lo que no cabe en el script:
 
 Las prohibiciones que valen para cualquier stack no se repiten aquí: no arreglar de paso (`CLAUDE.md §Alcance`),
 dependencias nuevas (`.ai/WORKFLOW.md §Dependencia nueva`) y exenciones a un gate
-(`.ai/WORKFLOW.md §Obediencia arquitectónica`). Éstas son las de Next.js:
+(`.ai/WORKFLOW.md §Obediencia arquitectónica`). Éstas son las de Next.js (⚙ las rechaza el linter):
 
 1. ⛔ **No inventes funcionalidad** ni formas de respuesta.
-2. ⛔ **No uses `fetch` ni un cliente HTTP fuera de `src/shared/api/`.**
+2. ⛔ **No uses `fetch` ni un cliente HTTP fuera de `src/shared/api/`.** ⚙
 3. ⛔ **No uses `any`**, ni casts sobre datos externos.
 4. ⛔ **No traduzcas ni reescribas los mensajes de error del backend.**
 5. ⛔ **No compares códigos de error por su texto ni en otra capitalización** que la del contrato.
 6. ⛔ **No construyas claves de caché a mano** (`.ai/rules/contrato.md §Claves de caché`).
-7. ⛔ **No guardes tokens en `localStorage` ni `sessionStorage`.**
+7. ⛔ **No guardes tokens en `localStorage` ni `sessionStorage`.** ⚙
 8. ⛔ **No escribas en el repo hermano** ni cites sus documentos (`CLAUDE.md §El otro repositorio`).
-9. ⛔ **No dejes llamadas de depuración**: `console.log`, `debugger`.
+9. ⛔ **No dejes llamadas de depuración**: `console.log`, `debugger`. ⚙
 10. ⛔ **No cites catálogos mutables** (`P<n>-<m>`, `§X` de una lista que se renumera) desde código, tests ni
     documentos. El porqué que debe sobrevivir va a `.ai/DOMAIN.md` o a `docs/adr/`.
 11. ⛔ **No escribas el código en español**: nombres (archivos, clases, métodos, tablas, rutas…), claves de
