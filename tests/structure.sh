@@ -39,6 +39,13 @@
 #                     y los niega en «disallowedTools». Una skill sólo lleva
 #                     model o effort con «context: fork»: en la sesión, cambiar
 #                     de modelo vuelve a leer toda la conversación sin caché.
+#   8. hooks        — el bloque «hooks» de los settings.json de los stacks es
+#                     idéntico byte a byte; cada bin/hooks/X.sh que cita está en
+#                     core.json y en core/bin/hooks/, y todo hook (salvo lib.sh)
+#                     está citado; cada orden envuelve el script con
+#                     «[ ! -f "$f" ] ||»; el deny de Edit de secretos está en los
+#                     tres, y ningún deny casa con .env.example ni con el .env de
+#                     testing.
 #
 # ◆ FORMATO DE LOS MANIFIESTOS
 #   JSON con un valor por línea, como lo escribe cualquier formateador: los
@@ -285,6 +292,49 @@ awk '
   SK='name description argument-hint disable-model-invocation user-invocable allowed-tools model effort context agent hooks' \
   core/.claude/agents/*.md core/.claude/skills/*/SKILL.md > "$TMPD/frontmatter" || bad 'el chequeo del frontmatter no terminó (awk)'
 while read -r l; do bad "$l"; done < "$TMPD/frontmatter"
+
+printf '◆ hooks (el bloque «hooks» y el deny de secretos de los settings.json)\n'
+# hooks_block <settings.json>: el valor de "hooks", hasta que se cierran sus llaves.
+hooks_block() {
+    awk '
+        !f && /^ *"hooks": *\{/ { f = 1 }
+        f { print; o = gsub(/\{/, "{"); c = gsub(/\}/, "}"); d += o - c; if (d <= 0) exit }' "$1"
+}
+first=''
+for s in $STACKS; do
+    sj=stacks/$s/.claude/settings.json
+    hooks_block "$sj" > "$TMPD/hooks.$s"
+    [ -s "$TMPD/hooks.$s" ] || { bad "$sj: no declara «hooks»"; continue; }
+    if [ -z "$first" ]; then first=$s
+    else cmp -s "$TMPD/hooks.$first" "$TMPD/hooks.$s" || bad "$sj: el bloque «hooks» no es idéntico al de stacks/$first/.claude/settings.json"; fi
+    # Cada orden envuelve el script con «[ ! -f "$f" ] ||»: sin él, un script ausente (rama vieja) sale con 2 y bloquea todo.
+    grep '"command":' "$TMPD/hooks.$s" | grep -vqF '[ ! -f \"$f\" ] ||' && bad "$sj: una orden de «hooks» no envuelve el script con [ ! -f \"\$f\" ] ||"
+    grep -o 'bin/hooks/[A-Za-z0-9_.-]*\.sh' "$TMPD/hooks.$s" | sort -u > "$TMPD/hooks.$s.cited"
+    while read -r h; do
+        json_list core/core.json files | grep -qxF "$h" || bad "$sj cita «$h», que core.json no lista"
+        [ -f "core/$h" ] || bad "$sj cita «$h», que no existe en core/"
+    done < "$TMPD/hooks.$s.cited"
+    for f in core/bin/hooks/*.sh; do
+        h=${f#core/}; [ "$h" = bin/hooks/lib.sh ] && continue
+        grep -qxF "$h" "$TMPD/hooks.$s.cited" || bad "$sj no cita «$h»"
+    done
+    # El deny común: editar un secreto (Edit cubre Write, MultiEdit y NotebookEdit) y el settings.json del kit.
+    for e in 'Edit(./.env)' 'Edit(./.env.local)' 'Edit(./.env.production)' 'Edit(./.env.*.local)' 'Edit(**/*.pem)' 'Edit(**/*.key)' \
+        'Edit(**/id_rsa*)' 'Edit(./credentials.json)' 'Edit(~/.ssh/**)' 'Edit(./.claude/settings.json)'; do
+        grep -qF "\"$e\"" "$sj" || bad "$sj no deniega «$e»"
+    done
+    # Ningún deny de Read o Edit casa con los .env que se pueden leer y editar.
+    grep -o '"\(Read\|Edit\)([^"]*)"' "$sj" | sed 's/^"[A-Za-z]*(//; s/)"$//' | awk '
+        { g = $0; sub(/^\.\//, "", g); if (g !~ /\.env/) next
+          r = ""; for (i = 1; i <= length(g); i++) { c = substr(g, i, 1)
+              if (c == "*") { if (substr(g, i + 1, 1) == "*") { r = r ".*"; i++ } else r = r "[^/]*" }
+              else if (c == ".") r = r "\\."
+              else r = r c }
+          r = "^" r "$"
+          if (".env.example" ~ r) print $0 " casa con .env.example"
+          if (".env.test" "ing" ~ r) print $0 " casa con el .env de testing" }' > "$TMPD/envdeny"
+    while read -r l; do bad "$sj: el deny «$l»"; done < "$TMPD/envdeny"
+done
 
 printf '\n'
 FAIL=0

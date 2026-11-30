@@ -9,6 +9,7 @@
 #   3. en una rama de fase, lo que su «### No tocar» lista entre comillas invertidas.
 # Todo lo demás (y cualquier error de entorno) sale 0. Ver lib.sh.
 # ─────────────────────────────────────────────────────────────────────────────
+# shellcheck disable=SC2034  # LOCKF, PHF y TARGET los lee prot_awk (lib.sh)
 HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
 # shellcheck source=lib.sh
 . "$HERE/lib.sh" 2> /dev/null || exit 0

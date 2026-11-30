@@ -1412,6 +1412,10 @@ breaks_now() {
             signoff)   edit stacks/laravel/.claude/settings.json 's/"Bash(sh bin\/signoff.sh)", //' ;;
             status)    edit stacks/nextjs/.claude/settings.json 's/"Bash(gh api \*statuses\*)", //' ;;
             moved)     edit stacks/nextjs/stack.json 's#"vitest.config.ts vitest.config.mts"#"vitest.config.ts vitest.config.mjs"#' ;;
+            hooks)     edit stacks/laravel/.claude/settings.json 's/"timeout": 5,/"timeout": 6,/' ;;
+            hookwrap)  edit stacks/nextjs/.claude/settings.json 's/\[ ! -f \\"\$f\\" \] || sh \\"\$f\\" --resumen/sh \\"\$f\\" --resumen/' ;;
+            hooksecr)  edit stacks/expo/.claude/settings.json 's/"Edit(\.\/credentials.json)", //' ;;
+            hookdeny)  edit stacks/nextjs/.claude/settings.json 's/"Read(\.\/\.env)"/"Read(.\/.env*)"/' ;;
             suelta)    edit core/.claude/skills/phase/cierre.md 's/^1\. `git push -u origin <rama de la fase>`/1. `git push -u origin <rama de la fase> \&\& gh pr view`/' ;;
         esac
     )
@@ -1451,6 +1455,10 @@ test_structure() {
     breaks signoff  'stacks/laravel/.claude/settings.json no permite «sh bin/signoff.sh», que pide core/.claude/skills/phase/cierre.md'
     breaks status   'stacks/nextjs/.claude/settings.json no deniega publicar un status a mano'
     breaks moved    'stacks/nextjs/stack.json: «moved» renombra a «vitest.config.mjs», que no es una semilla del paquete'
+    breaks hooks    'stacks/laravel/.claude/settings.json: el bloque «hooks» no es idéntico al de stacks/expo/.claude/settings.json'
+    breaks hookwrap 'stacks/nextjs/.claude/settings.json: una orden de «hooks» no envuelve el script'
+    breaks hooksecr 'stacks/expo/.claude/settings.json no deniega «Edit(./credentials.json)»'
+    breaks hookdeny 'casa con .env.example'
     breaks suelta   '«git push -u origin phase/01-demo/01 && gh pr view» no va suelta'
     case_flush
 }
@@ -1622,6 +1630,7 @@ EOF")"
     [ -z "$(printf '{"cwd":"%s"}' "$HKR" | sh "$H/phase-brief.sh")" ] && ok 'hooks: phase-brief: en main no imprime nada' || fail 'hooks: phase-brief imprime en main'
 
     # El envoltorio de settings.json con el script ausente: rc 0, no el 2 de «sh ruta-que-no-existe».
+    # shellcheck disable=SC2016  # el envoltorio se prueba tal cual, con el $f sin expandir
     w='f="$CLAUDE_PROJECT_DIR/bin/hooks/guard-write.sh"; [ ! -f "$f" ] || sh "$f"'
     CLAUDE_PROJECT_DIR="$WORK/hooks-nogit" sh -c "$w" < /dev/null; rc=$?
     [ "$rc" -eq 0 ] && ok 'hooks: el envoltorio con el script ausente sale 0' || fail "hooks: el envoltorio con el script ausente sale $rc"

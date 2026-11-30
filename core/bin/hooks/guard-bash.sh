@@ -10,6 +10,7 @@
 # git commit y gh pr create|edit sin encadenar otra orden son prosa (mensajes, cuerpos de PR): se saltan 1-3. Los cuerpos
 # de heredoc también. Ver lib.sh: sólo sh, awk, grep y, en una fase con marca de escritura, un git.
 # ─────────────────────────────────────────────────────────────────────────────
+# shellcheck disable=SC2034  # LOCKF, PHF y TARGET los lee prot_awk (lib.sh)
 HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
 # shellcheck source=lib.sh
 . "$HERE/lib.sh" 2> /dev/null || exit 0

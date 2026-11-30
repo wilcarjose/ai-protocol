@@ -65,7 +65,7 @@ step() {
 
 # -f gcc: una línea por aviso, sin citar el código. El formato por omisión lo cita, y el shellcheck de la CI se corta en
 # la primera línea con «✓» («cannot encode character») y calla los avisos que siguen.
-step shellcheck shellcheck -s sh -f gcc install.sh core/bin/*.sh stacks/*/bin/*.sh tests/*.sh docs/vps/*.sh .github/*.sh
+step shellcheck shellcheck -s sh -f gcc install.sh core/bin/*.sh core/bin/hooks/*.sh stacks/*/bin/*.sh tests/*.sh docs/vps/*.sh .github/*.sh
 step actionlint actionlint .github/workflows/*.yml stacks/*/.github/workflows/*.yml
 step estructura sh tests/structure.sh
 step tests sh tests/run.sh

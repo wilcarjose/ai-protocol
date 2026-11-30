@@ -19,7 +19,10 @@
       "Bash(composer audit*)", "Bash(gitleaks git*)"
     ],
     "deny": [
-      "Read(./.env)", "Read(./.env.testing)", "Read(./.env.production)",
+      "Edit(./.env)", "Edit(./.env.local)", "Edit(./.env.production)", "Edit(./.env.*.local)",
+      "Edit(**/*.pem)", "Edit(**/*.key)", "Edit(**/id_rsa*)", "Edit(./credentials.json)", "Edit(~/.ssh/**)",
+      "Edit(./.claude/settings.json)",
+      "Read(./.env)", "Read(./.env.production)",
       "Read(**/*.pem)", "Read(**/*.key)", "Read(**/id_rsa*)",
       "Read(~/.ssh/**)", "Read(~/.aws/**)", "Read(~/.gnupg/**)", "Read(~/.config/gh/**)",
       "Read(~/.docker/config.json)", "Read(~/.npmrc)", "Read(~/.netrc)", "Read(~/.kube/config)",
@@ -31,6 +34,26 @@
       "Bash(composer remove*)",
       "Bash(php artisan migrate:fresh*)", "Bash(php artisan db:wipe*)",
       "Bash(rm -rf *)", "Bash(wget *)", "Bash(ssh *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [{ "type": "command", "timeout": 5,
+        "command": "f=\"$CLAUDE_PROJECT_DIR/bin/hooks/guard-write.sh\"; [ ! -f \"$f\" ] || sh \"$f\"" }] },
+      { "matcher": "Bash", "hooks": [{ "type": "command", "timeout": 5,
+        "command": "f=\"$CLAUDE_PROJECT_DIR/bin/hooks/guard-bash.sh\"; [ ! -f \"$f\" ] || sh \"$f\"" }] }
+    ],
+    "PostToolUse": [
+      { "hooks": [{ "type": "command", "timeout": 5,
+        "command": "f=\"$CLAUDE_PROJECT_DIR/bin/hooks/budget-tracker.sh\"; [ ! -f \"$f\" ] || sh \"$f\"" }] }
+    ],
+    "PreCompact": [
+      { "hooks": [{ "type": "command", "timeout": 10,
+        "command": "f=\"$CLAUDE_PROJECT_DIR/bin/hooks/phase-brief.sh\"; [ ! -f \"$f\" ] || sh \"$f\" --resumen" }] }
+    ],
+    "SessionStart": [
+      { "matcher": "compact", "hooks": [{ "type": "command", "timeout": 10,
+        "command": "f=\"$CLAUDE_PROJECT_DIR/bin/hooks/phase-brief.sh\"; [ ! -f \"$f\" ] || sh \"$f\"" }] }
     ]
   }
 }
