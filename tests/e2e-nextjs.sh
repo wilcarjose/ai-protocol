@@ -169,6 +169,52 @@ else
 fi
 rm -f "$APP/src/app/Greeting.tsx"
 
+# La lista negra y la paleta de eslint.layers.mjs, en el gate «estilo». style_case <qué> <ruta> <regla> <contenido>: el
+# archivo con ese contenido hace fallar «estilo» por esa regla; style_green <qué> <ruta> <contenido>: no lo hace.
+style_case() {
+    mkdir -p "$(dirname "$APP/$2")"
+    printf '%s\n' "$4" > "$APP/$2"
+    (cd "$APP" && sh bin/verify.sh --fast > "$WORK/style-gate.log" 2>&1)
+    if gate_fails "$WORK/style-gate.log" estilo && grep -q "$3" "$WORK/style-gate.log"; then ok "estilo: $1 ($3)"
+    else sed 's/^/      /' "$WORK/style-gate.log"; fail "estilo: el gate no detecta $1"; fi
+    rm -f "$APP/$2"
+}
+style_green() {
+    mkdir -p "$(dirname "$APP/$2")"
+    printf '%s\n' "$3" > "$APP/$2"
+    (cd "$APP" && sh bin/verify.sh --fast > "$WORK/style-gate.log" 2>&1)
+    if ! gate_fails "$WORK/style-gate.log" estilo; then ok "estilo: $1"
+    else sed 's/^/      /' "$WORK/style-gate.log"; fail "estilo: el gate falla con $1"; fi
+    rm -f "$APP/$2"
+}
+style_case 'un fetch en una feature' src/features/other/index.ts no-restricted-globals 'export const load = () => fetch("/x");'
+style_case 'un localStorage dentro de src/shared/api/' src/shared/api/store.ts no-restricted-globals 'export const read = () => localStorage.getItem("a");'
+style_green 'un fetch dentro de src/shared/api/ deja el gate en verde' src/shared/api/raw.ts 'export const raw = () => fetch("/x");'
+style_case 'un console.log' src/shared/log.ts no-console 'export const log = () => console.log(1);'
+style_case 'window.sessionStorage' src/shared/session.ts no-restricted-properties 'export const s = () => window.sessionStorage.getItem("a");'
+style_case 'un color de la paleta entre otras clases de un className' src/app/Box.tsx no-restricted-syntax \
+    'export function Box() { return <div className="flex p-2 text-red-500" />; }'
+style_case 'un color de la paleta, con opacidad, en una plantilla' src/app/Box.tsx no-restricted-syntax \
+    'export function Box({ x }: { x: string }) { return <div className={`flex ${x} bg-black/50`} />; }'
+style_case 'un color de la paleta en cn()' src/app/Box.tsx no-restricted-syntax \
+    'const cn = (...a: string[]) => a.join(" ");
+export function Box() { return <div className={cn("p-2", "text-white")} />; }'
+style_case 'un valor de color en className' src/app/Box.tsx no-restricted-syntax 'export function Box() { return <div className="p-2 bg-[#fff]" />; }'
+style_green 'un color de la paleta en src/shared/ui/ (la salida de shadcn) deja el gate en verde' src/shared/ui/Raw.tsx \
+    'export function Raw() { return <div className="text-white" />; }'
+style_case 'un <img> sin alt' src/app/Pic.tsx jsx-a11y/alt-text 'export function Pic() { return <img src="/a.png" />; }'
+
+# Anular una regla en eslint.config.mjs, que es del proyecto: el gate «capas».
+edit "$APP/eslint.config.mjs" 's#^  \.\.\.layers,#  ...layers,\n  { rules: { "no-restricted-syntax": "off" } },#'
+(cd "$APP" && sh bin/verify.sh --fast > "$WORK/layers-gate.log" 2>&1)
+if gate_fails "$WORK/layers-gate.log" capas && grep -q 'no-restricted-syntax' "$WORK/layers-gate.log"; then
+    ok 'capas: anular una regla de eslint.layers.mjs en eslint.config.mjs hace fallar el gate «capas»'
+else
+    sed 's/^/      /' "$WORK/layers-gate.log"
+    fail 'capas: el gate «capas» no detecta una regla anulada'
+fi
+g checkout -q -- eslint.config.mjs
+
 # Una clave repetida en un catálogo de traducciones: el gate «claves» (JSON.parse se quedaría con la última).
 mkdir -p "$APP/src/shared/i18n/messages"
 printf '{\n  "errors": { "quota": "a", "quota": "b" }\n}\n' > "$APP/src/shared/i18n/messages/es.json"

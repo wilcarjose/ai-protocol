@@ -3,6 +3,22 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [1.14.0] — 2026-11-30
+
+Compatible con el núcleo `>=2.55.0 <3.0.0` (trae `bin/check-plan.sh`).
+
+### Añadido
+
+- `.claude/rules/{arquitectura,contrato,plataforma,tests}.md`: puentes con `paths:` que hacen que Claude Code lea el tema de `.ai/rules/` al tocar un archivo de su ámbito.
+
+### Corregido
+
+- `src/shared/api/errors.ts`: el esquema del problem+json declara `errors` (`Record<campo, string[]>`) y el 422 `VALIDATION_FAILED` ya no pierde los errores por campo. Test nuevo en `tests/shared/api/request.test.ts`; `.ai/rules/contrato.md §Los errores son datos` dice cómo se leen (`error.problem?.errors`).
+
+### Al actualizar un proyecto
+
+- `errors.ts` es una semilla: el proyecto añade a mano la línea `errors: z.record(z.string(), z.array(z.string())).optional(),` a su `problemSchema` si no la tiene (base-app ya la tiene).
+- Si el proyecto cambió su `.claude/settings.json` (conflicto), añade a mano `"Bash(sh bin/check-plan.sh*)"` al `allow`.
 ## [1.13.0] — 2026-11-30
 
 Compatible con el núcleo `>=2.54.0 <3.0.0` (trae `bin/hooks/`).

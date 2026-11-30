@@ -3,6 +3,23 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.55.0] — 2026-11-30
+
+### Añadido
+
+- `bin/check-plan.sh [--strict] [<NN-slug> [<FF>]]`: valida un plan de fase sin leerlo, de sólo lectura (POSIX `sh` + `awk`; sale 0, 1 o 2). Errores: un criterio de §5 que asigna `status=` o `path=` (P1) o lleva comillas invertidas dentro de la orden (P2); un archivo de «Crear» que ya existe (P3) o de «Modificar» y «Borrar» que no existe (P4); un archivo que se borra y que un documento de `.ai/` aún cita (P5); un ámbito de §9 sin registrar (P6). Avisos: una orden de §5 que deniega `.claude/settings.json` o rechaza `guard-bash.sh` (P7), y un `grep` con `$` sin `-F` (P8). Las fases redactadas por adelantado valen: lo que crea o borra una fase anterior aún no HECHA se da por bueno.
+- `bin/measure-context.sh` suma las reglas de `.claude/rules/` sin `paths:` (se cargan al arrancar) a las sesiones que empiezan por `CLAUDE.md`.
+- `tests/structure.sh` (chequeo 9): un puente `.claude/rules/<tema>.md` por cada `.ai/rules/<tema>.md`, con sólo `paths:`, sin `@` y de 600 bytes o menos.
+
+### Cambiado
+
+- `/plan-phase` pasa de 36,9 a unos 24,6 KB: sin anécdotas ni post-mortems, P1-P8 remitidos a `bin/check-plan.sh`, lo duplicado con `/plan-epic` citado, y lo propio de Laravel llevado a su `.ai/rules/arquitectura.md §Al planificar`. `/plan-epic` baja 1,2 KB. Los encabezados citados y la numeración de los pasos no cambian. En `plan-fase`, el contexto en frío baja de 81 205 a 69 246 caracteres en Laravel (−14,7 %); en `plan-epica`, 1 214.
+- `/plan-phase` (paso 2) y `/plan-epic` (paso 4) piden `check-plan` en verde; `/phase` lo corre en el Paso A.
+- `check-docs.sh` valida también los puentes de `.claude/rules/` entre los documentos normativos. `check-protocol.sh` acepta como ámbito `phase-<NN>-<FF><letra>` (una fase `02b`).
+
+### Al actualizar un proyecto
+
+- Si el proyecto cambió su `.claude/settings.json` (conflicto), añade a mano `"Bash(sh bin/check-plan.sh*)"` al `allow`.
 ## [2.54.0] — 2026-11-30
 
 ### Añadido

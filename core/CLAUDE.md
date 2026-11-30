@@ -14,7 +14,7 @@
 2. `sh bin/phase-context.sh [<epica> <FF>]`: lo que dejó la fase anterior, el contexto operativo, lo decidido
    (**no se vuelve a preguntar**; `--decision`) y el backlog. `.ai/DOMAIN.md` y `.ai/BACKLOG.md` no se leen
    enteros; el resto de `.ai/project/`, cuando una regla lo cita.
-3. `.ai/RULES.md`: el núcleo de las reglas de código. Los temas de `.ai/rules/` se leen cuando la fase los cita.
+3. `.ai/RULES.md`: el núcleo de las reglas de código. Los temas de `.ai/rules/` se leen cuando la fase los cita o cuando Claude Code carga su puente de `.claude/rules/`.
 4. `.ai/WORKFLOW.md`: cuándo parar, cómo preguntar y cómo verificar.
 5. El archivo de la fase activa y lo que cite en «Contexto que debes leer antes».
 6. **El código real**, antes de citar un documento como evidencia de algo: si discrepan, gana el código y lo

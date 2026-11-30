@@ -1,7 +1,7 @@
 {
   "name": "nextjs",
-  "version": "4.22.0",
-  "core": ">=2.54.0 <3.0.0",
+  "version": "5.0.0",
+  "core": ">=2.55.0 <3.0.0",
   "files": [
     ".ai/RULES.md",
     ".ai/rules/arquitectura.md",
@@ -9,6 +9,9 @@
     ".ai/rules/tests.md",
     ".ai/templates/epic-plan.template.md",
     ".ai/templates/phase.template.md",
+    ".claude/rules/arquitectura.md",
+    ".claude/rules/contrato.md",
+    ".claude/rules/tests.md",
     ".claude/settings.json",
     ".github/workflows/verify.yml",
     "bin/contract.sh",

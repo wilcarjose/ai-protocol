@@ -917,7 +917,7 @@ else
 fi
 
 # ── 11 y 12. Rutas y secciones citadas en los documentos normativos ─────────
-NORMATIVE="$CLAUDE_MD $ROOT/AGENTS.md $RULES $AI/rules/*.md $AI/WORKFLOW.md $DOMAIN $PROJECT/*.md $AI/templates/*.md $SKILLS/*/*.md $ROOT/.claude/agents/*.md $STAGES/README.md $ROOT/docs/README.md"
+NORMATIVE="$CLAUDE_MD $ROOT/AGENTS.md $RULES $AI/rules/*.md $AI/WORKFLOW.md $DOMAIN $PROJECT/*.md $AI/templates/*.md $SKILLS/*/*.md $ROOT/.claude/agents/*.md $ROOT/.claude/rules/*.md $STAGES/README.md $ROOT/docs/README.md"
 
 printf '◆ rutas citadas en los documentos normativos (aviso; falla con --strict)\n'
 for src in $NORMATIVE; do

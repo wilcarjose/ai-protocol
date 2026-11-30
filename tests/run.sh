@@ -375,6 +375,14 @@ test_context() {
     done
     [ ! -s "$WORK/context-fail" ] || FAIL=1
     rm -f "$WORK/context-fail"
+    # .claude/rules/: una regla sin «paths:» entra en el arranque (sube «cualquiera» lo que ocupa); una con «paths:», no.
+    before=$(awk '$1 == "cualquiera" { print $2 }' "$WORK/$KIT.context")
+    printf 'Regla de arranque.\n' > "$clean/.claude/rules/arranque.md"
+    printf -- '---\npaths:\n  - "src/**"\n---\nRegla por ruta.\n' > "$clean/.claude/rules/ruta.md"
+    after=$(sh "$clean/bin/measure-context.sh" | awk '$1 == "cualquiera" { print $2 }')
+    if [ "$after" = "$((before + 19))" ]; then ok 'measure-context.sh suma las reglas de .claude/rules/ sin «paths:» y no las que lo llevan'
+    else fail "measure-context.sh: «cualquiera» pasó de $before a $after con una regla de 19 caracteres sin paths (y otra con paths)"; fi
+    rm -f "$clean/.claude/rules/arranque.md" "$clean/.claude/rules/ruta.md"
 }
 
 # ── El instalador, sobre la instalación de prueba ($BASE) ───────────────────
@@ -1416,6 +1424,11 @@ breaks_now() {
             hookwrap)  edit stacks/nextjs/.claude/settings.json 's/\[ ! -f \\"\$f\\" \] || sh \\"\$f\\" --resumen/sh \\"\$f\\" --resumen/' ;;
             hooksecr)  edit stacks/expo/.claude/settings.json 's/"Edit(\.\/credentials.json)", //' ;;
             hookdeny)  edit stacks/nextjs/.claude/settings.json 's/"Read(\.\/\.env)"/"Read(.\/.env*)"/' ;;
+            plan-allow) edit stacks/laravel/.claude/settings.json 's/"Bash(sh bin\/check-plan.sh\*)", //' ;;
+            plan-core) edit core/core.json '/"bin\/check-plan.sh",/d' ;;
+            ruta-sin)  edit stacks/nextjs/.claude/rules/tests.md '/^paths:$/d' ;;
+            ruta-tema) rm stacks/laravel/.claude/rules/rendimiento.md ;;
+            ruta-imp)  printf '@../../.ai/rules/tests.md\n' >> stacks/expo/.claude/rules/tests.md ;;
             suelta)    edit core/.claude/skills/phase/cierre.md 's/^1\. `git push -u origin <rama de la fase>`/1. `git push -u origin <rama de la fase> \&\& gh pr view`/' ;;
         esac
     )
@@ -1460,7 +1473,112 @@ test_structure() {
     breaks hooksecr 'stacks/expo/.claude/settings.json no deniega «Edit(./credentials.json)»'
     breaks hookdeny 'casa con .env.example'
     breaks suelta   '«git push -u origin phase/01-demo/01 && gh pr view» no va suelta'
+    breaks plan-allow 'stacks/laravel/.claude/settings.json no permite «sh bin/check-plan.sh'
+    breaks plan-core 'core/bin/check-plan.sh no está en core.json'
+    breaks ruta-sin  'stacks/nextjs/.claude/rules/tests.md: falta «paths:»'
+    breaks ruta-tema 'stacks/laravel/.claude/rules/rendimiento.md: falta el puente de .ai/rules/rendimiento.md'
+    breaks ruta-imp  'stacks/expo/.claude/rules/tests.md: el cuerpo lleva «@»'
     case_flush
+}
+
+# ── bin/check-plan.sh: el validador de planes, sobre la épica 02-paquete ──
+# files_add <fase.md> <Crear|Modificar|Borrar> <ruta>: una viñeta más en esa subsección de «Archivos».
+files_add() {
+    awk_edit "$1" "/^### $2\$/ { s = 1 } s && /^-\$/ { print \"- \`$3\`\"; s = 0; next } { print }"
+}
+# crit_raw <fase.md> <línea>: como criterion, pero la línea llega a awk por el entorno, sin interpretar comillas ni barras.
+crit_raw() { export L="$2"; awk_edit "$1" '/^## [0-9]+\. Restricciones/ { print ENVIRON["L"]; print "" } { print }'; }
+# row <fase.md> <texto>: la fila 1 de «Plan de commits».
+row1() { awk_edit "$1" "/^\\| 1 \\|/ { print \"| 1 | \`$2\` |\"; next } { print }"; }
+# shellcheck disable=SC2016  # las comillas invertidas son literales
+test_check_plan() {
+    printf '◆ bin/check-plan.sh\n'
+    for sh_ in sh dash busybox; do
+        [ "$sh_" = sh ] || command -v "$sh_" > /dev/null 2>&1 || continue
+        [ "$sh_" != busybox ] || sh_='busybox sh'
+        # cp <caso>: una copia limpia con las tres fases en orden (el ámbito de §9 relleno).
+        cp_=$(fresh "plan-$(printf '%s' "$sh_" | tr -d ' ')")
+        cd "$cp_" || return
+        e=.ai/epics/02-paquete
+        for f in 01 02 03; do row1 $e/phase-$f.md 'feat(api): x'; done
+        run() { # run <esperado> <qué se prueba> <texto que debe salir> <args…>
+            want=$1; what=$2; txt=$3; shift 3
+            out=$($sh_ bin/check-plan.sh "$@" 2>&1); rc=$?
+            if [ "$rc" = "$want" ] && printf '%s\n' "$out" | grep -qF -- "$txt"; then ok "$sh_: $what"
+            else fail "$sh_: $what (salió $rc, esperaba $want, y «$txt»)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+        }
+        run 0 'la fase 03 limpia sale 0' '✓ check-plan' 02-paquete 03
+        run 2 'sin la épica activa de STATE.md y sin argumentos, o con uno mal, sale 2' 'uso:' --bogus
+        run 2 'una fase que no existe sale 2' 'no existe' 02-paquete 99
+        cp "$e/phase-03.md" "$WORK/p03.bak"
+        bad_case() { # bad_case <qué> <texto> <edición…>: estropea la fase 03, comprueba el rojo y la restaura
+            what=$1; txt=$2; shift 2
+            "$@"
+            run 1 "$what" "$txt" 02-paquete 03
+            cp "$WORK/p03.bak" "$e/phase-03.md"
+        }
+        bad_case 'P1: status= en un criterio' 'P1' crit_raw $e/phase-03.md '- [ ] `rc=0; status=$?; echo $status`'
+        bad_case 'P2: doble backtick en un criterio' 'P2' crit_raw $e/phase-03.md '- [ ] ``grep -c `x` y``'
+        bad_case 'P3: Crear de un archivo que existe' 'P3 ### Crear: bin/verify.sh ya existe' files_add $e/phase-03.md Crear bin/verify.sh
+        bad_case 'P4: Modificar de un archivo que no existe' 'P4 ### Modificar: app/Nope.php no existe' files_add $e/phase-03.md Modificar app/Nope.php
+        bad_case 'P5: Borrar un archivo que un documento de .ai/ cita' 'P5 ### Borrar: bin/verify.sh sigue citado' files_add $e/phase-03.md Borrar bin/verify.sh
+        bad_case 'P6: un ámbito sin registrar' 'P6 §9 fila 1: el ámbito «zzz»' row1 $e/phase-03.md 'feat(zzz): x'
+        row1 $e/phase-03.md 'feat(api): x'
+        cp $e/phase-03.md "$WORK/p03.bak"
+        # Los que se aceptan.
+        files_add $e/phase-02.md Crear app/Nuevo.php; files_add $e/phase-03.md Modificar app/Nuevo.php
+        run 0 'Modificar de un archivo que crea una fase anterior pendiente' '✓' 02-paquete 03
+        files_add $e/phase-01.md Crear bin/verify.sh
+        run 0 'una fase HECHA con Crear existente' '✓ phase-01' 02-paquete 01
+        cp "$WORK/p03.bak" $e/phase-03.md
+        cp $e/phase-03.md $e/phase-03b.md; row1 $e/phase-03b.md 'chore(phase-02-03b): x'
+        run 0 'phase-03b y el ámbito phase-02-03b' '✓ phase-03b' 02-paquete 03b
+        files_add $e/phase-03b.md Modificar .ai/project/COMMIT-SCOPES.md; row1 $e/phase-03b.md 'docs(zzz): register zzz in COMMIT-SCOPES'
+        run 0 'un ámbito nuevo registrado en la fila 1' '✓ phase-03b' 02-paquete 03b
+        rm $e/phase-03b.md
+        # Los avisos.
+        crit_raw $e/phase-03.md '- [ ] `git push --force origin x`'
+        crit_raw $e/phase-03.md '- [ ] `grep -c "^a$" f.txt`'
+        crit_raw $e/phase-03.md '- [ ] `bash -c "git push -f \"origin\" x"`'
+        run 0 'P7 es un aviso' '⚠' 02-paquete 03
+        run 0 'P7: el deny de settings.json' 'P7 §5: «git push --force origin x»' 02-paquete 03
+        run 0 'P8 es un aviso' 'P8 §5' 02-paquete 03
+        run 0 'P7: una orden con comillas dobles y barra que guard-bash rechaza' 'guard-bash.sh rechaza «bash -c "git push -f \"origin\" x"»' 02-paquete 03
+        mv bin/hooks/guard-bash.sh "$WORK/guard.bak"
+        run 0 'sin guard-bash, no da la orden por buena en silencio' 'no se pudo evaluar con guard-bash' 02-paquete 03
+        mv "$WORK/guard.bak" bin/hooks/guard-bash.sh
+        run 1 'con --strict, los avisos fallan' '--strict' --strict 02-paquete 03
+        cd "$ROOT" || return
+    done
+    # El arreglo de check-protocol.sh: una fase con letra (02b) es un ámbito válido.
+    d=$(fresh protocol-letra); cd "$d" || return
+    git init -q . 2> /dev/null; g_() { git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null "$@"; }
+    g_ add -A > /dev/null 2>&1; g_ commit -qm 'chore: base' > /dev/null 2>&1; g_ branch -M main > /dev/null 2>&1
+    g_ checkout -qb phase/02-paquete/03b > /dev/null 2>&1; echo x > x.txt; g_ add x.txt; g_ commit -qm 'chore(phase-02-03b): arranque' > /dev/null 2>&1
+    if sh bin/check-protocol.sh 2>&1 | grep -q 'los ámbitos de los 1 commit(s) .* están registrados'; then ok 'check-protocol.sh: «phase-02-03b» es un ámbito válido'
+    else fail 'check-protocol.sh rechaza el ámbito de una fase con letra'; sh bin/check-protocol.sh 2>&1 | sed 's/^/      /'; fi
+    cd "$ROOT" || return
+}
+
+# ── nextjs: las reglas que exige layers_gate de bin/verify.sh son las de eslint.layers.mjs, y al revés ──
+# shellcheck disable=SC2016  # las comillas invertidas son literales
+test_nextjs_gate_rules() {
+    printf '◆ nextjs: layers_gate frente a eslint.layers.mjs\n'
+    gate=$(awk '/^layers_gate\(\)/ { f = 1 } f && /const kit = \[/ { k = 1 } k { print } k && /\];/ { exit }' "$ROOT/stacks/nextjs/bin/verify.sh" | grep -oE '"[a-z0-9@/-]+"' | tr -d '"' | grep -v '^kit$')
+    [ -n "$gate" ] || { fail 'no encuentro la lista «kit» de layers_gate en stacks/nextjs/bin/verify.sh'; return; }
+    miss=''
+    for r in $gate; do
+        case $r in
+            jsx-a11y/*) grep -qF "\"${r#jsx-a11y/}\"" "$ROOT/stacks/nextjs/eslint.layers.mjs" || miss="$miss $r" ;;
+            *) grep -qF "\"$r\":" "$ROOT/stacks/nextjs/eslint.layers.mjs" || miss="$miss $r" ;;
+        esac
+    done
+    # Al revés: cada regla que declara eslint.layers.mjs (salvo las jsx-a11y, que son una lista) la exige el gate.
+    for r in $(grep -oE '"(no-[a-z-]+|boundaries/dependencies|react/[a-z-]+)": *(\[|2)' "$ROOT/stacks/nextjs/eslint.layers.mjs" | grep -oE '^"[a-z/-]+"' | tr -d '"' | sort -u); do
+        printf '%s\n' "$gate" | grep -qxF "$r" || miss="$miss $r(sin gate)"
+    done
+    if [ -z "$miss" ]; then ok 'las reglas de layers_gate y las de eslint.layers.mjs coinciden'
+    else fail "layers_gate y eslint.layers.mjs no coinciden en:$miss"; fi
 }
 
 # ── Los hooks de Claude Code (core/bin/hooks/), con payloads JSON sintéticos ──
@@ -1963,12 +2081,12 @@ run_kit() {
            && sh "$BASE/bin/session-tokens.sh" --summary "$tk" | head -n 1 | grep -q '^Tokens de la sesión: 3,195 · lectura de caché 96\.2 %'; then
             ok 'bin/session-tokens.sh: la lectura de caché, el contexto máximo por turno, las llamadas por herramienta y --summary'
         else fail "bin/session-tokens.sh no da la lectura de caché, el pico, las herramientas o el resumen: $st"; fi
-        sh "$BASE/bin/session-tokens.sh" --out .ai/epics/02-paquete/evidence/09-tokens.txt "$tk" > "$WORK/tk.out" 2>&1
+        sh "$BASE/bin/session-tokens.sh" --out .ai/epics/02-paquete/evidence/09-tokens.txt "$tk" > "$WORK/$KIT-tk.out" 2>&1
         sh "$BASE/bin/session-tokens.sh" --out .ai/epics/02-paquete/evidence/09-tokens.txt "$tk" > /dev/null 2>&1
         if [ "$(grep -c '^=== sesión sesion · ' "$ev")" = 1 ] && grep -qx 'Tokens de la sesión: 3,195' "$ev" \
-           && grep -q '^Tokens de la sesión: 3,195 · ' "$WORK/tk.out" && grep -q '→ .*09-tokens\.txt$' "$WORK/tk.out"; then
+           && grep -q '^Tokens de la sesión: 3,195 · ' "$WORK/$KIT-tk.out" && grep -q '→ .*09-tokens\.txt$' "$WORK/$KIT-tk.out"; then
             ok '--out escribe el informe en evidence/, imprime el resumen, y repetirlo en la sesión no lo duplica'
-        else fail '--out no dejó un solo bloque de la sesión o no imprimió el resumen:'; sed 's/^/      /' "$WORK/tk.out"; fi
+        else fail '--out no dejó un solo bloque de la sesión o no imprimió el resumen:'; sed 's/^/      /' "$WORK/$KIT-tk.out"; fi
         # La sesión de CLAUDE_CODE_SESSION_ID, aunque haya otro transcript más reciente (otra sesión, otro worktree).
         mkdir -p "$WORK/tr" && cp "$tk" "$WORK/tr/s1.jsonl" && touch -t 202001010000 "$WORK/tr/s1.jsonl" && : > "$WORK/tr/s2.jsonl"
         if CLAUDE_PROJECT_DIR_TRANSCRIPTS=$WORK/tr CLAUDE_CODE_SESSION_ID=s1 sh "$BASE/bin/session-tokens.sh" | grep -qx 'Tokens de la sesión: 3,185' \
@@ -2002,6 +2120,7 @@ run_kit() {
     group test_installer
     group test_verify_deps
     group test_pest_args
+    group test_check_plan
     # Los scripts del núcleo (feedback, upgrade, firma, sync-main, proyecto nuevo, protección) son los mismos en todos
     # los stacks: se prueban con el primero. Lo que cambia por stack (la instalación, el guardián, bin/verify.sh) va
     # arriba, en cada uno. Con «sh tests/run.sh nextjs» se prueban con nextjs.
@@ -2045,6 +2164,7 @@ GROUP_N=0
 
 for k in $KITS; do group run_kit "$k"; done
 group test_ci_status
+group test_nextjs_gate_rules
 group test_verify_lib
 group test_structure
 group test_hooks

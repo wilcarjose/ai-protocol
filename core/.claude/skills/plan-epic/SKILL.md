@@ -11,9 +11,6 @@ argument-hint: "[<NN-slug> | .ai/stages/<id>.md]"
 >
 > No repite reglas que viven en otros archivos: dice qué comprobar y remite a donde vive cada una. Si choca con
 > `.ai/RULES.md`, `.ai/WORKFLOW.md`, la skill `/phase` o `CLAUDE.md`, ganan ellos y hay que corregir esta guía.
->
-> Cada punto viene de un error real de un plan anterior. Un plan mal escrito no falla al escribirlo: falla al
-> ejecutarlo, y lo paga una sesión entera parada en el Paso A.
 
 Argumentos: `$ARGUMENTS`. Una épica que ya existe (`<NN-slug>`), un paquete de tareas (`.ai/stages/<id>.md`,
 §Desde un paquete de tareas) o nada, y entonces pregunta qué épica.
@@ -63,20 +60,15 @@ y el slug, kebab-case.
   escribe allí para la épica lleva «(épica NN)» en el título, y `bin/archive-memory.sh` la archiva al cerrarla; sólo la
   transversal va con «(sesión de planificación)» a secas.
   Una medida del entorno de los E2E (un enlace, un servicio, una variable) se contrasta también con el workflow de la
-  CI que los corre: la máquina donde se midió puede no ser la de la CI. Si difieren, la fase que lo estrena lista ese
-  workflow en sus «Archivos».
+  CI que los corre; si difieren, la fase que lo estrena lista ese workflow en sus «Archivos».
 - **Fases**: tabla con número, qué cubre y de qué depende. Cada fase se escribe con `/plan-phase`; numeración en
   §Numeración.
 - **Corte de fases con E2E.** Si los E2E de la épica van en una sola fase al final, planifica detrás una fase de
   corrección con hueco, o adelanta un E2E mínimo de cada recorrido a la fase que lo construye: un fallo que sólo
-  enseña el navegador aparece cuando ya no queda fase que lo arregle (una épica los dejó para la penúltima fase y
-  descubrió dos fallos de `src/` que ninguna podía arreglar).
-- **Riesgos conocidos**: dónde esperas que la ejecución se bloquee o se equivoque. Si la épica afirma una
-  exclusividad («sólo», «nunca»), dicen qué supuesto de identidad usa cada camino que concede lo exclusivo (el token,
-  la sesión, un correo verificado o no). Un riesgo que dice cómo se mide
+  enseña el navegador aparece cuando ya no queda fase que lo arregle.
+- **Riesgos conocidos**: dónde esperas que la ejecución se bloquee o se equivoque. Un riesgo que dice cómo se mide
   algo se contrasta con la «Trampas» de la nota vendorizada de esa herramienta, si el stack la trae (`docs/vendor/`),
-  y con `.ai/project/` (`grep -rn "<símbolo>" .ai/project docs/vendor`): uno afirmó una medición que su propia nota
-  ya desmentía.
+  y con `.ai/project/` (`grep -rn "<símbolo>" .ai/project docs/vendor`).
 - **El e2e en el criterio de cierre**: si el stack tiene suite E2E, el criterio de cierre de la épica incluye una
   casilla con la suite entera (`npx playwright test`); las fases sólo corren los specs que crean o cambian.
 - **Criterio de cierre**: una cifra literal que una fase posterior puede mover (25 `X-Request-Id`, 5 filas de un
@@ -84,30 +76,23 @@ y el slug, kebab-case.
   afirmar «ningún test existente cambia», un `grep` de los tests que aserten sobre lo que la épica cambia, con su salida
   en el epic-plan. Y cada cosa que una casilla cuenta (las filas de un runbook, unos términos, unos casos) se
   contrasta con la fase que la crea, y esa fase la lista en sus «Archivos», como las columnas de «Migraciones»: una
-  fila que llegó fuera de una fase dejó la casilla de la épica sin quien la cumpliera.
-  Comandos que se pueden cumplir, medidos contra el repo al escribirlos
+  fila que llegó fuera de una fase deja la casilla sin quien la cumpla. Comandos que se pueden cumplir, medidos contra el repo al escribirlos
   (`.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por listo`) y contra el **estado final previsto** de las
   fases, que es contra el que los ejecuta quien cierra la épica. Un `grep` que exige que desaparezca un texto que
-  otro entregable obliga a conservar no se cumplirá nunca, y un `grep -c` de un símbolo cuenta todas sus apariciones
-  (el `use` y el `implements`, no sólo la que tenías en mente). Dos de trece criterios no salieron como estaban
-  escritos al cerrar una épica: uno esperaba `1` y daba `2`, y otro esperaba nada y listaba las funciones que una
-  fase crea en `tests/Support/`. Un criterio que repite el de una fase (un E2E)
-  usa su misma orden y lo que necesita (los servicios, el entorno), no una versión corta. **Cada afirmación del
+  otro entregable obliga a conservar no se cumplirá nunca, y un `grep -c` de un símbolo cuenta todas sus apariciones.
+  Un criterio que repite el de una fase (un E2E) usa su misma orden y lo que necesita, no una versión corta. **Cada afirmación del
   Objetivo tiene al menos una casilla que la observa tal como está escrita**: la línea de log entera, no uno de sus
   campos; todos los ayudantes del tipo que nombra, no sólo los de las filas del backlog. Si no se puede observar, la
   afirmación se acota en el Objetivo. En una épica de corrección, que sus filas estén archivadas no sustituye a esa
-  casilla: mide que se cerraron, no que el Objetivo se cumple. Una épica cumplió su criterio entero y dos
-  afirmaciones del Objetivo quedaron `parcial` porque ninguna casilla las miraba. Lo comprueba, casilla a casilla,
-  quien cierra la última fase: escríbelo para que se pueda comprobar sin interpretar.
-- **Una afirmación de exclusividad** del Objetivo («sólo la acepta quien tiene el correo invitado», «nunca») nombra los
-  caminos que conceden lo exclusivo, y su casilla del criterio de cierre los observa **todos**, no sólo el modelo:
-  aceptar por `id` sin el token con un correo sin verificar se escapó porque la casilla miraba un solo camino.
+  casilla. Lo comprueba, casilla a casilla, quien cierra la última fase: escríbelo para que se pueda comprobar sin
+  interpretar.
+- **Una afirmación de exclusividad** del Objetivo («sólo», «nunca») nombra los caminos que conceden lo exclusivo (el
+  token, la sesión, un correo verificado o no), y su casilla del criterio de cierre los observa **todos**.
 - **Cada «(hoy N)» de un criterio** se copia de una salida real, y una orden cuyo «hoy» no es un número ni un texto
   (una versión, un código de salida) lleva también su «hoy …» literal (`.claude/skills/plan-phase/SKILL.md §Antes de dar
   el plan por listo`).
 - **Un fallo intermitente** (`.ai/WORKFLOW.md §Cuando un gate se pone rojo por algo ajeno a la fase`) no se cierra con
-  «N pasadas seguidas en verde»: las pasadas «Antes» también salieron en verde y el criterio se cumplía sin arreglo.
-  La casilla que observa el arreglo es un test que reproduce la causa medida (falla en la base, pasa en la rama); las
+  «N pasadas seguidas en verde». La casilla que observa el arreglo es un test que reproduce la causa medida (falla en la base, pasa en la rama); las
   N pasadas sólo valen si en la base fallaron al menos una vez con la misma orden.
 - **Estado**: nace `SIN_EMPEZAR`; después lo mueve el ejecutor (`.claude/skills/phase/SKILL.md §Estado de una fase`).
 - **Triaje del backlog.** Al planificar una épica, revisa las filas abiertas de `.ai/BACKLOG.md` de su área y ponles
@@ -188,13 +173,13 @@ varios merges intermedios que no se quieren en `main`.
    que pide lo decide a menudo un registro remoto, no la versión del CLI. Se autorizan con la lista que imprime su
    `--dry-run` al planificar, o como «lo que pida `<cli>@<versión>`», que el ejecutor contrasta con su `--dry-run`
    antes de lanzarlo (`.ai/WORKFLOW.md §Dependencia nueva`).
-4. `sh bin/check-docs.sh --strict` en verde.
+4. `sh bin/check-docs.sh --strict` y `sh bin/check-plan.sh <NN-slug>` en verde.
 5. Di qué dejaste fuera a propósito, y dónde esperas que la ejecución se bloquee y por qué.
 6. **Tokens de la sesión**: `sh bin/session-tokens.sh --out .ai/epics/<NN-slug>/evidence/plan-epic-tokens.txt`
    (suelta; con un paquete de varias épicas, en la primera), que entra en el commit del paso 7. Lo que imprime es la
    línea del chat: el `.txt` no se relee. Es sólo de esta sesión.
 
-7. **Entrega de la planificación** (también la de `/plan-phase` y `/review-epic`, que la citan). Con `check-docs --strict` en verde, y sin preguntar, crea desde `main` la rama
+7. **Entrega de la planificación** (también la de `/plan-phase` y `/review-epic`, que la citan). Con `check-docs --strict` y `check-plan` en verde, y sin preguntar, crea desde `main` la rama
    `chore/plan-epic-<NN-slug>`, el commit `chore(planning): plan epic <NN>, <qué>`, `git push -u origin <rama>` y
    `gh pr create` con el resumen de la épica, sus fases y lo que queda fuera. Cada orden va suelta. **Tras el PR,
    firma con `sh bin/signoff.sh` (suelta) y no mergees**: lo hace el Tech Lead. Firmar no es aprobar: publica el

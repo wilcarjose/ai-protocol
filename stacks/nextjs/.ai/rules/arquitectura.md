@@ -27,6 +27,8 @@ Next instalada: `docs/vendor/INDEX.md`).
 - **Un componente de presentación renderiza**: recibe datos y callbacks. Prohibido dentro: red, WebSockets,
   `document.cookie`, `localStorage`/`sessionStorage`, `window.location.href = …` (se usa el router) y cálculos de
   negocio.
+- **Un formulario valida con el mismo esquema Zod** que describe su entrada. Un 422 del backend se pinta por campo con
+  `setError` y el `detail` literal (`.ai/rules/contrato.md §Los errores son datos`).
 - **Cero texto visible escrito a mano en JSX**, aunque el proyecto tenga un solo idioma: toda cadena que ve el
   usuario, también la de `alt`, `aria-label`, `placeholder`, `title` y los metadatos de la página, pasa por las
   traducciones, y una clave nueva se añade a **todos** los idiomas a la vez. Los idiomas, la librería y dónde viven
@@ -89,4 +91,23 @@ como tweakcn) cambia toda la web.
   §Componentes, textos e identificadores sale del componente (`document.cookie` en un componente de presentación).
   Cada retoque se declara en el RESULTADO, porque volver a generarlo lo deshace. El código copiado de otros bloques
   (Tailark, plantillas MIT…) es del proyecto: sus colores pasan a tokens al copiarlo.
-- El revisor lo comprueba en el diff: el linter no ve las clases de Tailwind.
+- El linter rechaza una clase de la paleta de Tailwind y un valor de color (`bg-[#fff]`) en un `className`, en una
+  plantilla o en `cn()`/`cva()` (`eslint.layers.mjs`), salvo en `src/shared/ui/`, la salida de shadcn/ui. Un color escrito
+  de otro modo (un estilo en línea, una constante) lo comprueba el revisor en el diff.
+
+---
+
+## 4. Estados de pantalla
+
+Toda pantalla con datos tiene sus cuatro estados, con las primitivas de Next y de TanStack Query:
+
+- **Cargando**: `loading.tsx` o un `<Suspense>` con un *skeleton* de la forma del contenido, no un spinner a pantalla
+  completa.
+- **Vacío**: dicho con claridad, con la acción que lo llena si la hay.
+- **Error**: `error.tsx` con `reset()` para reintentar; el texto es el `detail` literal del backend
+  (`.ai/rules/contrato.md §Los errores son datos`).
+- **Sin conexión o degradado**: `onlineManager` de TanStack Query detecta la red, y un aviso lo dice con un botón de
+  reintento.
+
+Un aviso confirma una mutación; una acción destructiva pide confirmación con su diálogo.
+

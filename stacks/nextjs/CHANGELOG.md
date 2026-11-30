@@ -2,6 +2,30 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## [5.0.0] — 2026-11-30
+
+Compatible con el núcleo `>=2.55.0 <3.0.0` (trae `bin/check-plan.sh`). **Versión mayor: un chequeo que antes no fallaba, ahora falla** (README.md §Versiones y etiquetas). No hay paquetes que instalar.
+
+### Cambiado
+
+- `eslint.layers.mjs`, como error: `no-console` (salvo `src/shared/**/logger.*`), `fetch` fuera de `src/shared/api/`, `localStorage` y `sessionStorage` (global y `window.`), las clases de la paleta de Tailwind y los valores de color en `className`, en una plantilla o en `cn()`/`cva()` (salvo `src/shared/ui/`, la salida de shadcn), y las reglas del conjunto `recommended` de `jsx-a11y`. Sin dependencias nuevas.
+- `bin/verify.sh`, gate «capas»: mira un `.tsx` y exige también `no-console`, `no-restricted-globals`, `no-restricted-properties`, `no-restricted-syntax` y tres reglas de `jsx-a11y`.
+- `.claude/settings.json`: `allow` de `sh bin/check-plan.sh*`.
+
+### Añadido
+
+- `.claude/rules/{arquitectura,contrato,tests}.md`: puentes con `paths:` que hacen que Claude Code lea el tema de `.ai/rules/` al tocar un archivo de su ámbito.
+- `.ai/rules/arquitectura.md §Estados de pantalla` y `playwright.config.ts`: un proyecto `mobile` (`Pixel 7`) que sólo existe con `E2E_MOBILE=1` (`.ai/rules/tests.md`).
+
+### Corregido
+
+- `src/shared/api/errors.ts`: el esquema del problem+json declara `errors` y el 422 `VALIDATION_FAILED` conserva los errores por campo (test nuevo; `.ai/rules/contrato.md §Los errores son datos`; `.ai/rules/arquitectura.md` dice que el formulario los pinta con `setError`).
+
+### Al actualizar un proyecto
+
+- `errors.ts` es una semilla: añade a mano `errors: z.record(z.string(), z.array(z.string())).optional(),` a su `problemSchema` si no la tiene (base-web ya la tiene).
+- El gate «estilo» se pone en rojo si el proyecto escribe un `fetch` fuera de `src/shared/api/`, un `console.*`, un `localStorage`, un color de la paleta o un `<img>` sin `alt`. En base-web, cuatro hallazgos: `fetch` en `src/features/notifications/model/useUnreadCount.ts:23` y `useLatestNotifications.ts:37` (se llevan a `src/shared/api/`), y `text-white` en `notifications/ui/NotificationBell.tsx` y `UnreadBadge.tsx` (pasan a un token). Hasta entonces, queda en nextjs 4.x.
+- Si el proyecto cambió su `.claude/settings.json` (conflicto), añade a mano `"Bash(sh bin/check-plan.sh*)"` al `allow`.
 ## [4.22.0] — 2026-11-30
 
 Compatible con el núcleo `>=2.54.0 <3.0.0` (trae `bin/hooks/`).

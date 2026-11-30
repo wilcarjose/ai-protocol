@@ -38,6 +38,9 @@
   en `build` y en `start`, así que el criterio pasaría aunque `webServer.env` no pusiera la variable). La persona los
   aparta mientras dura, porque la IA no puede leerlos; o la fase dice en su §6 que ese criterio no lo distingue. Si Playwright pide otro navegador
   tras subir `@playwright/test`, se instala con `npx playwright install chromium`.
+- **E2E en móvil**, opt-in: con `E2E_MOBILE=1`, `playwright.config.ts` añade un proyecto `mobile` (`devices["Pixel 7"]`)
+  que corre los mismos specs en un viewport de teléfono (`E2E_MOBILE=1 npx playwright test --project=mobile`). Sin la
+  variable no existe y no cuesta nada: una fase lo pide cuando toca una pantalla que cambia en móvil.
 - **Los servicios de un E2E** (el servidor de desarrollo del repo hermano, un buzón de correo de pruebas en un
   contenedor) los levanta y los para quien ejecuta la fase, sólo con `sh bin/e2e-services.sh up` y
   `sh bin/e2e-services.sh down`, sueltas; arrancar la fase las cubre. El script es del proyecto, y lo crea

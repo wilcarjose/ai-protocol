@@ -120,14 +120,19 @@ types_gate() {
 # la apaga) dejaría pasar cualquier import. Se mira la configuración efectiva de un archivo de una feature.
 # shellcheck disable=SC2329  # se invoca a través de run()
 layers_gate() {
-    npx eslint --print-config src/features/demo/index.ts > "$TMPD/eslint.json" || return 1
+    # Un .tsx: sólo en un componente se ven las reglas de textos, colores y accesibilidad.
+    npx eslint --print-config src/features/demo/ui/Demo.tsx > "$TMPD/eslint.json" || return 1
     node -e '
         const rules = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).rules || {};
-        if (![2, "error"].includes([].concat(rules["boundaries/dependencies"] ?? 0)[0])) {
-            console.log("boundaries/dependencies no está activa como error: eslint.config.mjs tiene que importar eslint.layers.mjs");
+        const kit = ["boundaries/dependencies", "react/jsx-no-literals", "no-console", "no-restricted-globals",
+            "no-restricted-properties", "no-restricted-syntax", "jsx-a11y/alt-text", "jsx-a11y/anchor-is-valid",
+            "jsx-a11y/label-has-associated-control"];
+        const off = kit.filter((r) => ![2, "error"].includes([].concat(rules[r] ?? 0)[0]));
+        if (off.length) {
+            console.log("no están activas como error: " + off.join(", ") + ". eslint.config.mjs tiene que importar eslint.layers.mjs y no bajarlas");
             process.exit(1);
         }
-        console.log("capas: la regla de eslint.layers.mjs está activa");
+        console.log("capas: las reglas de eslint.layers.mjs están activas");
     ' "$TMPD/eslint.json"
 }
 

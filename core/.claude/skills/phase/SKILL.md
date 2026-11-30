@@ -37,6 +37,7 @@ a esta fase? Sincroniza `.ai/STATE.md` (§Sincronización post-lectura).
 comportamiento) con lo que dejó la anterior (está en ese briefing) y con el código actual. Lo
 mecánico lo corriges en el archivo de la fase (entra en el commit de arranque; qué cuenta como mecánico lo dice
 `.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`); lo que requiera decisión va a sus «Preguntas abiertas».
+`sh bin/check-plan.sh` antes de empezar: un plan que ya no cuadra con el árbol se ve aquí, no al cierre.
 
 **Bloqueos previstos**, que van en las viñetas y no se descubren al cierre:
 

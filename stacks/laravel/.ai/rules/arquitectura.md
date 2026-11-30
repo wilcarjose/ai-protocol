@@ -255,3 +255,18 @@ Parte del contrato (`.ai/RULES.md §Contrato HTTP`), porque PHP y las bases de d
   los devuelven siempre igual.
 - **Un array de respuesta no cambia de tipo**: `[]` serializa como `[]` y una Collection vacía puede salir como `{}`.
   No conviertas uno en otro en un valor que termine en JSON.
+
+---
+
+## 7. Al planificar
+
+Lo que una fase de este stack no ve hasta que ejecuta (`.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por
+listo`):
+
+- **Castear una columna de un pivote.** `BelongsToMany` no tiene `withCasts`: un cast ahí exige una clase `Pivot`
+  propia. La fase que casteaba el `role` de un pivote sin preverla tuvo que parar y preguntar; la clase va en sus
+  «Archivos».
+- **Un trait, una interfaz o una clase sin ningún usuario en el código de producción** (su único usuario es un test o
+  una fixture): PHPStan puede marcarlo («Trait is used zero times and is not analysed»). Si es el caso, el archivo de
+  configuración que lo excluye (`phpstan.neon`) va en «Modificar».
+

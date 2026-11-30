@@ -135,7 +135,7 @@ if [ -s "$TMPD/scopes" ]; then
         sc=$(printf '%s\n' "$subject" | sed -n 's/^[a-z]*(\([^)]*\))!\{0,1\}: .*/\1/p')
         [ -n "$sc" ] || continue
         for one in $(printf '%s' "$sc" | tr ',' ' '); do
-            printf '%s\n' "$one" | grep -qE '^phase-[0-9]+-[0-9]+$' && continue
+            printf '%s\n' "$one" | grep -qE '^phase-[0-9]+-[0-9]+[a-z]?$' && continue
             grep -qxF -- "$one" "$TMPD/scopes" || printf '  %s «%s»: «%s» no está registrado\n' "$(printf '%s' "$sha" | cut -c 1-7)" "$subject" "$one"
         done
     done < "$TMPD/commits" >> "$TMPD/unknown"
