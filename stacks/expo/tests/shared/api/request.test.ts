@@ -61,6 +61,21 @@ describe("request", () => {
     });
   });
 
+  it("keeps the per-field errors of a 422 VALIDATION_FAILED", async () => {
+    const problem = {
+      type: "about:blank",
+      title: "Unprocessable Content",
+      status: 422,
+      detail: "Los datos no son válidos.",
+      code: "VALIDATION_FAILED",
+      errors: { email: ["El correo no es válido."], "items.0.name": ["Obligatorio.", "Demasiado corto."] },
+    };
+
+    const result = await request(failed(422, problem));
+
+    expect(result.ok ? null : result.error.problem?.errors).toEqual(problem.errors);
+  });
+
   it("classifies by status: 401 is session, 5xx server with retry, 429 server without retry", async () => {
     const codes = async (status: number) => {
       const result = await request(failed(status, { title: "x", status, code: "x" }));

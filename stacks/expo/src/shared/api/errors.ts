@@ -10,6 +10,9 @@ const problemSchema = z.object({
   status: z.number().int(),
   detail: z.string().optional(),
   code: z.string(),
+  // The 422 VALIDATION_FAILED extension: the messages per field, which the form paints with `setError`. Without
+  // it here zod drops the key, because it only keeps what the schema declares.
+  errors: z.record(z.string(), z.array(z.string())).optional(),
 });
 
 export type Problem = z.infer<typeof problemSchema>;

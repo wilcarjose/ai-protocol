@@ -53,6 +53,9 @@ URL base sale de `EXPO_PUBLIC_API_URL`, validada con Zod; es pública, como todo
   red también.
 - El backend responde los errores en `application/problem+json` (RFC 9457): `type`, `title`, `status`, `detail` y la
   extensión `code`. El cliente lo lee en `error.code`, `error.detail` y `error.problem`.
+- El 422 `VALIDATION_FAILED` trae además `errors`, un `Record<campo, string[]>` en el nivel superior del cuerpo: el
+  formulario lo pinta por campo con `setError`, leyéndolo en `error.problem?.errors`. Cualquier otro error se muestra
+  con el `detail` literal.
 - Se discrimina por **`error.code`**, nunca por el texto del mensaje ni por `title`. Si la copia del OpenAPI enumera
   los códigos, se usan sus literales.
 - Tres clases, tres comportamientos, en `error.class` (y `error.retry`):

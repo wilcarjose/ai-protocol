@@ -27,6 +27,8 @@ Next instalada: `docs/vendor/INDEX.md`).
 - **Un componente de presentación renderiza**: recibe datos y callbacks. Prohibido dentro: red, WebSockets,
   `document.cookie`, `localStorage`/`sessionStorage`, `window.location.href = …` (se usa el router) y cálculos de
   negocio.
+- **Un formulario valida con el mismo esquema Zod** que describe su entrada. Un 422 del backend se pinta por campo con
+  `setError` y el `detail` literal (`.ai/rules/contrato.md §Los errores son datos`).
 - **Cero texto visible escrito a mano en JSX**, aunque el proyecto tenga un solo idioma: toda cadena que ve el
   usuario, también la de `alt`, `aria-label`, `placeholder`, `title` y los metadatos de la página, pasa por las
   traducciones, y una clave nueva se añade a **todos** los idiomas a la vez. Los idiomas, la librería y dónde viven
