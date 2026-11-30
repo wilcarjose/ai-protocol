@@ -94,3 +94,20 @@ como tweakcn) cambia toda la web.
 - El linter rechaza una clase de la paleta de Tailwind y un valor de color (`bg-[#fff]`) en un `className`, en una
   plantilla o en `cn()`/`cva()` (`eslint.layers.mjs`), salvo en `src/shared/ui/`, la salida de shadcn/ui. Un color escrito
   de otro modo (un estilo en línea, una constante) lo comprueba el revisor en el diff.
+
+---
+
+## 4. Estados de pantalla
+
+Toda pantalla con datos tiene sus cuatro estados, con las primitivas de Next y de TanStack Query:
+
+- **Cargando**: `loading.tsx` o un `<Suspense>` con un *skeleton* de la forma del contenido, no un spinner a pantalla
+  completa.
+- **Vacío**: dicho con claridad, con la acción que lo llena si la hay.
+- **Error**: `error.tsx` con `reset()` para reintentar; el texto es el `detail` literal del backend
+  (`.ai/rules/contrato.md §Los errores son datos`).
+- **Sin conexión o degradado**: `onlineManager` de TanStack Query detecta la red, y un aviso lo dice con un botón de
+  reintento.
+
+Un aviso confirma una mutación; una acción destructiva pide confirmación con su diálogo.
+
