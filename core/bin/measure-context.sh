@@ -21,6 +21,10 @@
 #                   DECISIONS); empieza sin CLAUDE.md ni la conversación
 #     rescate       CLAUDE.md, la skill /close, phase/cierre.md, STATE,
 #                   WORKFLOW y la plantilla de fase
+#   Las sesiones que empiezan por CLAUDE.md suman además cada .claude/rules/**/*.md
+#   sin «paths:» en su frontmatter: Claude Code las carga al arrancar. Las que
+#   llevan «paths:» (los puentes del kit) no entran: se cargan al tocar un
+#   archivo de su ámbito. El kit no trae ninguna sin «paths:».
 #   Un elemento «@<script>» es lo que imprime bin/<script>.sh sin argumentos
 #   (la fase activa, o «sin fase activa»): en un proyecto con historia es lo
 #   que de verdad entra. No cuenta lo que la fase cita aparte (los temas de
@@ -62,6 +66,18 @@ rescate:CLAUDE.md .claude/skills/close/SKILL.md .claude/skills/phase/cierre.md .
 
 chars() { LC_ALL=C tr -d '\200-\277' < "$1" | wc -c | tr -d ' '; }
 
+# Las reglas de .claude/rules/ sin «paths:» (entran en el arranque), una por línea.
+UNSCOPED=''
+if [ -d .claude/rules ]; then
+    UNSCOPED=$(find .claude/rules -type f -name '*.md' | sort | while read -r r; do
+        # Con «paths:» en el frontmatter (entre las dos «---» del principio) es una regla por ruta: no entra.
+        awk 'NR == 1 { if ($0 != "---") exit 1; next }
+             $0 == "---" { exit 1 }
+             /^paths[ \t]*:/ { f = 1; exit 0 }
+             END { exit !f }' "$r" || printf '%s\n' "$r"
+    done)
+fi
+
 # La salida de bin/phase-context.sh, una vez: la leen varias sesiones.
 PC=''
 if [ -f bin/phase-context.sh ]; then
@@ -72,6 +88,7 @@ FAIL=0
 printf 'Sesión         Caracteres  Archivos\n'    # literal: printf rellena por bytes y «ó» ocupa dos
 printf '%s\n' "$SESSIONS" | while IFS=: read -r name files; do
     total=0; detail=''
+    case $files in CLAUDE.md*) files="$files $(printf '%s' "$UNSCOPED" | tr '\n' ' ')" ;; esac
     for f in $files; do
         case $f in
             @phase-context)

@@ -46,6 +46,11 @@
 #                     «[ ! -f "$f" ] ||»; el deny de Edit de secretos está en los
 #                     tres, y ningún deny casa con .env.example ni con el .env de
 #                     testing.
+#   9. reglas por ruta — cada stack trae un puente stacks/<s>/.claude/rules/<tema>.md
+#                     por cada .ai/rules/<tema>.md, y ninguno más; su frontmatter
+#                     tiene sólo «paths» (lista YAML, con un glob entre comillas
+#                     al menos); el cuerpo cita `.ai/rules/<tema>.md`, no lleva
+#                     «@» (sin import) y ocupa 600 bytes o menos.
 #
 # ◆ FORMATO DE LOS MANIFIESTOS
 #   JSON con un valor por línea, como lo escribe cualquier formateador: los
@@ -334,6 +339,34 @@ for s in $STACKS; do
           if (".env.example" ~ r) print $0 " casa con .env.example"
           if (".env.test" "ing" ~ r) print $0 " casa con el .env de testing" }' > "$TMPD/envdeny"
     while read -r l; do bad "$sj: el deny «$l»"; done < "$TMPD/envdeny"
+done
+
+printf '◆ reglas por ruta (los puentes de .claude/rules/ frente a .ai/rules/)\n'
+for s in $STACKS; do
+    rd=stacks/$s/.claude/rules
+    for f in stacks/$s/.ai/rules/*.md; do
+        [ -f "$rd/${f##*/}" ] || bad "$rd/${f##*/}: falta el puente de ${f#stacks/$s/}"
+    done
+    for f in "$rd"/*.md; do
+        [ -f "$f" ] || continue
+        t=${f##*/}
+        [ -f "stacks/$s/.ai/rules/$t" ] || bad "$f: no hay un .ai/rules/$t del que ser puente"
+        awk -v file="$f" -v t="$t" '
+            NR == 1 { if ($0 != "---") { print file ": no empieza con el frontmatter «---»"; bad = 1; exit } ; inm = 1; next }
+            inm && $0 == "---" { inm = 0; body = 1; next }
+            inm { if ($0 ~ /^paths:[ \t]*$/) { np++ } else if ($0 ~ /^  - "[^"]+"[ \t]*$/) { ng++ }
+                  else print file ": el frontmatter sólo lleva «paths» como lista de globs entre comillas: " $0
+                  next }
+            body { text = text $0 "\n"; if ($0 ~ /@/) print file ": el cuerpo lleva «@» (un import)"; if (index($0, "`.ai/rules/" t "`")) cita = 1 }
+            END { if (bad) exit
+                  if (inm) print file ": el frontmatter no se cierra"
+                  if (np != 1) print file ": falta «paths:» (o está repetido) en el frontmatter"
+                  if (ng < 1) print file ": «paths» no tiene ningún glob entre comillas"
+                  if (!cita) print file ": el cuerpo no cita `.ai/rules/" t "`"
+                  if (length(text) > 600) print file ": el cuerpo ocupa " length(text) " bytes, más de 600: es un puente, no una copia" }
+        ' "$f" > "$TMPD/bridge"
+        while read -r l; do bad "$l"; done < "$TMPD/bridge"
+    done
 done
 
 printf '\n'

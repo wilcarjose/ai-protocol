@@ -375,6 +375,14 @@ test_context() {
     done
     [ ! -s "$WORK/context-fail" ] || FAIL=1
     rm -f "$WORK/context-fail"
+    # .claude/rules/: una regla sin «paths:» entra en el arranque (sube «cualquiera» lo que ocupa); una con «paths:», no.
+    before=$(awk '$1 == "cualquiera" { print $2 }' "$WORK/$KIT.context")
+    printf 'Regla de arranque.\n' > "$clean/.claude/rules/arranque.md"
+    printf -- '---\npaths:\n  - "src/**"\n---\nRegla por ruta.\n' > "$clean/.claude/rules/ruta.md"
+    after=$(sh "$clean/bin/measure-context.sh" | awk '$1 == "cualquiera" { print $2 }')
+    if [ "$after" = "$((before + 19))" ]; then ok 'measure-context.sh suma las reglas de .claude/rules/ sin «paths:» y no las que lo llevan'
+    else fail "measure-context.sh: «cualquiera» pasó de $before a $after con una regla de 19 caracteres sin paths (y otra con paths)"; fi
+    rm -f "$clean/.claude/rules/arranque.md" "$clean/.claude/rules/ruta.md"
 }
 
 # ── El instalador, sobre la instalación de prueba ($BASE) ───────────────────
@@ -1416,6 +1424,9 @@ breaks_now() {
             hookwrap)  edit stacks/nextjs/.claude/settings.json 's/\[ ! -f \\"\$f\\" \] || sh \\"\$f\\" --resumen/sh \\"\$f\\" --resumen/' ;;
             hooksecr)  edit stacks/expo/.claude/settings.json 's/"Edit(\.\/credentials.json)", //' ;;
             hookdeny)  edit stacks/nextjs/.claude/settings.json 's/"Read(\.\/\.env)"/"Read(.\/.env*)"/' ;;
+            ruta-sin)  edit stacks/nextjs/.claude/rules/tests.md '/^paths:$/d' ;;
+            ruta-tema) rm stacks/laravel/.claude/rules/rendimiento.md ;;
+            ruta-imp)  printf '@../../.ai/rules/tests.md\n' >> stacks/expo/.claude/rules/tests.md ;;
             suelta)    edit core/.claude/skills/phase/cierre.md 's/^1\. `git push -u origin <rama de la fase>`/1. `git push -u origin <rama de la fase> \&\& gh pr view`/' ;;
         esac
     )
@@ -1460,6 +1471,9 @@ test_structure() {
     breaks hooksecr 'stacks/expo/.claude/settings.json no deniega «Edit(./credentials.json)»'
     breaks hookdeny 'casa con .env.example'
     breaks suelta   '«git push -u origin phase/01-demo/01 && gh pr view» no va suelta'
+    breaks ruta-sin  'stacks/nextjs/.claude/rules/tests.md: falta «paths:»'
+    breaks ruta-tema 'stacks/laravel/.claude/rules/rendimiento.md: falta el puente de .ai/rules/rendimiento.md'
+    breaks ruta-imp  'stacks/expo/.claude/rules/tests.md: el cuerpo lleva «@»'
     case_flush
 }
 

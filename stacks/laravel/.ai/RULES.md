@@ -93,6 +93,7 @@ Los errores (problem+json) y la forma de la salida: `.ai/rules/arquitectura.md`,
 
 Cada tema vive en su archivo de `.ai/rules/` y es tan innegociable como este. La fase lista en «Contexto que debes
 leer antes» los que toca; si vas a tocar algo de un tema que la fase no cita, léelo igual antes de escribir.
+Claude Code carga el puente de `.claude/rules/<tema>.md` al tocar un archivo del tema; otras herramientas siguen esta tabla.
 
 | Archivo | Qué cubre | Se lee si la fase toca |
 |---|---|---|
