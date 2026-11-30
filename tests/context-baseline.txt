@@ -7,7 +7,13 @@
 # (una sesión, una fase; ni ScheduleWakeup ni CronCreate; esperar al merge, #93) y el Paso A (las órdenes que
 # settings.json no permite, #91). El resto es lo que ya había subido en main desde la última línea base.
 #
-# 2026-10-16 (core 2.12.0): laravel cualquiera sube a 4485: ya estaba en 4426 en main (la línea de 4300 se había
+# 2026-10-16 (core 2.12.0): # 2026-11-30 (core 2.55.0, bloque D+E): plan-fase baja de 81205 a 69246 en laravel (−11959, −14,7 %; nextjs y expo, igual):
+# plan-phase/SKILL.md pasa de 36907 a unos 24600 caracteres, sin anécdotas y con P1-P8 en bin/check-plan.sh, y
+# plan-epica baja 1214. cualquiera sube a 4759 (la frase de CLAUDE.md sobre los puentes de .claude/rules/) y el ejecutor
+# sube ~105 (la línea de bin/check-plan.sh en el Paso A y la frase de RULES.md §Reglas por tema). Se actualizan las
+# líneas a lo medido.
+#
+laravel cualquiera sube a 4485: ya estaba en 4426 en main (la línea de 4300 se había
 # quedado atrás, a 2,9 %) y CLAUDE.md suma 59 por la excepción de «una sesión, una fase» (#98). El ejecutor sube a
 # 58588 (laravel) y 60517 (nextjs): ~950 caracteres de phase/SKILL.md y plan-phase (#97, #98, #100, #101); el
 # revisor (#99) no se mide aquí.
@@ -52,9 +58,9 @@
 # node -e en el §5, que ahora vigilan los hooks). El resto, igual.
 #
 # <stack> <sesión> <caracteres>
-laravel cualquiera 4702
-laravel ejecutor 52389
-nextjs ejecutor 54565
-expo ejecutor 56915
-laravel plan-fase 81023
+laravel cualquiera 4759
+laravel ejecutor 52676
+nextjs ejecutor 54852
+expo ejecutor 57202
+laravel plan-fase 69246
 laravel revisor 38958

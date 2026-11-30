@@ -1424,6 +1424,7 @@ breaks_now() {
             hookwrap)  edit stacks/nextjs/.claude/settings.json 's/\[ ! -f \\"\$f\\" \] || sh \\"\$f\\" --resumen/sh \\"\$f\\" --resumen/' ;;
             hooksecr)  edit stacks/expo/.claude/settings.json 's/"Edit(\.\/credentials.json)", //' ;;
             hookdeny)  edit stacks/nextjs/.claude/settings.json 's/"Read(\.\/\.env)"/"Read(.\/.env*)"/' ;;
+            plan-allow) edit stacks/laravel/.claude/settings.json 's/"Bash(sh bin\/check-plan.sh\*)", //' ;;
             plan-core) edit core/core.json '/"bin\/check-plan.sh",/d' ;;
             ruta-sin)  edit stacks/nextjs/.claude/rules/tests.md '/^paths:$/d' ;;
             ruta-tema) rm stacks/laravel/.claude/rules/rendimiento.md ;;
@@ -1472,6 +1473,7 @@ test_structure() {
     breaks hooksecr 'stacks/expo/.claude/settings.json no deniega «Edit(./credentials.json)»'
     breaks hookdeny 'casa con .env.example'
     breaks suelta   '«git push -u origin phase/01-demo/01 && gh pr view» no va suelta'
+    breaks plan-allow 'stacks/laravel/.claude/settings.json no permite «sh bin/check-plan.sh'
     breaks plan-core 'core/bin/check-plan.sh no está en core.json'
     breaks ruta-sin  'stacks/nextjs/.claude/rules/tests.md: falta «paths:»'
     breaks ruta-tema 'stacks/laravel/.claude/rules/rendimiento.md: falta el puente de .ai/rules/rendimiento.md'
