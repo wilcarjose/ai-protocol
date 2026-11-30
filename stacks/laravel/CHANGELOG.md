@@ -3,6 +3,22 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.21.0] — 2026-11-30
+
+Compatible con el núcleo `>=2.55.0 <3.0.0` (trae `bin/check-plan.sh`).
+
+### Añadido
+
+- `.claude/rules/{arquitectura,rendimiento,tests}.md`: puentes con `paths:` que hacen que Claude Code lea el tema de `.ai/rules/` al tocar un archivo de su ámbito. Una línea cada uno; el texto sigue en `.ai/rules/`.
+- `.ai/rules/arquitectura.md §Al planificar`: el cast de un pivote de Eloquent y un trait sin usar frente a PHPStan, que salieron de `/plan-phase`.
+
+### Cambiado
+
+- `.claude/settings.json`: `allow` de `sh bin/check-plan.sh*`.
+
+### Al actualizar un proyecto
+
+- Si el proyecto cambió su `.claude/settings.json` (conflicto), añade a mano `"Bash(sh bin/check-plan.sh*)"` al `allow`.
 ## [3.20.0] — 2026-11-30
 
 Compatible con el núcleo `>=2.54.0 <3.0.0` (trae `bin/hooks/`).

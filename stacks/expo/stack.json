@@ -1,7 +1,7 @@
 {
   "name": "expo",
-  "version": "1.13.0",
-  "core": ">=2.54.0 <3.0.0",
+  "version": "1.14.0",
+  "core": ">=2.55.0 <3.0.0",
   "files": [
     ".ai/RULES.md",
     ".ai/rules/arquitectura.md",
