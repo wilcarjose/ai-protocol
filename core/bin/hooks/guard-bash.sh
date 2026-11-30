@@ -1,0 +1,156 @@
+#!/bin/sh
+# ─────────────────────────────────────────────────────────────────────────────
+# guard-bash.sh — hook PreToolUse de Bash (.claude/settings.json).
+#
+# Cierra lo que el «deny» de settings.json no ve porque la orden va envuelta o escribe sin Edit/Write:
+#   1. secretos: una orden que LEE o COPIA .env, .env.*, llaves, ~/.ssh… (en cualquier repo, con ruta absoluta);
+#   2. el «deny» crítico (push -f, reset --hard, rm -rf, gh pr merge, eas build…) dentro de bash -c, node -e, eval…;
+#   3. en una rama phase/<épica>/<fase>, escribir (fs, >, >>, tee, sed -i) un archivo «kit» o de «No tocar»;
+#   4. el subagente reviewer o explorer (agent_type), que sólo lee: nada que escriba ni cambie el repo.
+# git commit y gh pr create|edit sin encadenar otra orden son prosa (mensajes, cuerpos de PR): se saltan 1-3. Los cuerpos
+# de heredoc también. Ver lib.sh: sólo sh, awk, grep y, en una fase con marca de escritura, un git.
+# ─────────────────────────────────────────────────────────────────────────────
+HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
+# shellcheck source=lib.sh
+. "$HERE/lib.sh" 2> /dev/null || exit 0
+
+CMD=$(json_str command)
+[ -n "$CMD" ] || exit 0
+AT=$(json_str agent_type)
+
+# Los cuerpos de heredoc (<<'EOF' … EOF) son texto que se escribe en un archivo, no órdenes.
+case $CMD in
+    *'<<'*)
+        CMD=$(printf '%s\n' "$CMD" | awk '
+            BEGIN { Q = sprintf("%c", 39) }
+            skip { t = $0; if (dash) sub(/^\t+/, "", t); if (t == tag) skip = 0; next }
+            {
+                print
+                a = index($0, "<<")
+                if (a == 0 || substr($0, a + 2, 1) == "<") next
+                r = substr($0, a + 2); dash = (substr(r, 1, 1) == "-"); if (dash) r = substr(r, 2)
+                if (match(r, "^[ \t]*[\"" Q "\\\\]?[A-Za-z_][A-Za-z0-9_]*")) {
+                    w = substr(r, 1, RLENGTH); sub("^[ \t]*[\"" Q "\\\\]?", "", w)
+                    tag = w; skip = 1
+                }
+            }') ;;
+esac
+
+# quoted MODO: awk sobre CMD con los literales entre comillas enmascarados (misma longitud).
+#   sep → imprime 1 si hay un separador de shell fuera de comillas (; && || | $( ` salto de línea).
+#   ro  → imprime el primer segmento o redirección que escribe (para reviewer y explorer).
+quoted() {
+    CMD=$CMD awk -v mode="$1" '
+        function mask(c,   i, n, ch, q, m) {
+            n = length(c); q = ""; m = ""
+            for (i = 1; i <= n; i++) {
+                ch = substr(c, i, 1)
+                if (q == "") {
+                    if (ch == "\\") { m = m "_"; i++; if (i <= n) m = m "_"; continue }
+                    if (ch == "\"" || ch == Q) q = ch
+                    m = m ch
+                } else if (ch == q) { q = ""; m = m ch }
+                else if (ch == "\\" && q == "\"") { m = m "_"; i++; if (i <= n) m = m "_" }
+                else m = m "_"
+            }
+            return m
+        }
+        function bad_redir(c, m,   p, t, s) {
+            s = 1
+            while ((p = index(substr(m, s), ">")) > 0) {
+                p += s - 1; s = p + 1
+                if (substr(m, p + 1, 1) == ">") { p++; s = p + 1 }
+                if (substr(m, p + 1, 1) == "&") continue
+                t = substr(c, p + 1); sub(/^[ \t]+/, "", t); sub(/[ \t;|&)].*$/, "", t)
+                gsub("^[\"" Q "]|[\"" Q "]$", "", t)
+                if (t == "/dev/null" || index(t, "/tmp/") == 1 || index(t, "$TMPDIR") == 1 || index(t, "${TMPDIR") == 1) continue
+                return 1
+            }
+            return 0
+        }
+        function bad_seg(g) {
+            sub(/^[ \t]+/, "", g)
+            while (g ~ /^[A-Za-z_][A-Za-z0-9_]*=[^ \t]*[ \t]/) sub(/^[A-Za-z_][A-Za-z0-9_]*=[^ \t]*[ \t]+/, "", g)
+            if (g ~ /^(rm|mv|cp|mkdir|touch|chmod|ln|tee|truncate|dd)([ \t]|$)/) return 1
+            if (g ~ /^sed[ \t]+(-[A-Za-z]*i|--in-place)/) return 1
+            if (g ~ /^git[ \t]+(add|commit|push|reset|checkout|switch|restore|rebase|merge|cherry-pick|revert|tag|clean|apply|am|pull|fetch|config|update-ref)([ \t]|$)/) return 1
+            if (g ~ /^git[ \t]+(stash[ \t]+(push|pop|drop|apply)|worktree[ \t]+(add|remove)|branch[ \t]+-[dDmM])/) return 1
+            if (g ~ /^(npm|pnpm|yarn|composer)[ \t]+(install|i|ci|add|update|remove|require)([ \t]|$)/) return 1
+            if (g ~ /^npx([ \t]|$)/) return 1
+            if (g ~ /^(ba)?sh[ \t]+bin\/verify\.sh/) return 1
+            return 0
+        }
+        BEGIN { Q = sprintf("%c", 39); c = ENVIRON["CMD"]; m = mask(c) }
+        END {
+            if (mode == "sep") { if (m ~ /[;|`\n]|&&|\$\(/) print 1; exit }
+            if (bad_redir(c, m)) { print "una redirección fuera de /tmp"; exit }
+            g = m
+            gsub(/&&|\|\||\$\(/, "\001", g); gsub(/[;|`\n&]/, "\001", g)
+            n = split(g, seg, "\001")
+            for (i = 1; i <= n; i++) if (bad_seg(seg[i])) { t = seg[i]; sub(/^[ \t]+/, "", t); print t; exit }
+        }' < /dev/null
+}
+
+# 1-3 se saltan en un git commit o gh pr create|edit sin otra orden encadenada.
+SKIP=0
+case $CMD in
+    'git commit'*|'gh pr create'*|'gh pr edit'*)
+        [ -n "$(quoted sep)" ] || SKIP=1 ;;
+esac
+
+if [ "$SKIP" = 0 ]; then
+    # 1. Secretos: un token de secreto Y una palabra que lee o copia contenido.
+    #    «.env» con frontera a ambos lados (así .envrc, process.env e import.meta.env no casan); .env.* salvo
+    #    .example y .testing; .key y .pem sólo como nombre de archivo (en un script en línea, sólo tras / o comilla).
+    HIT=$(CMD=$CMD awk '
+        BEGIN {
+            Q = sprintf("%c", 39); c = ENVIRON["CMD"]
+            inl = (c ~ /(^|[ \t;|&(])(node[ \t]+-[ep]|python3?[ \t]+-c|php[ \t]+-r|perl[ \t]+-e|ruby[ \t]+-e)/)
+            L = inl ? "[/\"" Q "]" : "[ \t/\"" Q "=]"
+            B = "($|[ \t\"" Q "|;)>])"
+            tok = 0
+            if (c ~ ("(^|" "[ \t/\"" Q "=]" ")\\.env" B)) tok = 1
+            s = c
+            while (!tok && match(s, "(^|[ \t/\"" Q "=])\\.env\\.[A-Za-z0-9_.-]+")) {
+                t = substr(s, RSTART, RLENGTH); sub(/^[^.]*/, "", t)
+                if (t != ".env.example" && t != ".env.test" "ing") tok = 1
+                s = substr(s, RSTART + RLENGTH)
+            }
+            if (!tok && (index(c, "id_rsa") || index(c, "id_ed25519") || index(c, "credentials.json") || index(c, "~/.ssh/") || index(c, "~/.aws/") || index(c, ".config/gh/hosts.yml"))) tok = 1
+            if (!tok && c ~ (L "[A-Za-z0-9_-]*\\.(key|pem)" "($|[ \t\"" Q "|)>])")) tok = 1
+            if (!tok) exit
+            if (c ~ /(^|[^A-Za-z0-9_.-])(cat|head|tail|sed|awk|grep|egrep|rg|less|more|strings|xxd|od|base64|jq|cut|sort|diff|cmp|source|cp|mv|scp|rsync|curl|tee|node|python3?|php|perl|ruby|xargs)([ \t;|&)]|$)/) print "x"
+        }' < /dev/null)
+    [ -z "$HIT" ] || deny_msg "la orden lee o copia un secreto (.env, llaves, ~/.ssh…): no lo hagas; si hace falta una variable nueva, añádela a \`.env.example\` y dilo en el RESULTADO"
+
+    # 2. El «deny» crítico dentro de envoltorios (fuera de ellos ya decide el deny nativo).
+    if printf '%s' "$CMD" | grep -Eq '(^|[^A-Za-z0-9_-])(bash|sh)[[:space:]]+-c|node[[:space:]]+-[ep]|python3?[[:space:]]+-c|php[[:space:]]+-r|(^|[^A-Za-z0-9_-])(eval|xargs)([[:space:]]|$)'; then
+        if printf '%s' "$CMD" | grep -Eq 'git[[:space:]]+push[^;|&]*([[:space:]]-f|[[:space:]]--force|[[:space:]]\+|:|[[:space:]/]main([^A-Za-z0-9_-]|$)|[[:space:]]-d([[:space:]]|$)|--delete|--mirror|--all|--tags)|git[[:space:]]+reset[[:space:]]+--hard|rm[[:space:]]+-[a-z]*(rf|fr)|rm[[:space:]]+-r[[:space:]]+-f|gh[[:space:]]+pr[[:space:]]+merge|gh[[:space:]]+api[^;|&]*(statuses|check-runs)|git[[:space:]]+remote|php[[:space:]]+artisan[[:space:]]+(migrate:fresh|db:wipe)|(^|[^A-Za-z0-9_-])eas(-cli)?[[:space:]]+(build|update|submit)'; then
+            deny_msg "la orden esconde, dentro de bash -c, node -e o similar, algo que settings.json deniega (push forzado o a main, reset --hard, rm -rf, gh pr merge, status a mano, git remote, migrate:fresh, eas build…): STOP & ASK"
+        fi
+    fi
+
+    # 3. En una fase, escribir un archivo del kit o de «No tocar» sin pasar por Edit/Write.
+    case $CMD in
+        *writeFileSync*|*appendFileSync*|*copyFileSync*|*renameSync*|*rmSync*|*unlinkSync*|*'sed -i'*|*tee*|*'>'*)
+            WCWD=$(json_str cwd)
+            if repo_info "${WCWD:-.}" && in_phase && [ -f "$R_TOP/.ai/protocol.lock" ]; then
+                LOCKF=$R_TOP/.ai/protocol.lock
+                phase_file
+                PHF=$R_PH
+                HIT=$(prot_awk cmd < /dev/null) || HIT=''
+                [ -z "$HIT" ] || prot_deny "$HIT"
+            fi ;;
+    esac
+fi
+
+# 4. Los subagentes de sólo lectura. agent_type puede traer un espacio de nombres (p. ej. «equipo:reviewer»).
+case $AT in
+    reviewer|explorer|*:reviewer|*:explorer|*/reviewer|*/explorer)
+        V=$(quoted ro)
+        if [ -n "$V" ]; then
+            AGENT=${AT##*[:/]}
+            deny_msg "el agente \`$AGENT\` solo lee (\`.claude/agents/$AGENT.md\`): «$V» escribe o cambia el repo"
+        fi ;;
+esac
+exit 0

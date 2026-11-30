@@ -26,6 +26,7 @@
     "bin/close-phase.sh",
     "bin/end-session.sh",
     "bin/handoff.sh",
+    "bin/hooks/guard-bash.sh",
     "bin/hooks/guard-write.sh",
     "bin/hooks/lib.sh",
     "bin/measure-context.sh",
