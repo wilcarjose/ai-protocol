@@ -107,6 +107,7 @@ bin/
   check-protocol.sh       En una rama de fase, el protocolo sólo cambia en commits (protocol).       [núcleo · kit]
   end-session.sh          Marca la sesión como terminada para que el VPS libere su memoria.        [núcleo · kit]
   handoff.sh              Lo que una fase dejó dicho para la siguiente, y nada más.                  [núcleo · kit]
+  hooks/                  Hooks de Claude Code: guard-write, guard-bash, budget-tracker, phase-brief. [núcleo · kit]
   measure-context.sh      Cuántos caracteres lee cada tipo de sesión al arrancar.                    [núcleo · kit]
   protocol-feedback.sh    Las mejoras de núcleo o stack de .ai/PROTOCOL.md, como issues en el kit.  [núcleo · kit]
   protocol-upgrade.sh     El upgrade a la última versión del kit, de main a main (§Actualizar).     [núcleo · kit]

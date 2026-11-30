@@ -2,6 +2,18 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## [4.22.0] — 2026-11-30
+
+Compatible con el núcleo `>=2.54.0 <3.0.0` (trae `bin/hooks/`).
+
+### Cambiado
+
+- `.claude/settings.json`: declara los hooks del núcleo (`guard-write`, `guard-bash`, `budget-tracker`, `phase-brief`), con el envoltorio `[ ! -f "$f" ] ||` para que una rama vieja sin `bin/hooks/` no bloquee las herramientas. Su `deny` suma `Edit(...)` de los secretos (`.env`, `.env.local`, `.env.production`, `.env.*.local`, `*.pem`, `*.key`, `id_rsa*`, `credentials.json`, `~/.ssh/**`) y del propio `.claude/settings.json` (es del kit: lo cambia `install.sh --upgrade`; `settings.local.json` sigue editable).
+
+### Al actualizar un proyecto
+
+- Reinicia Claude Code y revisa los hooks en `/hooks`. Si el proyecto cambió su `settings.json`, copia a mano el bloque `hooks` y los `Edit(...)` nuevos del `deny`.
+
 ## [4.21.0] — 2026-11-29
 
 Compatible con el núcleo `>=2.53.0 <3.0.0` (trae `bin/phase-context.sh`).

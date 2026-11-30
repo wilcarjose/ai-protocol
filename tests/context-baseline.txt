@@ -47,10 +47,14 @@
 # lectura dice cómo pedir una decisión). Entran plan-fase y revisor de laravel, para vigilarlos también; el revisor
 # suma 85 de su frontmatter (modelo, esfuerzo, tope de turnos y sin herramientas de escritura).
 #
+# 2026-11-30 (core 2.54.0): el ejecutor baja ~56 caracteres (phase/SKILL.md §Tope pasa de 3 a 2 líneas: lo cuenta el hook
+# bin/hooks/budget-tracker.sh) y plan-fase sube 300 (la línea de /plan-phase que prefiere test -f, grep -q y jq -e a
+# node -e en el §5, que ahora vigilan los hooks). El resto, igual.
+#
 # <stack> <sesión> <caracteres>
 laravel cualquiera 4702
-laravel ejecutor 52445
-nextjs ejecutor 54621
-expo ejecutor 56971
-laravel plan-fase 80723
-laravel revisor 38928
+laravel ejecutor 52389
+nextjs ejecutor 54565
+expo ejecutor 56915
+laravel plan-fase 81023
+laravel revisor 38958

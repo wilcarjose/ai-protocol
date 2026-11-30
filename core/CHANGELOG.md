@@ -3,6 +3,30 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.54.0] — 2026-11-30
+
+### Añadido
+
+- `bin/hooks/`: las reglas mecánicas del protocolo las hace cumplir el harness (hooks de Claude Code), sin `jq` ni `python` (sólo `sh`, `awk`, `grep` y, como mucho, un `git` por llamada, ~15-25 ms; todos fallan abiertos ante un error de entorno).
+  - `guard-write.sh` (PreToolUse de Edit, Write, MultiEdit y NotebookEdit): bloquea un secreto (`.env`, `.env.*`, `*.pem`, `*.key`, `id_rsa*`, `~/.ssh/*`… en cualquier repo y con ruta absoluta; `.env.example` y el `.env` de testing no), y en una rama `phase/*/*` un archivo `kit` de `.ai/protocol.lock`, el lock mismo y lo que lista `### No tocar` de la fase (los tokens entre comillas invertidas; comentarios y prosa no cuentan).
+  - `guard-bash.sh` (PreToolUse de Bash): bloquea una orden que lee o copia un secreto; el `deny` crítico (push forzado o a main, `reset --hard`, `rm -rf`, `gh pr merge`, status a mano, `git remote`, `migrate:fresh`, `eas build|update|submit`) dentro de `bash -c`, `node -e`, `eval`, `xargs`…; en una fase, escribir por `fs`, `>`, `>>`, `tee` o `sed -i` un archivo `kit` o de «No tocar»; y al subagente `reviewer` o `explorer` (`agent_type`, también con espacio de nombres) cualquier orden que escriba o cambie el repo. `git commit` y `gh pr create|edit` sin otra orden encadenada, y los cuerpos de heredoc, son prosa y no se analizan.
+  - `budget-tracker.sh` (PostToolUse): cuenta las llamadas de la sesión principal en una fase y avisa (sin bloquear) al 75 % del tope y al tope: 150 llamadas, 80 si la fase es `ligero`; y si el contexto pasa de 150k tokens (la última `usage` del transcript, cada 5 llamadas). La segunda vez que una rama llega al tope avisa de que la fase se divide. El estado vive en `.git/phase-runtime/`.
+  - `phase-brief.sh` (PreCompact con `--resumen`, y SessionStart con matcher `compact`): el estado de la fase (rama, archivo, modo, puntero, commits, filas de §9 pendientes, presupuesto) en menos de 25 líneas, para que el resumen lo conserve y se reinyecte tras compactar.
+- `docs/vps/sandbox.md`: por qué el kit no activa el `sandbox` de Claude Code en el VPS.
+
+### Cambiado
+
+- `phase/SKILL.md §Tope de la fase`: el hook cuenta y avisa; la skill sólo dice qué hacer al tope. `.ai/WORKFLOW.md §Archivos del protocolo` cita los hooks.
+- `/plan-phase`: para los criterios del §5, `test -f`, `grep -q` y `jq -e` antes que `node -e`, y las ediciones con Edit/Write, nunca con `fs.writeFileSync`.
+- `tests/structure.sh` (chequeo 8): el bloque `hooks` y el `deny` de secretos de los tres stacks son iguales; los hooks citados están en `core.json`.
+
+### Al actualizar un proyecto
+
+- `install.sh --upgrade` trae `bin/hooks/` y un `.claude/settings.json` con hooks. **Reinicia Claude Code** (los hooks se leen al arrancar) y revísalos en `/hooks`.
+- Si el proyecto había cambiado su `settings.json` (conflicto), copia a mano el bloque `hooks` y los `Edit(...)` nuevos del `deny`.
+- Un criterio `§5` o una orden que lea `.env` (no `.env.example`), o que escriba con `fs` un archivo `kit` o de «No tocar» desde una fase, ahora se bloquea: reescríbelo con Edit/Write.
+- No hace falta `jq` ni `python3`. El `sandbox` sigue sin activarse (`docs/vps/sandbox.md`).
+
 ## [2.53.0] — 2026-11-29
 
 ### Añadido

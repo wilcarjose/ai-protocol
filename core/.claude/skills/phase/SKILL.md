@@ -197,9 +197,8 @@ La **única** regla sobre commits; los demás archivos la citan.
 
 ## Tope de la fase
 
-Pasado un contexto de ~150k tokens o unas 150 llamadas a herramientas sin cerrar, para: cierra la fase `BLOQUEADA`
-con lo que la siguiente sesión necesita en el RESULTADO (qué filas están hechas, qué falta y dónde quedó) y sigue en
-una sesión nueva, que la reanuda. Una fase que lo supera dos veces es demasiado grande: se divide (`/plan-phase`).
+`bin/hooks/budget-tracker.sh` cuenta las llamadas (150; 80 si es `ligero`) y el contexto (150k tokens), y avisa al 75 % y al tope.
+Al tope, cierra `BLOQUEADA` (qué filas están hechas, qué falta y dónde quedó) y sigue en sesión nueva; dos veces → `/plan-phase`.
 
 ## Verificación
 
