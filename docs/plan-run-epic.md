@@ -12,8 +12,8 @@
 
 | PR | Contenido | Versión | Estado |
 |---|---|---|---|
-| 1 | Runtime: `in_epic_run` en los guards, `budget-tracker` y `phase-brief`; `bin/perf-log.sh` (`gate`, `report`), log TSV, `SubagentStop`, `settings.json` ×3; semillas de `verify.conf` | core 2.57.0, stacks minor | en revisión |
-| 2 | Contrato y skill: `check-plan` (P10), `check-docs`, `check-protocol`, `close-phase --epic-run`, skills `run-epic`/`review`/`plan-*`, `RULES.md §Ámbitos de commit` (`epic-NN`), piloto sintético, `/review` por tramo | core 2.58.0, stacks minor | pendiente |
+| 1 | Runtime: `in_epic_run` en los guards, `budget-tracker` y `phase-brief`; `bin/perf-log.sh` (`gate`, `report`), log TSV, `SubagentStop`, `settings.json` ×3; semillas de `verify.conf` | core 2.57.0, stacks minor | mergeado (#346) |
+| 2 | Contrato y skill: `check-plan` (P10), `check-docs`, `check-protocol`, `close-phase --epic-run`, skills `run-epic`/`review`/`plan-*`, `RULES.md §Ámbitos de commit` (`epic-NN`), piloto sintético, `/review` por tramo | core 2.58.0, stacks minor | en revisión (rama `feat/run-epic-contract`) |
 
 ## Decisiones (resumen)
 
@@ -73,3 +73,27 @@
   barrido de huérfanos sólo corre al empezar sesión/rama; un transcript de subagente que repita `usage` sobrecuenta
   `output_tokens`; con un transcript < 1 MB la primera línea se lee dos veces (inocuo salvo que su timestamp cuente
   dos veces: no cambia primero/último).
+- (2 de diciembre de 2026) **PR 2 (contrato y skill), núcleo 2.58.0, laravel 3.24.0, nextjs 5.3.0, expo 1.17.0** — rama
+  `feat/run-epic-contract` desde `origin/main` (con #346 dentro). Hecho, en tres commits:
+  - **Contrato:** `check-plan` P10 (sin `Rama base`, `EPIC_MAX_PHASES`, `--fast` + test focalizado en las intermedias,
+    verify completo en el Criterio de cierre, cola `[humano]`/`[entorno]`/operación sólo al final); `check-docs` (fases
+    de run-epic sin `<FF>-verify.txt` ni «Revisión»; épica `CERRADA` con `epic-verify.txt` enlazado, Criterio completo y
+    `## Revisiones de tramo` con ≥1 revisión y 0 bloqueantes); `check-protocol` (`epic-<NN>`, y en `epic/<slug>` run-epic
+    vigila el kit como en una fase y compara contra `main`); `close-phase --epic-run` (sin `<FF>-pr.md`; `epic-pr.md`
+    al cerrar la última fase pendiente de la épica, con un resumen por fase); `RULES.md §Ámbitos de commit` ×3.
+  - **Skill:** `run-epic/SKILL.md` (Paso A único, bucle, válvula `perf-log.sh gate`, relevo, cierre único, cola
+    `ESPERA_EVIDENCIA` + PR draft, reanudación); `/review §Tramo` y párrafo del `reviewer` (`tramo`, `hasta`);
+    líneas condicionales en `plan-epic`/`plan-phase`; nota en `WORKFLOW.md` (§2 intacto); fila en `CLAUDE.md`; campo
+    opcional `Ejecución` en la plantilla de epic-plan ×3.
+  - **Tests:** `test_run_epic_contract` (P10, check-docs, check-protocol, close-phase) y `test_run_epic_pilot` (3 fases en
+    un repo temporal con payloads JSON de los hooks: una rama, `git status` limpio, relevo y reanudación, `epic-perf.txt`,
+    sin `<FF>-pr.md`, `check-docs --strict --all` y `check-protocol` en verde); `structure.sh` vigila las citas de la skill.
+  - **Baseline:** `cualquiera` +134 (+2,8 %), ejecutor +~620 (+1,2 %), plan-fase +~630 (+0,9 %), revisor +~490 (+1,2 %). La
+    skill no entra en ninguna sesión que mide `measure-context.sh` (se carga al lanzar `/run-epic`): sin línea nueva.
+  - **Decisiones del PR 2:** el `reviewer` de tramo se parte por fase cuando el tramo pasa de `EPIC_REVIEW_MAX_FILES`;
+    el último verify completo se corre **antes** de cerrar la última fase (check-docs exige sus casillas marcadas), por
+    eso `epic-verify.txt` es del cierre de esa fase y la épica `CERRADA` sólo lo enlaza; en cada relevo se guarda
+    `epic-tokens-<FF>.txt` y al cierre `epic-tokens.txt`; `epic-perf.txt` lo escribe la IA con `Write` desde
+    `perf-log report --final` (el script no tiene `--out`).
+  - **Pendiente para el Tech Lead:** `sh bin/signoff.sh`; la prueba en vivo de `/run-epic` (el piloto sintético no
+    ejecuta la skill), y comprobar `PostToolUseFailure` (PR 1).

@@ -193,7 +193,7 @@ if [ -f "$EP" ] && head -n 40 "$EP" | grep -q '^> \*\*Ejecución:\*\* run-epic';
         tipo=$(sed -n 's/^> \*\*Tipo:\*\* *\([^ ·]*\( externa\)\{0,1\}\).*/\1/p' "$ph" | head -n 1)
         cola=''
         case $tipo in operación|'validación externa') cola=1 ;; esac
-        printf '%s\n' "$crit" | grep -qE '^[ \t]*- \[[ xX]\] \[(humano|entorno)\]' && cola=1
+        printf '%s\n' "$crit" | grep -qE '^[[:space:]]*- \[[ xX]\] \[(humano|entorno)\]' && cola=1
         if [ -n "$cola" ]; then TAIL=$TAIL$f' '
         elif [ -n "$TAIL" ]; then
             E_ERR="$E_ERR  P10 phase-$f es de código y va detrás de la cola [humano]/[entorno]/operación (fase(s) ${TAIL% }): esas sólo van al final$NL"

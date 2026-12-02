@@ -37,7 +37,7 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
 3. Con las filas hechas, **cada casilla de §5 literal** (`.ai/WORKFLOW.md §Un criterio de éxito no se puede
    cumplir`); salida de más de 40 líneas, a `.ai/epics/<slug>/evidence/<FF>-<nombre>.txt`. Marca las casillas y escribe el RESULTADO
    (`cierre.md §Cierre de fase`, pasos 2 y 4 a 9). Una fase de run-epic no lleva «Revisión» ni `<FF>-verify.txt`.
-4. `sh bin/close-phase.sh HECHA --epic-run -m "<línea>"` (no genera `<FF>-pr.md`), la siguiente fase a `EN_CURSO` en
+4. (En la última fase, antes de este paso van el `/review` y el verify completo del paso 6.) `sh bin/close-phase.sh HECHA --epic-run -m "<línea>"` (no genera `<FF>-pr.md`), la siguiente fase a `EN_CURSO` en
    el mismo commit, `sh bin/check-docs.sh --strict` y `chore(phase-<NN>-<FF>): close`.
 5. **Válvula de relevo.** `sh bin/perf-log.sh gate <slug>`: lee la primera palabra de lo que imprime.
    - `SEGUIR`: sigue con la fase siguiente.

@@ -274,7 +274,14 @@ if [ "$SYNC" -eq 0 ] && [ "$DOPR" -eq 1 ] && [ -f .github/pull_request_template.
         [ -s "$TMPD/que" ] || echo '—' > "$TMPD/que"
         res 'Ver en staging' > "$TMPD/stag"
         [ -s "$TMPD/stag" ] || echo '—' > "$TMPD/stag"
-        if [ "$STATUS" = ESPERA_EVIDENCIA ]; then
+        if [ "$ERUN" -eq 1 ]; then
+            # Evidencia pendiente de toda la épica: las casillas abiertas de cada fase (la cola puede tener varias).
+            : > "$TMPD/pend"
+            for pf in "$AI/epics/$EPIC"/phase-*.md; do
+                [ -f "$pf" ] || continue
+                awk -v p="${pf##*/phase-}" '/^## .*Criterios de éxito/ { f = 1; next } f && /^(## |---)/ { exit } f && /^- \[ \]/ { print "- Fase " substr(p, 1, length(p) - 3) ": " substr($0, 7) }' "$pf" >> "$TMPD/pend"
+            done
+        elif [ "$STATUS" = ESPERA_EVIDENCIA ]; then
             awk '/^## .*Criterios de éxito/ { f = 1; next } f && /^(## |---)/ { exit } f && /^- \[ \]/' "$FILE" > "$TMPD/pend"
         else
             : > "$TMPD/pend"
