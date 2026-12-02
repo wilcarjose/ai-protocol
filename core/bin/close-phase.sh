@@ -23,6 +23,8 @@
 # ◆ USO
 #   sh bin/close-phase.sh HECHA|ESPERA_EVIDENCIA|BLOQUEADA|VERIFICACION_ROJA [-m "texto de la línea"]
 #   sh bin/close-phase.sh --sync    sólo el puntero y las zonas derivadas (sin fase ni estado nuevo)
+#   --epic-run                      fase de una épica /run-epic (.claude/skills/run-epic/SKILL.md): no genera el
+#                                   <FF>-pr.md; al cerrar la última fase de la épica genera evidence/epic-pr.md
 #   CLOSE_DATE=AAAA-MM-DD           fuerza la fecha (por defecto, hoy)
 #
 #   Va después de escribir el RESULTADO, las casillas y la memoria (cierre.md §Cierre de fase), y antes del último
@@ -41,9 +43,11 @@ DATE=${CLOSE_DATE:-$(date +%F)}
 STATUS=''
 MSG=''
 SYNC=0
+ERUN=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --sync) SYNC=1 ;;
+        --epic-run) ERUN=1 ;;
         -m) shift; MSG=${1:-} ;;
         HECHA | ESPERA_EVIDENCIA | BLOQUEADA | VERIFICACION_ROJA) STATUS=$1 ;;
         *) echo "close-phase: argumento desconocido «$1» (uso: close-phase.sh HECHA|ESPERA_EVIDENCIA|BLOQUEADA|VERIFICACION_ROJA [-m texto] | --sync)"; exit 1 ;;
@@ -234,8 +238,14 @@ else
 fi
 
 # ── 6. El esqueleto del cuerpo del PR ───────────────────────────────────────
-if [ "$SYNC" -eq 0 ] && [ -f .github/pull_request_template.md ]; then
-    PR=$AI/epics/$EPIC/evidence/${PH}-pr.md
+# Con --epic-run no hay <FF>-pr.md: sólo el epic-pr.md, y cuando no queda en el mapa otra fase pendiente de la épica.
+DOPR=1; PR=$AI/epics/$EPIC/evidence/${PH}-pr.md; FASELBL="\`$EPIC/$PH\` — \`$AI/epics/$EPIC/phase-$PH.md\`"
+if [ "$ERUN" -eq 1 ]; then
+    DOPR=0
+    case $STATUS in HECHA | ESPERA_EVIDENCIA) [ "$N_EPIC" != "$EPIC" ] && DOPR=1 ;; esac
+    PR=$AI/epics/$EPIC/evidence/epic-pr.md; FASELBL="\`$EPIC\` — \`$AI/epics/$EPIC/epic-plan.md\` (épica entera, /run-epic)"
+fi
+if [ "$SYNC" -eq 0 ] && [ "$DOPR" -eq 1 ] && [ -f .github/pull_request_template.md ]; then
     if [ -f "$PR" ]; then
         echo "  = $PR ya existe: no se toca"
     else
@@ -247,13 +257,31 @@ if [ "$SYNC" -eq 0 ] && [ -f .github/pull_request_template.md ]; then
                 f && /^(### |## )/ { exit }
                 f { if (c) { if ($0 ~ /-->/) c = 0; next }
                     if ($0 ~ /^<!--/) { if ($0 !~ /-->/) c = 1; next }
-                    if ($0 !~ /^[ \t]*$/) print }' "$FILE"
+                    if ($0 !~ /^[ \t]*$/) print }' "${RF:-$FILE}"
         }
-        res 'Qué se hizo' | head -n 12 > "$TMPD/que"
+        if [ "$ERUN" -eq 1 ]; then
+            # Un resumen por fase: su «Qué se hizo» (3 líneas como mucho).
+            : > "$TMPD/que"
+            for pf in "$AI/epics/$EPIC"/phase-*.md; do
+                [ -f "$pf" ] || continue
+                pn=${pf##*/phase-}; pn=${pn%.md}
+                printf '**Fase %s**\n' "$pn" >> "$TMPD/que"
+                RF=$pf res 'Qué se hizo' | head -n 3 >> "$TMPD/que"
+            done
+        else
+            res 'Qué se hizo' | head -n 12 > "$TMPD/que"
+        fi
         [ -s "$TMPD/que" ] || echo '—' > "$TMPD/que"
         res 'Ver en staging' > "$TMPD/stag"
         [ -s "$TMPD/stag" ] || echo '—' > "$TMPD/stag"
-        if [ "$STATUS" = ESPERA_EVIDENCIA ]; then
+        if [ "$ERUN" -eq 1 ]; then
+            # Evidencia pendiente de toda la épica: las casillas abiertas de cada fase (la cola puede tener varias).
+            : > "$TMPD/pend"
+            for pf in "$AI/epics/$EPIC"/phase-*.md; do
+                [ -f "$pf" ] || continue
+                awk -v p="${pf##*/phase-}" '/^## .*Criterios de éxito/ { f = 1; next } f && /^(## |---)/ { exit } f && /^- \[ \]/ { print "- Fase " substr(p, 1, length(p) - 3) ": " substr($0, 7) }' "$pf" >> "$TMPD/pend"
+            done
+        elif [ "$STATUS" = ESPERA_EVIDENCIA ]; then
             awk '/^## .*Criterios de éxito/ { f = 1; next } f && /^(## |---)/ { exit } f && /^- \[ \]/' "$FILE" > "$TMPD/pend"
         else
             : > "$TMPD/pend"
@@ -262,7 +290,7 @@ if [ "$SYNC" -eq 0 ] && [ -f .github/pull_request_template.md ]; then
         ext=$(sed -n 's/^> \*\*Tarea externa:\*\* *//p' "$FILE" | head -n 1)
         base=$(sed -n 's/^> \*\*Rama base:\*\* *//p' "$AI/epics/$EPIC/epic-plan.md" 2> /dev/null | head -n 1 | tr -d '`')
         mkdir -p "$AI/epics/$EPIC/evidence"
-        awk -v fase="\`$EPIC/$PH\` — \`$AI/epics/$EPIC/phase-$PH.md\`" -v ext="${ext:-—}" -v st="$STATUS" -v base="\`${base:-main}\`" \
+        awk -v fase="$FASELBL" -v ext="${ext:-—}" -v st="$STATUS" -v base="\`${base:-main}\`" \
             -v que="$TMPD/que" -v stag="$TMPD/stag" -v pend="$TMPD/pend" '
             function emit(f,   l) { while ((getline l < f) > 0) print l; close(f) }
             /^## / { sec = substr($0, 4); done = 0 }

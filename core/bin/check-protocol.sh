@@ -71,7 +71,15 @@ fi
 branch=${GITHUB_HEAD_REF:-}
 [ -n "$branch" ] || branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) || branch=''
 phase=no
+erun=no
 case "$branch" in phase/*/*) phase=si ;; esac
+# Una rama epic/<slug> de /run-epic (la épica declara «> **Ejecución:** run-epic») es una rama de trabajo: se vigila
+# como una fase y su base es main (no hay rama base de épica: la rama es ella misma).
+case "$branch" in
+    epic/?*)
+        if [ -f ".ai/epics/${branch#epic/}/epic-plan.md" ] \
+           && grep -q '^> \*\*Ejecución:\*\* run-epic' ".ai/epics/${branch#epic/}/epic-plan.md"; then phase=si; erun=si; fi ;;
+esac
 if [ "$phase" = si ] && [ ! -f "$LOCK" ]; then
     echo "protocolo: falta $LOCK; sin él no sé qué archivos son del kit (lo escribe install.sh)"; exit 1
 fi
@@ -81,7 +89,7 @@ base=${PROTOCOL_BASE:-}
 [ -n "$base" ] || [ -z "${GITHUB_BASE_REF:-}" ] || base=origin/$GITHUB_BASE_REF
 if [ -z "$base" ]; then
     epic=
-    [ "$phase" = si ] && epic=epic/$(printf '%s' "$branch" | cut -d / -f 2)
+    [ "$phase" = si ] && [ "$erun" = no ] && epic=epic/$(printf '%s' "$branch" | cut -d / -f 2)
     for c in ${epic:+"origin/$epic" "$epic"} origin/main main; do
         if has_commit "$c"; then base=$c; break; fi
     done
@@ -135,7 +143,7 @@ if [ -s "$TMPD/scopes" ]; then
         sc=$(printf '%s\n' "$subject" | sed -n 's/^[a-z]*(\([^)]*\))!\{0,1\}: .*/\1/p')
         [ -n "$sc" ] || continue
         for one in $(printf '%s' "$sc" | tr ',' ' '); do
-            printf '%s\n' "$one" | grep -qE '^phase-[0-9]+-[0-9]+[a-z]?$' && continue
+            printf '%s\n' "$one" | grep -qE '^phase-[0-9]+-[0-9]+[a-z]?$|^epic-[0-9]+$' && continue
             grep -qxF -- "$one" "$TMPD/scopes" || printf '  %s «%s»: «%s» no está registrado\n' "$(printf '%s' "$sha" | cut -c 1-7)" "$subject" "$one"
         done
     done < "$TMPD/commits" >> "$TMPD/unknown"

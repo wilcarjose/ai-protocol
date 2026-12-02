@@ -24,6 +24,8 @@ además `.claude/skills/plan-epic/SKILL.md §Desde un paquete de tareas`.
 - Termina con `bash bin/verify.sh` en verde. Si no puede, está mal cortada.
 - Se revisa en veinte minutos. Si no, pártela.
 - **Un solo objetivo**, en una frase. Si necesitas dos, son dos fases.
+- En una épica `Ejecución: run-epic` (`.claude/skills/run-epic/SKILL.md`): sin tope de archivos, hasta ~10 entregables, y
+  las intermedias llevan en §5 `- [ ] bash bin/verify.sh --fast en verde` y sus tests focalizados (P10).
 - **Entre 3 y 7 entregables** (1 o 2 en una fase ligera, §Fases ligeras), concretos y observables, y **unos 20
   archivos de código como mucho**. Cuentan el código, los tests, las migraciones, la configuración y los `.md` que
   cambian el comportamiento del protocolo (`.ai/rules/`, `.claude/skills/`, las plantillas). No cuentan la

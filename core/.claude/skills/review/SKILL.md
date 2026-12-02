@@ -73,3 +73,19 @@ la memoria que el cierre ya escribió (o una revisión anterior) no es parte del
 `bin/check-docs.sh` no deja una fase en `HECHA` ni en `ESPERA_EVIDENCIA` sin revisión, con un bloqueante sin
 marcar o con una revisión reducida que no le corresponde. La revisión entra en el commit de cierre
 (`.claude/skills/phase/cierre.md §Cierre de fase`); lanzada a mano fuera del cierre, no se commitea.
+
+## Tramo (`/run-epic`)
+
+En `epic/<NN-slug>` de una épica `Ejecución: run-epic` no hay fase que revisar sino un **tramo**: lo que entró desde
+la última revisión. Cambia respecto a lo de arriba:
+
+- **Base:** `- **Último revisado:** <hash>` de `## Relevo` en `.ai/epics/<NN-slug>/epic-plan.md`; sin él, `git merge-base HEAD
+  origin/main`, resuelta a hash corto. No se exige `chore(phase-NN-FF): start` (no existe) ni hay revisión reducida.
+- **Archivos:** `git diff --shortstat <base>..HEAD`; si pasa de `EPIC_REVIEW_MAX_FILES` (40, `.ai/project/verify.conf`),
+  se parte en subtramos por fase, cortando en sus `chore(phase-NN-FF): close`: un revisor por subtramo, con su base, su
+  `hasta` (el close que lo cierra) y el archivo de **esa** fase.
+- **El revisor** recibe el archivo de la fase (la última del tramo, o la del subtramo), la base, el número de revisión
+  y `tramo`. `sh bin/review-route.sh <base>` decide la segunda pasada en Opus igual que arriba.
+- **Se escribe** en `## Revisiones de tramo` del epic-plan (créala), con el formato del revisor; su cabecera es
+  `**Revisión <n> · <fecha> · \`<base>..<head>\`:**`. Los bloqueantes se resuelven como en el paso 6 y, resueltos, se
+  anota `Último revisado: <head>`. `bin/check-docs.sh` no cierra la épica sin una revisión y con un bloqueante abierto.

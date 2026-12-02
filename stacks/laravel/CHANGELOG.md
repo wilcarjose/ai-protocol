@@ -3,6 +3,15 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.24.0] — 2026-12-02
+
+Compatible con el núcleo `>=2.58.0 <3.0.0` (trae la skill `/run-epic` y su contrato).
+
+### Añadido
+
+- `.ai/RULES.md §Ámbitos de commit`: `epic-<NN>` (arranque y reanudación de una épica `/run-epic`).
+- `.ai/templates/epic-plan.template.md`: el campo opcional `> **Ejecución:** run-epic`.
+
 ## [3.23.0] — 2026-12-02
 
 Compatible con el núcleo `>=2.57.0 <3.0.0` (trae `bin/perf-log.sh` y el hook `subagent-stop.sh`).

@@ -8,6 +8,8 @@
      Campos opcionales de la cabecera (bórralos si no aplican):
      > **Rama base:** `epic/NN-slug`        ← sólo mientras la épica está SIN_EMPEZAR
                                                (.claude/skills/plan-epic/SKILL.md §Rama base de la épica)
+     > **Ejecución:** run-epic             ← una rama y un PR para toda la épica; sin «Rama base»
+                                               (.claude/skills/plan-epic/SKILL.md §Ejecución con run-epic)
      > **Espejo de:** <repo hermano> <NN-slug>  ← si sigue a una épica del otro repo, y qué entrega éste antes
 
      El «Estado:» va solo en su línea y sin nada detrás: SIN_EMPEZAR | EN_CURSO | CERRADA. Lo mueve el ejecutor

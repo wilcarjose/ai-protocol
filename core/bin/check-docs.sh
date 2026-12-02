@@ -401,6 +401,10 @@ $f
     e=${f%/*}; e=${e##*/}
     p=${f##*/}; p=${p%.md}; p=${p#phase-}
     fs=$(phase_state "$f")
+    # Una fase de una épica /run-epic: sin <FF>-verify.txt ni «Revisión» propios; los da la épica entera (epic-verify.txt
+    # y «Revisiones de tramo» del epic-plan, que exige su cierre).
+    erun=''
+    head -n 40 "$AI/epics/$e/epic-plan.md" 2> /dev/null | grep -q '^> \*\*Ejecución:\*\* run-epic' && erun=1
     case "$fs" in
         SIN_PLANIFICAR|LISTA_PARA_EJECUTAR|EN_CURSO|BLOQUEADA|VERIFICACION_ROJA|ESPERA_EVIDENCIA|POSPUESTA|HECHA) ;;
         *) bad "$r: la cabecera no tiene un «> **Estado:**» válido"; continue ;;
@@ -513,7 +517,7 @@ $f
     # La revisión (.claude/skills/review/SKILL.md): una fase que la IA dio por terminada pasó por /review y no deja
     # bloqueantes abiertos. Las fases escritas antes de que la plantilla tuviera «Revisión» no la llevan.
     case "$fs" in HECHA|ESPERA_EVIDENCIA)
-        if rev=$(phase_section "$f" 'Revisión'); then
+        if [ -z "$erun" ] && rev=$(phase_section "$f" 'Revisión'); then
             rev=$(printf '%s\n' "$rev" | strip_comments -)
             printf '%s\n' "$rev" | grep -q '^\*\*Revisión [0-9]' \
                 || bad "$r ($fs): «Revisión» no tiene ninguna revisión; la fase no pasó por /review"
@@ -548,7 +552,7 @@ $f
     # La salida de `bash bin/verify.sh` va entera a un archivo de evidence/ que «Verificación» enlaza, sin contar
     # líneas (.claude/skills/phase/cierre.md §Cierre de fase, paso 3): resumirla en una línea («VERDE, 233 tests»)
     # no la deja revisable. Las fases cerradas antes de $EVIDENCE_FROM son historia y no se exigen.
-    if [ "$fs" = HECHA ]; then
+    if [ "$fs" = HECHA ] && [ -z "$erun" ]; then
         ver=$(awk '/^### Verificación/ { s = 1; next } s && /^#+ / { exit } s' "$TMPD/body")
         if printf '%s\n' "$ver" | grep -q 'bin/verify\.sh' && ! printf '%s\n' "$ver" | grep -q '\.ai/epics/[^`]*/evidence/' \
            && [ "$(printf '%s\n%s\n' "$EVIDENCE_FROM" "$(printf '%.10s' "$fecha")" | sort | head -n 1)" = "$EVIDENCE_FROM" ]; then
@@ -599,7 +603,17 @@ for d in "$AI"/epics/*/; do
         CERRADA)
             { [ -n "$rows" ] && [ "$unfinished" -eq 0 ]; } || bad "$r: CERRADA, pero el mapa tiene fases suyas sin HECHA"
             n=$(section "$plan" 'Criterio de cierre' | grep -c '^- \[ \]')
-            [ "$n" -eq 0 ] || bad "$r: CERRADA con $n casilla(s) del «Criterio de cierre» sin marcar (.claude/skills/phase/cierre.md §Cierre de épica)" ;;
+            [ "$n" -eq 0 ] || bad "$r: CERRADA con $n casilla(s) del «Criterio de cierre» sin marcar (.claude/skills/phase/cierre.md §Cierre de épica)"
+            # /run-epic: el verify completo de la épica (enlazado) y al menos una revisión de tramo, sin bloqueantes.
+            if head -n 40 "$plan" | grep -q '^> \*\*Ejecución:\*\* run-epic'; then
+                { grep -q 'evidence/epic-verify\.txt' "$plan" && [ -f "$AI/epics/$e/evidence/epic-verify.txt" ]; } \
+                    || bad "$r: épica run-epic CERRADA sin evidence/epic-verify.txt enlazado en el epic-plan (la salida entera de bin/verify.sh)"
+                rt=$(section "$plan" 'Revisiones de tramo' | strip_comments -)
+                printf '%s\n' "$rt" | grep -q '^\*\*Revisión [0-9]' \
+                    || bad "$r: épica run-epic CERRADA sin «## Revisiones de tramo» con al menos una revisión (.claude/skills/review/SKILL.md §Tramo)"
+                n=$(printf '%s\n' "$rt" | grep -c '^- \[ \] \*\*B[0-9]')
+                [ "$n" -eq 0 ] || bad "$r: épica run-epic CERRADA con $n hallazgo(s) bloqueante(s) de «Revisiones de tramo» sin resolver"
+            fi ;;
     esac
 
     seq=$(epic_table "$plan")

@@ -13,6 +13,10 @@
 #   P7  §5: una orden la deniega .claude/settings.json o la rechaza bin/hooks/guard-bash.sh   aviso
 #   P8  §5: un `grep` con `$` sin -F ni comillas simples                               aviso
 #   P9  ### Crear / Modificar / Borrar: la ruta cae en «No tocar» (su ruta líder o las encadenadas)  error
+#   P10 épica `> **Ejecución:** run-epic` (.claude/skills/run-epic/SKILL.md): no declara `Rama base`; ≤ EPIC_MAX_PHASES
+#       fases; las intermedias llevan en §5 `bin/verify.sh --fast` y al menos un test focalizado; el «Criterio de cierre»
+#       lleva el `bin/verify.sh` completo; las fases [humano]/[entorno]/operación/validación externa sólo van al final,
+#       sin fases de código detrás                                                      error
 #   P3, P4 y P5 se saltan en una fase que ya empezó (HECHA, EN_CURSO, BLOQUEADA,
 #   VERIFICACION_ROJA, ESPERA_EVIDENCIA). Un archivo que crea (P4) o borra (P3) una fase
 #   anterior de la épica que aún no está HECHA se da por bueno: las fases se redactan por
@@ -164,6 +168,48 @@ EOF_NT
 # commit que registran: su COMMIT-SCOPES.md y su fila 1).
 PEND_C=$NL; PEND_D=$NL; PEND_S=$NL
 printf '◆ check-plan: %s%s\n' "$E" "${FF:+/$FF}"
+
+# P10: la elegibilidad de una épica /run-epic (sólo la lee de su epic-plan.md, como bin/hooks/lib.sh in_epic_run).
+EP=$AI/epics/$E/epic-plan.md
+if [ -f "$EP" ] && head -n 40 "$EP" | grep -q '^> \*\*Ejecución:\*\* run-epic'; then
+    E_ERR=''
+    grep -q '^> \*\*Rama base:\*\*' "$EP" \
+        && E_ERR="$E_ERR  P10 épica run-epic con «Rama base»: la rama es epic/$E y no cabe además una rama base (quita una de las dos)$NL"
+    cfgn() { # VAR DEFECTO: el entorno gana; si no, .ai/project/verify.conf («VAR=n» o «VAR=${VAR:-n}»)
+        _v=$(eval "printf '%s' \"\${$1:-}\""); case $_v in ''|*[!0-9]*) _v=''
+            [ ! -f "$AI/project/verify.conf" ] || _v=$(awk -v k="$1" 'index($0, k "=") == 1 { v = substr($0, length(k) + 2); sub(/^\$\{[A-Za-z_]+:-/, "", v); sub(/[}# \t].*$/, "", v); if (v ~ /^[0-9]+$/) r = v } END { print r }' "$AI/project/verify.conf") ;; esac
+        case $_v in ''|*[!0-9]*|0) _v=$2 ;; esac; printf '%s' "$_v"; }
+    MAXP=$(cfgn EPIC_MAX_PHASES 8)
+    NPH=$(awk '/^## Fases/ { f = 1; next } f && /^## / { exit } f && /^\| *[0-9][0-9]/ { n++ } END { print n + 0 }' "$EP")
+    [ "$NPH" -le "$MAXP" ] || E_ERR="$E_ERR  P10 épica run-epic con $NPH fases: EPIC_MAX_PHASES es $MAXP (pártela o súbelo en .ai/project/verify.conf)$NL"
+    awk '/^## Criterio de cierre/ { f = 1; next } f && /^## / { exit } f' "$EP" | grep -q 'bash bin/verify\.sh' \
+        || E_ERR="$E_ERR  P10 épica run-epic: su «Criterio de cierre» no lleva la casilla de \`bash bin/verify.sh\` completo$NL"
+    # Las fases en orden: las intermedias llevan el verify --fast y tests focalizados; la cola [humano]/[entorno] es final.
+    LAST=$(ls "$AI/epics/$E"/phase-*.md 2> /dev/null | tail -n 1); TAIL=''
+    for ph in "$AI/epics/$E"/phase-*.md; do
+        [ -f "$ph" ] || continue
+        f=${ph##*/}; f=${f#phase-}; f=${f%.md}
+        crit=$(awk '/^## .*Criterios de éxito/ { s = 1; next } s && /^(## |---)/ { exit } s && /^[ \t]*- \[[ xX]\]/' "$ph")
+        tipo=$(sed -n 's/^> \*\*Tipo:\*\* *\([^ ·]*\( externa\)\{0,1\}\).*/\1/p' "$ph" | head -n 1)
+        cola=''
+        case $tipo in operación|'validación externa') cola=1 ;; esac
+        printf '%s\n' "$crit" | grep -qE '^[[:space:]]*- \[[ xX]\] \[(humano|entorno)\]' && cola=1
+        if [ -n "$cola" ]; then TAIL=$TAIL$f' '
+        elif [ -n "$TAIL" ]; then
+            E_ERR="$E_ERR  P10 phase-$f es de código y va detrás de la cola [humano]/[entorno]/operación (fase(s) ${TAIL% }): esas sólo van al final$NL"
+        fi
+        if [ "$ph" != "$LAST" ] && [ -z "$cola" ]; then
+            printf '%s\n' "$crit" | grep -q 'bash bin/verify\.sh --fast' \
+                || E_ERR="$E_ERR  P10 phase-$f (intermedia de run-epic): §5 no lleva «- [ ] bash bin/verify.sh --fast en verde»$NL"
+            [ "$(printf '%s\n' "$crit" | grep -vc 'bash bin/verify\.sh --fast')" -gt 0 ] \
+                || E_ERR="$E_ERR  P10 phase-$f (intermedia de run-epic): §5 no lleva tests focalizados además del verify --fast$NL"
+        fi
+    done
+    if [ -n "$E_ERR" ]; then
+        printf '  ✗ epic-plan (run-epic)\n'; printf '%s' "$E_ERR" | sed 's/^/    /'
+        ERRS=$((ERRS + $(printf '%s' "$E_ERR" | wc -l)))
+    else printf '  ✓ epic-plan (run-epic: %s fase(s), tope %s)\n' "$NPH" "$MAXP"; fi
+fi
 for ph in "$AI/epics/$E"/phase-*.md; do
     [ -f "$ph" ] || continue
     f=${ph##*/}; f=${f#phase-}; f=${f%.md}
@@ -227,7 +273,7 @@ EOF
                     fi ;;
                 S)  for one in $(printf '%s' "$b" | tr ',' ' '); do
                         case $one in phase-[0-9]*-[0-9]*) case ${one#phase-} in *[!0-9a-z-]*) ;; *) continue ;; esac ;; esac
-                        printf '%s\n' "$one" | grep -qE '^phase-[0-9]+-[0-9]+[a-z]?$' && continue
+                        printf '%s\n' "$one" | grep -qE '^phase-[0-9]+-[0-9]+[a-z]?$|^epic-[0-9]+$' && continue
                         in_list "$one" "$SCOPES" && continue
                         in_list "$one" "$PEND_S" && continue
                         case $MODS in *"$NL.ai/project/COMMIT-SCOPES.md$NL"*) case $row1 in *"$one"*) continue ;; esac ;; esac

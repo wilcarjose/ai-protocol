@@ -3,6 +3,20 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.58.0] — 2026-12-02
+
+Segunda mitad de `/run-epic` (el contrato y la skill). Aditiva: `/phase` y sus tests no cambian.
+
+### Añadido
+
+- `.claude/skills/run-epic/SKILL.md`: un único Paso A, el bucle de fases en una rama `epic/<NN-slug>`, la válvula de relevo (`bin/perf-log.sh gate`), el cierre único con un solo verify completo, `session-tokens`, `perf-log report --final`, la cola `[humano]`/`[entorno]` en `ESPERA_EVIDENCIA` con PR `--draft` y la reanudación.
+- `bin/check-plan.sh` P10: elegibilidad de una épica `run-epic` (sin `Rama base`, `EPIC_MAX_PHASES`, `verify --fast` y tests focalizados en las intermedias, verify completo en el criterio de cierre, cola `[humano]`/`[entorno]` sólo al final).
+- `bin/check-docs.sh`: las fases `HECHA` de una épica `run-epic` no necesitan `<FF>-verify.txt` ni «Revisión»; la épica `CERRADA` exige `evidence/epic-verify.txt` enlazado y `## Revisiones de tramo` con una revisión y sin bloqueantes abiertos.
+- `bin/check-protocol.sh`: el ámbito `epic-<NN>`; en `epic/<slug>` run-epic vigila el kit como en una fase y compara contra `main`.
+- `bin/close-phase.sh --epic-run`: sin `<FF>-pr.md`; al cerrar la última fase deja `evidence/epic-pr.md` con un resumen por fase.
+- `/review` en modo tramo (`Último revisado`, partición por `EPIC_REVIEW_MAX_FILES`); el `reviewer` acepta `tramo` y `hasta`.
+- Líneas condicionales en `plan-epic` y `plan-phase`, una nota en `.ai/WORKFLOW.md` (§2 intacto) y la fila de `/run-epic` en `CLAUDE.md`.
+
 ## [2.57.0] — 2026-12-02
 
 Primera mitad de `/run-epic` (el runtime): una épica de 2–8 fases en una sola rama `epic/<NN-slug>` y un PR, con relevo de sesión por umbral y un log de desempeño. Esta versión es aditiva y no cambia `/phase`: el contrato (`check-plan`, `check-docs`, `check-protocol`, `close-phase`) y la skill llegan en el 2.58.0.

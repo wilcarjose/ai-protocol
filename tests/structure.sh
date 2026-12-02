@@ -57,7 +57,8 @@
 #                     modelo por «CAMBIO AUTORIZADO» y el revisor corre en
 #                     Sonnet por defecto; plan-epic, plan-phase y review-epic
 #                     mandan las búsquedas a explorer y las mediciones a medidor,
-#                     y plan-epic registra el ámbito de commit de la épica.
+#                     y plan-epic registra el ámbito de commit de la épica;
+#                     /run-epic cita sus scripts y /review tiene su modo «Tramo».
 #
 # ◆ FORMATO DE LOS MANIFIESTOS
 #   JSON con un valor por línea, como lo escribe cualquier formateador: los
@@ -393,6 +394,16 @@ for sk in plan-epic plan-phase review-epic; do
 done
 grep -q 'COMMIT-SCOPES' core/.claude/skills/plan-epic/SKILL.md || bad 'core/.claude/skills/plan-epic/SKILL.md no dice que /plan-epic registra el ámbito de commit de la épica'
 ! grep -q 'si \*\*estrena\*\* un ámbito, su' core/.claude/skills/plan-phase/SKILL.md || bad 'core/.claude/skills/plan-phase/SKILL.md manda registrar el ámbito en la primera fila sin decir que /plan-epic ya lo registró'
+# /run-epic: la skill cita bin/ que el núcleo entrega, los stacks permiten perf-log, y /review tiene su modo tramo.
+re=core/.claude/skills/run-epic/SKILL.md
+for b in perf-log close-phase session-tokens check-plan signoff; do
+    grep -q "bin/$b\\.sh" "$re" || bad "$re no cita bin/$b.sh"
+    grep -q "\"bin/$b.sh\"" core/core.json || bad "core/core.json no entrega bin/$b.sh, que /run-epic usa"
+done
+for st in laravel nextjs expo; do grep -q '"Bash(sh bin/perf-log.sh\*)"' stacks/$st/.claude/settings.json || bad "stacks/$st/.claude/settings.json no permite «sh bin/perf-log.sh», que /run-epic usa"; done
+grep -q 'close-phase.sh HECHA --epic-run' "$re" || bad "$re no cierra las fases con close-phase.sh --epic-run"
+grep -q '^## Tramo' core/.claude/skills/review/SKILL.md || bad 'core/.claude/skills/review/SKILL.md no tiene «## Tramo» (el modo de /run-epic)'
+grep -q 'review/SKILL.md §Tramo' "$re" || bad "$re no remite a review/SKILL.md §Tramo"
 grep -q '^model: sonnet$' core/.claude/agents/reviewer.md || bad 'core/.claude/agents/reviewer.md no corre en Sonnet por defecto'
 
 printf '\n'

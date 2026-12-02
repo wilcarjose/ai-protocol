@@ -28,6 +28,7 @@
 | Rescatar una fase interrumpida | `/close [<epica> <FF>]` | `.claude/skills/close/SKILL.md` |
 | Planificar una épica o un paquete de tareas | `/plan-epic` | `.claude/skills/plan-epic/SKILL.md` |
 | Planificar una fase | `/plan-phase` | `.claude/skills/plan-phase/SKILL.md` |
+| Ejecutar una épica entera `Ejecución: run-epic`, en una rama y un PR | `/run-epic <NN-slug>` | `.claude/skills/run-epic/SKILL.md` |
 | Revisar la rama de una fase | `/review` | `.claude/skills/review/SKILL.md` |
 | Revisar una épica cerrada | `/review-epic` | `.claude/skills/review-epic/SKILL.md` |
 | Subir el protocolo, entre fases | `/protocol-upgrade` | `.claude/skills/protocol-upgrade/SKILL.md` |

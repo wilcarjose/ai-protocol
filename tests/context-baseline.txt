@@ -51,6 +51,12 @@
 # bin/hooks/budget-tracker.sh) y plan-fase sube 300 (la línea de /plan-phase que prefiere test -f, grep -q y jq -e a
 # node -e en el §5, que ahora vigilan los hooks). El resto, igual.
 #
+# 2026-12-02 (core 2.58.0, /run-epic PR 2): cualquiera sube 134 (+2,8 %: la fila de /run-epic en la tabla de CLAUDE.md); el
+# ejecutor sube ~620 (+1,2 %: esa fila, la nota de /run-epic en WORKFLOW.md y el ámbito epic-<NN> de RULES.md; la skill
+# run-epic/SKILL.md sólo se carga al lanzar /run-epic y no entra en ninguna sesión que mide bin/measure-context.sh, sin
+# línea nueva en esta tabla); plan-fase sube ~630 (+0,9 %: las líneas condicionales de plan-epic y plan-phase) y el
+# revisor ~490 (+1,2 %: la sección «Tramo» de /review y el párrafo de reviewer.md). Se actualizan las líneas a lo medido.
+#
 # <stack> <sesión> <caracteres>
 # 2026-12-02 (core 2.56.0): el ejecutor sube ~109 (phase/SKILL.md §Tope: el umbral de 185k y las variables BUDGET_* de
 # verify.conf); plan-fase sube 861 en laravel (+1,2 %: el ámbito lo registra /plan-epic, las búsquedas a explorer y las
@@ -63,9 +69,9 @@
 # sube ~105 (la línea de bin/check-plan.sh en el Paso A y la frase de RULES.md §Reglas por tema). Se actualizan las
 # líneas a lo medido.
 #
-laravel cualquiera 4759
-laravel ejecutor 52785
-nextjs ejecutor 54961
-expo ejecutor 57311
-laravel plan-fase 70107
-laravel revisor 39850
+laravel cualquiera 4893
+laravel ejecutor 53404
+nextjs ejecutor 55612
+expo ejecutor 57930
+laravel plan-fase 70931
+laravel revisor 40534
