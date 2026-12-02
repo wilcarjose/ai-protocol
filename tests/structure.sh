@@ -51,6 +51,9 @@
 #                     tiene sólo «paths» (lista YAML, con un glob entre comillas
 #                     al menos); el cuerpo cita `.ai/rules/<tema>.md`, no lleva
 #                     «@» (sin import) y ocupa 600 bytes o menos.
+#  10. enrutado     — /review cita bin/review-route.sh, su paso 4 no decide el
+#                     modelo por «CAMBIO AUTORIZADO» y el revisor corre en
+#                     Sonnet por defecto.
 #
 # ◆ FORMATO DE LOS MANIFIESTOS
 #   JSON con un valor por línea, como lo escribe cualquier formateador: los
@@ -368,6 +371,14 @@ for s in $STACKS; do
         while read -r l; do bad "$l"; done < "$TMPD/bridge"
     done
 done
+
+# ── 10. El enrutado de modelos del revisor ──────────────────────────────────
+printf '◆ enrutado (el revisor corre en Sonnet; Opus sólo como segunda pasada por rutas sensibles)\n'
+rv=core/.claude/skills/review/SKILL.md
+grep -q 'bin/review-route\.sh' "$rv" || bad "$rv no cita bin/review-route.sh: Opus no puede ser una segunda pasada por rutas sensibles"
+awk '/^4\. \*\*El revisor/ { f = 1; next } f && /^5\. / { exit } f && /CAMBIO AUTORIZADO/ { print "x" }' "$rv" | grep -q . \
+    && bad "$rv (paso 4): «CAMBIO AUTORIZADO» no decide el modelo del revisor: lo lleva casi toda fase de una API"
+grep -q '^model: sonnet$' core/.claude/agents/reviewer.md || bad 'core/.claude/agents/reviewer.md no corre en Sonnet por defecto'
 
 printf '\n'
 FAIL=0

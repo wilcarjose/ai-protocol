@@ -1426,6 +1426,10 @@ breaks_now() {
             hookdeny)  edit stacks/nextjs/.claude/settings.json 's/"Read(\.\/\.env)"/"Read(.\/.env*)"/' ;;
             plan-allow) edit stacks/laravel/.claude/settings.json 's/"Bash(sh bin\/check-plan.sh\*)", //' ;;
             plan-core) edit core/core.json '/"bin\/check-plan.sh",/d' ;;
+            route-allow) edit stacks/laravel/.claude/settings.json 's/"Bash(sh bin\/review-route.sh\*)", //' ;;
+            route-core) edit core/core.json '/"bin\/review-route.sh",/d' ;;
+            route-cita) edit core/.claude/skills/review/SKILL.md 's/bin\/review-route\.sh/bin\/otro.sh/' ;;
+            route-contrato) edit core/.claude/skills/review/SKILL.md 's/sea cual sea el contrato de la fase/también en una fase `CAMBIO AUTORIZADO`/' ;;
             ruta-sin)  edit stacks/nextjs/.claude/rules/tests.md '/^paths:$/d' ;;
             ruta-tema) rm stacks/laravel/.claude/rules/rendimiento.md ;;
             ruta-imp)  printf '@../../.ai/rules/tests.md\n' >> stacks/expo/.claude/rules/tests.md ;;
@@ -1475,6 +1479,10 @@ test_structure() {
     breaks suelta   '«git push -u origin phase/01-demo/01 && gh pr view» no va suelta'
     breaks plan-allow 'stacks/laravel/.claude/settings.json no permite «sh bin/check-plan.sh'
     breaks plan-core 'core/bin/check-plan.sh no está en core.json'
+    breaks route-allow 'stacks/laravel/.claude/settings.json no permite «sh bin/review-route.sh'
+    breaks route-core 'core/bin/review-route.sh no está en core.json'
+    breaks route-cita 'no cita bin/review-route.sh'
+    breaks route-contrato '«CAMBIO AUTORIZADO» no decide el modelo del revisor'
     breaks ruta-sin  'stacks/nextjs/.claude/rules/tests.md: falta «paths:»'
     breaks ruta-tema 'stacks/laravel/.claude/rules/rendimiento.md: falta el puente de .ai/rules/rendimiento.md'
     breaks ruta-imp  'stacks/expo/.claude/rules/tests.md: el cuerpo lleva «@»'
@@ -1494,6 +1502,77 @@ nt_raw() { export L="$2"; awk_edit "$1" '/^### No tocar$/ { s = 1 } s && /^-$/ {
 both() { files_add "$1" Modificar "$3"; nt_raw "$1" "$2"; }
 # row <fase.md> <texto>: la fila 1 de «Plan de commits».
 row1() { awk_edit "$1" "/^\\| 1 \\|/ { print \"| 1 | \`$2\` |\"; next } { print }"; }
+# ── bin/review-route.sh: qué del diff pide la segunda pasada del revisor en Opus ──
+# shellcheck disable=SC2016  # las comillas invertidas son literales
+test_review_route() {
+    printf '  ◆ bin/review-route.sh\n'
+    for sh_ in sh dash busybox; do
+        [ "$sh_" = sh ] || command -v "$sh_" > /dev/null 2>&1 || continue
+        [ "$sh_" != busybox ] || sh_='busybox sh'
+        d="$WORK/route-$(printf '%s' "$sh_" | tr -d ' ')"
+        mkdir -p "$d/bin" "$d/.ai/project" "$d/database/migrations" "$d/app/Services/Auth" "$d/app/Billing" "$d/docs" "$d/app/Comentado"
+        cp "$ROOT/core/bin/review-route.sh" "$d/bin/"
+        cd "$d" || return
+        git init -q -b main .
+        cat > .ai/project/SENSITIVE-ZONES.md <<'EOZ'
+# Zonas sensibles
+
+<!-- ejemplo
+## Rutas
+- `app/Comentado/**`
+-->
+
+## Rutas
+
+- `app/Services/Auth/**` y `**/Billing/**`: la autenticación y los pagos
+- `*Token*`
+
+## Otra
+- `docs/**`
+EOZ
+        echo base > README.md
+        git add -A && git -c user.email=t@t -c user.name=t commit -qm base
+        base=$(git rev-parse --short HEAD)
+        rr() { $sh_ bin/review-route.sh "$@" 2>&1; }
+        got=$(rr "$base"); [ -z "$got" ] && ok "$sh_: review-route: un diff vacío no imprime nada" || fail "$sh_: review-route: un diff vacío imprimió «$got»"
+        echo a > README.md; echo a > docs/a.md; echo a > app/Comentado/c.php
+        git add -A && git -c user.email=t@t -c user.name=t commit -qm docs
+        got=$(rr "$base"); [ -z "$got" ] && ok "$sh_: review-route: lo que no casa (README, docs, un glob comentado, otra sección) no imprime nada" || fail "$sh_: review-route: imprimió «$got» sin ruta sensible"
+        echo a > app/Services/Auth/X.php; echo a > app/Billing/P.php; echo a > app/PersonalAccessToken.php
+        git add -A && git -c user.email=t@t -c user.name=t commit -qm auth
+        got=$(rr "$base")
+        if [ "$got" = "app/Billing/P.php
+app/PersonalAccessToken.php
+app/Services/Auth/X.php" ]; then ok "$sh_: review-route: imprime las rutas que casan (líder, encadenada con «y» y comodín *Token*)"
+        else fail "$sh_: review-route: las rutas no son las esperadas («$got»)"; fi
+        base2=$(git rev-parse --short HEAD)
+        cat > database/migrations/2026_add.php <<'EOM'
+<?php
+return new class {
+    public function up(): void { Schema::table('a', fn ($t) => $t->string('x')); }
+    public function down(): void { Schema::dropIfExists('a'); }
+};
+EOM
+        git add -A && git -c user.email=t@t -c user.name=t commit -qm add
+        got=$(rr "$base2"); [ -z "$got" ] && ok "$sh_: review-route: una migración aditiva con dropIfExists en down() no es destructiva" || fail "$sh_: review-route: una migración aditiva imprimió «$got»"
+        cat > database/migrations/2026_drop.php <<'EOM'
+<?php
+return new class {
+    public function up(): void {
+        Schema::table('a', function ($t) { $t->dropColumn('x'); });
+    }
+    public function down(): void { }
+};
+EOM
+        git add -A && git -c user.email=t@t -c user.name=t commit -qm drop
+        got=$(rr "$base2")
+        [ "$got" = 'migración destructiva: database/migrations/2026_drop.php' ] && ok "$sh_: review-route: un dropColumn en up() es una migración destructiva" || fail "$sh_: review-route: un dropColumn en up() imprimió «$got»"
+        rm .ai/project/SENSITIVE-ZONES.md
+        got=$(rr "$base"); [ "$got" = 'migración destructiva: database/migrations/2026_drop.php' ] && ok "$sh_: review-route: sin la sección sólo quedan las migraciones destructivas" || fail "$sh_: review-route: sin zonas imprimió «$got»"
+        got=$(rr); rc=$?; [ -z "$got" ] && [ "$rc" = 0 ] && ok "$sh_: review-route: sin <base> sale 0 sin imprimir" || fail "$sh_: review-route sin base: rc $rc, «$got»"
+        cd "$ROOT" || return
+    done
+}
 # shellcheck disable=SC2016  # las comillas invertidas son literales
 test_check_plan() {
     printf '◆ bin/check-plan.sh\n'
@@ -2235,6 +2314,7 @@ group test_nextjs_gate_rules
 group test_verify_lib
 group test_structure
 group test_hooks
+group test_review_route
 group test_doctor
 group test_reaper
 group test_staging

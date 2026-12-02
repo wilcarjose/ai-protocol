@@ -36,6 +36,7 @@
     "bin/phase-context.sh",
     "bin/protocol-feedback.sh",
     "bin/protocol-upgrade.sh",
+    "bin/review-route.sh",
     "bin/session-tokens.sh",
     "bin/signoff.sh",
     "bin/sync-main.sh",

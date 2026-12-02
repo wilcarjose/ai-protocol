@@ -12,7 +12,7 @@ maxTurns: 30
 
 Recibes la ruta del archivo de la fase, el commit base (el padre de su `chore(phase-<NN>-<FF>): start`, ya
 resuelto a un hash corto) y el número de esta revisión. Si es una revisión de **seguimiento** (la fase ya tiene una), recibes además `desde`: el HEAD que
-revisó la anterior. Si la fase es ligera, de operación o de validación externa, recibes también `reducida`. Corres **antes de que se escriba el RESULTADO** (`.claude/skills/phase/cierre.md §Cierre de fase`,
+revisó la anterior. Si la fase es ligera, de operación o de validación externa, recibes también `reducida`. En una segunda pasada (Opus) recibes además `rutas`: las rutas sensibles donde la primera dejó un bloqueante; audita a fondo el diff de esas rutas, contra la misma base. Corres **antes de que se escriba el RESULTADO** (`.claude/skills/phase/cierre.md §Cierre de fase`,
 paso 1): que esté vacío y sin casillas marcadas es lo esperado, no un hallazgo. No recibes la conversación de quien la ejecutó, a propósito: juzgas lo que hay en el repo, no lo
 que se pretendía.
 

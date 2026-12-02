@@ -32,9 +32,16 @@ la memoria que el cierre ya escribió (o una revisión anterior) no es parte del
 4. **El revisor.** Lanza el subagente `reviewer` (`.claude/agents/reviewer.md`) con la ruta de la fase, la base
    (el hash del paso 1), el número de esta revisión (las que ya tiene «Revisión», más una), `desde` en un seguimiento y `reducida` si lo es.
    Sólo eso: ni tu opinión ni la conversación, que son lo que la revisión tiene que poder contradecir. Corre en
-   Sonnet (su archivo); lánzalo con `model: opus` si la fase dice `CAMBIO AUTORIZADO` o su `--stat` toca una zona
-   sensible (`.ai/RULES.md §Zonas sensibles`, `.ai/project/SENSITIVE-ZONES.md`). Si vuelve marcado como parcial y sin
-   el bloque, reanúdalo una vez pidiéndole sólo el bloque; si tampoco llega, la revisión no vale y lo dices. El informe
+   Sonnet (su archivo), sea cual sea el contrato de la fase. Si vuelve marcado como parcial y sin el bloque,
+   reanúdalo una vez pidiéndole sólo el bloque. **Opus es una segunda pasada, no el punto de partida:** corre
+   `sh bin/review-route.sh <hash del paso 1>` (suelta); imprime las rutas del diff que
+   `.ai/project/SENSITIVE-ZONES.md §Rutas` marca y las migraciones que añaden un drop, un rename o un `->change()`
+   en `up()`. Si imprime algo **y** el informe de Sonnet deja un bloqueante en una de esas rutas, o sigue parcial tras
+   el reintento, lanza el `reviewer` otra vez con `model: opus`, **la misma base** (no el HEAD de la primera pasada
+   como `desde`: el diff saldría vacío) y esas rutas como `rutas`, para que audite el diff real de esos archivos.
+   El informe de esa pasada es el que se escribe (paso 5), con los hallazgos de Sonnet que no repite. Sin salida del
+   script, o sin bloqueante en esas rutas, no hay segunda pasada. Un seguimiento usa el modelo de la pasada que
+   levantó el bloqueante. Si tampoco llega el bloque, la revisión no vale y lo dices. El informe
    llega como el último bloque de texto de asistente del subagente, no como un registro `"type":"result"`: una espera
    en segundo plano que busque esa marca no dispara nunca; mira el texto del bloque. Sin
    subagentes, ábrelo en una sesión nueva con ese archivo como instrucciones; en la misma sesión, sólo si el Tech Lead lo acepta, y dilo en la revisión.
