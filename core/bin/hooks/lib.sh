@@ -76,6 +76,26 @@ repo_info() {
     case $R_RT in /*) ;; *) R_RT=$1/$R_RT ;; esac
 }
 
+# fast_repo_info DIR: lo mismo que repo_info (R_TOP, R_BR, R_RT) leyendo .git y HEAD con el propio shell, sin lanzar git.
+# Falla (1) si DIR no es absoluta, no hay repo, es un HEAD suelto o el .git es raro: quien lo llama usa repo_info.
+fast_repo_info() {
+    _d=$1; _g=''
+    case $_d in /*) ;; *) return 1 ;; esac
+    while [ -n "$_d" ]; do
+        if [ -d "$_d/.git" ]; then _g=$_d/.git; break; fi
+        if [ -f "$_d/.git" ]; then
+            read -r _l < "$_d/.git" 2> /dev/null || return 1
+            case $_l in 'gitdir: /'*) _g=${_l#gitdir: } ;; *) return 1 ;; esac
+            break
+        fi
+        _d=${_d%/*}
+    done
+    [ -n "$_g" ] || return 1
+    read -r _l < "$_g/HEAD" 2> /dev/null || return 1
+    case $_l in 'ref: refs/heads/'?*) R_BR=${_l#ref: refs/heads/} ;; *) return 1 ;; esac
+    R_TOP=$_d; R_RT=$_g/phase-runtime
+}
+
 # in_phase: ¿la rama es phase/<épica>/<fase>?
 in_phase() { case $R_BR in phase/*/*) return 0 ;; esac; return 1; }
 
@@ -84,7 +104,13 @@ in_phase() { case $R_BR in phase/*/*) return 0 ;; esac; return 1; }
 # rama base del flujo por fases: no se protege.
 in_epic_run() {
     case $R_BR in epic/?*) ;; *) return 1 ;; esac
-    grep -q '^> \*\*Ejecución:\*\* *run-epic' "$R_TOP/.ai/epics/${R_BR#epic/}/epic-plan.md" 2> /dev/null
+    _l=""; _ie=0
+    [ -f "$R_TOP/.ai/epics/${R_BR#epic/}/epic-plan.md" ] || return 1
+    while [ "$_ie" -lt 40 ] && IFS= read -r _l; do
+        case $_l in '> **Ejecución:**'*run-epic*) return 0 ;; esac
+        _ie=$((_ie + 1))
+    done < "$R_TOP/.ai/epics/${R_BR#epic/}/epic-plan.md" 2> /dev/null
+    return 1
 }
 
 # in_work: ¿una rama de trabajo del kit (fase suelta o épica run-epic)? Lo que protegen los guards.
@@ -127,7 +153,10 @@ cfg_num() {
 perf_on() {
     case ${PERF_LOG:-} in 0) return 1 ;; ?*) return 0 ;; esac
     [ -f "$R_TOP/.ai/project/verify.conf" ] || return 0
-    ! grep -Eq '^PERF_LOG=(0|\$\{PERF_LOG:-0\})([^0-9]|$)' "$R_TOP/.ai/project/verify.conf" 2> /dev/null
+    while IFS= read -r _l; do
+        case $_l in 'PERF_LOG=0'|'PERF_LOG=0 '*|'PERF_LOG=0#'*|'PERF_LOG=${PERF_LOG:-0}'*) return 1 ;; esac
+    done < "$R_TOP/.ai/project/verify.conf" 2> /dev/null
+    return 0
 }
 
 # perf_emit EVENTO SID [F1 [F2 [F3]]]: una línea TSV «epoch evento sid f1 f2 f3» (vacío = «-») en $R_RT/perf-<rama con / → _>.tsv. Un solo

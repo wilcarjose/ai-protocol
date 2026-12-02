@@ -20,15 +20,16 @@ CMD=$(json_str command)
 AT=$(json_str agent_type)
 
 # Log de desempeño (perf-log.sh): en una rama de trabajo, un script de bin/ o un git commit guarda su t0 en
-# $R_RT/t0-<tool_use_id> («epoch tipo nombre»); budget-tracker (PostToolUse) lo lee, cierra el evento y lo borra. Sólo
-# pasa por aquí lo que lleva «bin/*.sh» o «git commit»: lo demás no paga ni un proceso. Sin git extra salvo en ese caso.
+# $R_RT/t0-<tool_use_id> («tipo nombre», su fecha de modificación es el t0); budget-tracker (PostToolUse) lo lee, cierra el evento y lo borra. Sólo
+# pasa por aquí lo que lleva «bin/*.sh» o «git commit»: lo demás no paga ni un proceso. Sin procesos extra: lee .git/HEAD con el shell (fast_repo_info).
 perf_t0() {
     tool_use_id; [ -n "$TID" ] || return 0
     case $CMD in
         *'git commit'*)
             _k=commit; _n=${CMD#*-m }
-            case $_n in "\$("*) _n=${_n#*"$NL"} ;; esac
-            _n=${_n#[\"\']}; _n=${_n%%:*}
+            _n=${_n#[\"\']}
+            case $_n in '$('*) _n=${_n#*"$NL"} ;; esac
+            _n=${_n%%:*}
             case $_n in ''|*[!a-z0-9\(\)!-]*) _n='?' ;; esac ;;
         *)
             _k=script; _n=${CMD#*bin/}; _a=${_n#"${_n%%[!A-Za-z0-9._-]*}"}
@@ -38,11 +39,12 @@ perf_t0() {
             case $_a in *[[:cntrl:]]*) _a='' ;; ????????????????????????????????????????*) _a=${_a%"${_a#????????????????????????????????????????}"} ;; esac
             _n="bin/$_n$_a" ;;
     esac
-    repo_info "$(json_str cwd)" || return 0
+    _c=$(json_str cwd)
+    fast_repo_info "$_c" || repo_info "${_c:-.}" || return 0
     in_work && perf_on || return 0
-    NOW=$(date +%s 2> /dev/null) || return 0
-    mkdir -p "$R_RT" 2> /dev/null
-    printf '%s\t%s\t%s\n' "$NOW" "$_k" "$_n" > "$R_RT/t0-$TID" 2> /dev/null || true
+    [ -d "$R_RT" ] || mkdir -p "$R_RT" 2> /dev/null
+    # El t0 es la fecha de modificación del archivo (budget-tracker la lee con stat): sin date en PreToolUse.
+    printf '%s\t%s\n' "$_k" "$_n" > "$R_RT/t0-$TID" 2> /dev/null || true
 }
 case $CMD in *'git commit'*|*bin/*.sh*) perf_t0 ;; esac
 

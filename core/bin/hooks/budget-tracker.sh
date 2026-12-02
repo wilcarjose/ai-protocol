@@ -100,17 +100,17 @@ fi
 if [ "$PF" = 1 ]; then
     tool_use_id
     if [ -n "$TID" ] && [ -f "$R_RT/t0-$TID" ]; then
-        _t0=''; _k=''; _n=''
-        IFS='	' read -r _t0 _k _n < "$R_RT/t0-$TID" 2> /dev/null || true
+        _k=''; _n=''
+        IFS='	' read -r _k _n < "$R_RT/t0-$TID" 2> /dev/null || true
+        if [ "$_k" = script ]; then _t0=$(stat -c %Y "$R_RT/t0-$TID" 2> /dev/null) || _t0=''; fi
         rm -f "$R_RT/t0-$TID" 2> /dev/null
-        case $_t0 in ''|*[!0-9]*) ;; *)
+        case $HOOK_IN in *'"hook_event_name":"PostToolUseFailure"'*|*'"hook_event_name": "PostToolUseFailure"'*) RC=1 ;; *) RC=0 ;; esac
+        if [ "$_k" = commit ]; then perf_emit commit "$SID" "$_n" - "$RC"
+        elif [ "$_k" = script ]; then
             NOW=$(date +%s 2> /dev/null) || NOW=''
-            if [ -n "$NOW" ]; then
-                case $HOOK_IN in *'"hook_event_name":"PostToolUseFailure"'*|*'"hook_event_name": "PostToolUseFailure"'*) RC=1 ;; *) RC=0 ;; esac
-                if [ "$_k" = commit ]; then perf_emit commit "$SID" "$_n" - "$RC"
-                else perf_emit script "$SID" "$_n" "$((NOW - _t0))" "$RC"; fi
-            fi ;;
-        esac
+            case $_t0 in ''|*[!0-9]*) _d='?' ;; *) _d=$((NOW - _t0)) ;; esac
+            [ -z "$NOW" ] || perf_emit script "$SID" "$_n" "$_d" "$RC"
+        fi
     fi
     case $HOOK_IN in *'"tool_name":"AskUserQuestion"'*|*'"tool_name": "AskUserQuestion"'*) perf_emit ask "$SID" ;; esac
     if [ -n "$MSG" ]; then
@@ -118,7 +118,7 @@ if [ "$PF" = 1 ]; then
     fi
 fi
 
-mkdir -p "$R_RT" 2> /dev/null
+[ -d "$R_RT" ] || mkdir -p "$R_RT" 2> /dev/null
 printf '%s %s %s %s %s %s %s\n' "$R_BR" "$N" "$TOPE" "$CTXN" "$EX" "$LTOK" "$PF" > "$ST" 2> /dev/null || exit 0
 [ -z "$MSG" ] || printf '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"%s"}}\n' "$MSG"
 exit 0

@@ -1,0 +1,122 @@
+#!/bin/sh
+# ─────────────────────────────────────────────────────────────────────────────
+# perf-log.sh — el log de desempeño de una rama de trabajo (phase/<épica>/<fase> o epic/<slug> de /run-epic).
+#
+# ◆ QUÉ ES
+#   Los hooks (bin/hooks/guard-bash.sh, budget-tracker.sh, phase-brief.sh, subagent-stop.sh) anotan eventos en
+#   .git/phase-runtime/perf-<rama con / → _>.tsv (fuera del árbol: git status sigue limpio). Una línea TSV por evento:
+#       epoch  evento  sesión  f1  f2  f3
+#       script   nombre de bin/*.sh + args · duración en s · rc (0, o 1 si falló)
+#       commit   tipo(ámbito) · - · rc
+#       ctx      tokens de contexto · llamadas de la sesión
+#       compact  llamadas · -
+#       ask      un AskUserQuestion
+#       budget   llamadas/tope · 75 | tope
+#       relay    fase · motivo (lo escribe «gate»)
+#       agent    agent_type · modelo · «duración s/tokens de salida»
+#   PERF_LOG=0 (entorno o .ai/project/verify.conf) lo apaga. Los hooks no hacen git ni awk extra por llamada.
+#
+# ◆ USO
+#   sh bin/perf-log.sh gate <slug>
+#       ¿toca relevar la sesión? Lee los contadores del budget-tracker (la sesión más reciente): imprime «RELEVO …» si
+#       el contexto pasa de EPIC_RELAY_CONTEXT (140000) o las llamadas de EPIC_RELAY_TOOLS (120), si no «SEGUIR …». Sale 0.
+#   sh bin/perf-log.sh report [--tramo|--final] <slug>
+#       el reporte (stdout): fases (entre «chore(epic-NN): start|resume» y «chore(phase-NN-FF): close»), scripts, agentes
+#       y eventos de relevo/compact/ask/budget. --tramo = desde el último start/resume; --final (por defecto) = todo.
+#   Los topes: EPIC_RELAY_CONTEXT y EPIC_RELAY_TOOLS, del entorno (gana) o de .ai/project/verify.conf.
+# ─────────────────────────────────────────────────────────────────────────────
+HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 1
+# shellcheck source=hooks/lib.sh
+. "$HERE/hooks/lib.sh" < /dev/null 2> /dev/null || { echo 'perf-log: falta bin/hooks/lib.sh' >&2; exit 1; }
+
+cmd=${1:-}; [ $# -eq 0 ] || shift
+mode=--final
+if [ "$cmd" = report ]; then
+    case ${1:-} in --tramo|--final) mode=$1; shift ;; esac
+fi
+slug=${1:-}
+case $cmd in gate|report) ;; *) echo 'uso: sh bin/perf-log.sh gate <slug> | report [--tramo|--final] <slug>' >&2; exit 2 ;; esac
+case $slug in ''|*[!A-Za-z0-9._-]*) echo 'perf-log: falta el slug de la épica (NN-nombre)' >&2; exit 2 ;; esac
+repo_info . || { echo 'perf-log: no es un repo git con commits' >&2; exit 1; }
+PB=$(printf '%s' "$R_BR" | tr -c 'A-Za-z0-9._-' _)
+TSV=$R_RT/perf-$PB.tsv
+
+if [ "$cmd" = gate ]; then
+    # shellcheck disable=SC2012  # nombres controlados (budget-<sesión>)
+    BF=$(ls -t "$R_RT"/budget-* 2> /dev/null | head -n 1)
+    B=''; N=0; TOPE=0; CTXN=0; EX=0; TOK=0
+    [ -z "$BF" ] || read -r B N TOPE CTXN EX TOK _ < "$BF" 2> /dev/null || true
+    case $N in ''|*[!0-9]*) N=0 ;; esac
+    case $TOK in ''|*[!0-9]*) TOK=0 ;; esac
+    MC=$(cfg_num EPIC_RELAY_CONTEXT 140000); MT=$(cfg_num EPIC_RELAY_TOOLS 120)
+    why=''
+    [ "$TOK" -lt "$MC" ] || why="contexto $TOK ≥ $MC"
+    [ "$N" -lt "$MT" ] || why="${why:+$why; }llamadas $N ≥ $MT"
+    if [ -n "$why" ]; then
+        NOW=$(date +%s); perf_on && perf_emit relay "${BF##*budget-}" "$slug" "$why"
+        echo "RELEVO ($why): cierra el tramo, push y relevo"
+    else echo "SEGUIR (contexto $TOK/$MC, llamadas $N/$MT)"; fi
+    exit 0
+fi
+
+# ── report ──
+NN=${slug%%-*}
+GL=$(git -C "$R_TOP" log --reverse --format='%ct%x09%h%x09%s' 2> /dev/null | awk -F '\t' -v nn="$NN" '
+    $3 ~ ("^chore\\(epic-" nn "\\): (start|resume)") || $3 ~ /^chore\(phase-[0-9]+-[0-9A-Za-z]+\): close/ || $3 ~ /^[a-z]+(\([^)]*\))?!?: / { print "G\t" $0 }')
+{ printf '%s\n' "$GL"; [ ! -f "$TSV" ] || sed 's/^/E\t/' "$TSV"; } | awk -F '\t' -v mode="$mode" -v nn="$NN" -v slug="$slug" -v br="$R_BR" '
+    function dur(s) { return sprintf("%dm%02ds", s / 60, s % 60) }
+    $1 == "G" { ng++; gt[ng] = $2; gh[ng] = $3; gs[ng] = $4; next }
+    $1 == "E" { ne++; et[ne] = $2; ev[ne] = $3; es[ne] = $4; e1[ne] = $5; e2[ne] = $6; e3[ne] = $7; next }
+    END {
+        t0 = 0
+        if (mode == "--tramo") for (i = 1; i <= ng; i++) if (gs[i] ~ ("^chore\\(epic-" nn "\\): (start|resume)")) t0 = gt[i]
+        printf "# Desempeño de %s (rama %s, %s)\n\n", slug, br, (mode == "--tramo" ? "tramo" : "final")
+        print "## Fases"
+        print "| fase | inicio→fin | reloj | commits | Δcontexto |"
+        print "|---|---|---|---|---|"
+        prev = 0; cnt = 0; any = 0
+        for (i = 1; i <= ng; i++) {
+            s = gs[i]
+            if (s ~ ("^chore\\(epic-" nn "\\): (start|resume)")) { prev = gt[i]; prevh = gh[i]; cnt = 0; continue }
+            if (s ~ /^chore\(phase-[0-9]+-[0-9A-Za-z]+\): close/) {
+                if (gt[i] >= t0 && prev > 0) {
+                    ph = s; sub(/^chore\(phase-/, "", ph); sub(/\).*$/, "", ph)
+                    c0 = ""; c1 = ""
+                    for (j = 1; j <= ne; j++) if (ev[j] == "ctx" && et[j] >= prev && et[j] <= gt[i]) { if (c0 == "") c0 = e1[j]; c1 = e1[j] }
+                    printf "| %s | %s→%s | %s | %d | %s |\n", ph, prevh, gh[i], dur(gt[i] - prev), cnt + 1, (c0 == "" ? "?" : (c1 - c0))
+                    any = 1
+                }
+                prev = gt[i]; prevh = gh[i]; cnt = 0; continue
+            }
+            cnt++
+        }
+        if (!any) print "| (ninguna fase cerrada en la ventana) | | | | |"
+        print ""
+        print "## Scripts"
+        print "| script | n | total | máx | rc≠0 |"
+        print "|---|---|---|---|---|"
+        for (j = 1; j <= ne; j++) if (ev[j] == "script" && et[j] >= t0) { k = e1[j]; sn[k]++; st[k] += e2[j]; if (e2[j] > sm[k]) sm[k] = e2[j]; if (e3[j] != 0) sf[k]++ }
+        for (k in sn) printf "| %s | %d | %s | %s | %d |\n", k, sn[k], dur(st[k]), dur(sm[k]), sf[k]
+        print ""
+        print "## Agentes"
+        print "| agent_type | n | modelo | duración | tokens salida |"
+        print "|---|---|---|---|---|"
+        for (j = 1; j <= ne; j++) if (ev[j] == "agent" && et[j] >= t0) {
+            k = e1[j]; an[k]++; am[k] = e2[j]; split(e3[j], p, "/"); if (p[1] ~ /^[0-9]+$/) ad[k] += p[1]; if (p[2] ~ /^[0-9]+$/) at[k] += p[2] }
+        for (k in an) printf "| %s | %d | %s | %s | %d |\n", k, an[k], am[k], dur(ad[k]), at[k]
+        print ""
+        print "## Eventos"
+        nc = nk = na = nb = nr = 0; mx = 0
+        for (j = 1; j <= ne; j++) if (et[j] >= t0) {
+            if (ev[j] == "commit") ncm++
+            else if (ev[j] == "compact") nk++
+            else if (ev[j] == "ask") na++
+            else if (ev[j] == "budget") nb++
+            else if (ev[j] == "relay") { nr++; rl = rl "\n- relevo: " e2[j] }
+            else if (ev[j] == "ctx" && e1[j] + 0 > mx) mx = e1[j] + 0
+        }
+        printf "- commits registrados: %d · compactaciones: %d · preguntas (ask): %d · avisos de tope: %d · relevos: %d\n", ncm, nk, na, nb, nr
+        printf "- contexto máximo medido: %d tokens\n", mx
+        if (rl != "") print substr(rl, 2)
+    }'
+exit 0
