@@ -4,8 +4,11 @@
 #
 # Cuenta las llamadas a herramientas de la sesión principal en una rama phase/<épica>/<fase> y avisa a Claude (sin
 # bloquear) al 75 % del tope y al tope: 150 llamadas, 80 si la fase es «> **Modo:** ligero». También avisa si el contexto
-# pasa de 150000 tokens (la última «usage» del transcript, mirada cada 5 llamadas). Es lo que .claude/skills/phase/SKILL.md
-# §Tope de la fase pide. El estado vive en .git/phase-runtime/ de cada worktree: no ensucia git status.
+# pasa de 185000 tokens, poco antes de la autocompactación (la última «usage» del transcript, mirada cada 5 llamadas).
+# Es lo que .claude/skills/phase/SKILL.md §Tope de la fase pide. El estado vive en .git/phase-runtime/ de cada worktree:
+# no ensucia git status.
+# Los topes se afinan por proyecto, sin tocar el kit: BUDGET_MAX_TOOLS (150), BUDGET_MAX_TOOLS_LIGHT (80) y
+# BUDGET_MAX_CONTEXT (185000), del entorno (gana) o de .ai/project/verify.conf («VAR=n» o «VAR=${VAR:-n}»).
 # Fail-open: cualquier error sale 0 sin imprimir nada.
 # ─────────────────────────────────────────────────────────────────────────────
 HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
@@ -17,6 +20,19 @@ HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
 CWD=$(json_str cwd)
 repo_info "${CWD:-.}" || exit 0
 in_phase || exit 0
+
+# cfg_num VAR DEFECTO: el valor numérico de VAR en el entorno (gana) o en .ai/project/verify.conf; si no, DEFECTO.
+cfg_num() {
+    _v=$(eval "printf '%s' \"\${$1:-}\"")
+    case $_v in ''|*[!0-9]*)
+        _v=''
+        [ ! -f "$R_TOP/.ai/project/verify.conf" ] || _v=$(awk -v k="$1" '
+            index($0, k "=") == 1 { v = substr($0, length(k) + 2); sub(/^\$\{[A-Za-z_]+:-/, "", v); sub(/[}# \t].*$/, "", v); if (v ~ /^[0-9]+$/) r = v }
+            END { print r }' "$R_TOP/.ai/project/verify.conf" 2> /dev/null) ;;
+    esac
+    case $_v in ''|*[!0-9]*|0) _v=$2 ;; esac
+    printf '%s' "$_v"
+}
 
 SID=$(json_str session_id)
 [ -n "$SID" ] || SID=${CLAUDE_CODE_SESSION_ID:-}
@@ -30,11 +46,11 @@ case $N$TOPE$CTXN$EX in ''|*[!0-9]*) B='' ;; esac
 [ "$TOPE" -gt 0 ] 2> /dev/null || B=''
 if [ "$B" != "$R_BR" ]; then
     # Una rama nueva (o un archivo nuevo): contador a cero, tope según el modo de la fase, y fuera lo de más de 7 días.
-    N=0; CTXN=0; EX=0; TOPE=150
+    N=0; CTXN=0; EX=0; TOPE=$(cfg_num BUDGET_MAX_TOOLS 150)
     mkdir -p "$R_RT" 2> /dev/null || exit 0
     find "$R_RT" -name 'budget-*' -mtime +7 -exec rm -f {} + 2> /dev/null
     phase_file
-    if [ -n "$R_PH" ] && grep -q '^> \*\*Modo:\*\* *ligero' "$R_PH" 2> /dev/null; then TOPE=80; fi
+    if [ -n "$R_PH" ] && grep -q '^> \*\*Modo:\*\* *ligero' "$R_PH" 2> /dev/null; then TOPE=$(cfg_num BUDGET_MAX_TOOLS_LIGHT 80); fi
 fi
 N=$((N + 1))
 T75=$((TOPE * 3 / 4))
@@ -56,9 +72,10 @@ if [ $((N % 5)) -eq 0 ]; then
             index($0, "\"usage\"") > 0 && index($0, "\"input_tokens\"") > 0 { t = num($0, "input_tokens") + num($0, "cache_read_input_tokens") + num($0, "cache_creation_input_tokens") }
             END { print t + 0 }')
         case $TOK in ''|*[!0-9]*) TOK=0 ;; esac
-        if [ "$TOK" -gt 150000 ] && { [ "$CTXN" -eq 0 ] || [ $((N - CTXN)) -ge 10 ]; }; then
+        CTXMAX=$(cfg_num BUDGET_MAX_CONTEXT 185000)
+        if [ "$TOK" -gt "$CTXMAX" ] && { [ "$CTXN" -eq 0 ] || [ $((N - CTXN)) -ge 10 ]; }; then
             CTXN=$N; CAP=1
-            CTXMSG="El contexto ya pasa de 150k tokens (~$((TOK / 1000))k). "
+            CTXMSG="El contexto ya pasa de $((CTXMAX / 1000))k tokens (~$((TOK / 1000))k). "
         fi
     fi
 fi

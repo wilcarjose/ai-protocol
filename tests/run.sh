@@ -1765,6 +1765,38 @@ EOF")"
     bt 111 phase/02-paquete/03 150 - 'con agent_id no cuenta' "$(cat "$WORK/hooks-agent.json")"
     bt 111 phase/02-paquete/03 150 'Llevas 112/150' 'un agent_id dentro de tool_response no lo falsea' \
         "$(printf '{"session_id":"s1","cwd":"%s","tool_name":"Bash","tool_response":{"stdout":"{\\"agent_id\\":\\"x\\"}","agent_id":"x"}}' "$HKR")"
+    # El contexto (cada 5 llamadas, con la última «usage» del transcript) y los topes configurables.
+    ctx_tp() { printf '{"type":"assistant","message":{"usage":{"input_tokens":2,"cache_read_input_tokens":%s,"cache_creation_input_tokens":0,"output_tokens":9}}}\n' "$1" > "$WORK/hooks-tp.jsonl"; }
+    ctx_pl=$(printf '{"session_id":"s1","cwd":"%s","tool_name":"Read","transcript_path":"%s/hooks-tp.jsonl"}' "$HKR" "$WORK")
+    ctx_tp 160000
+    bt 4 phase/02-paquete/03 150 - 'con 160k de contexto no avisa (el umbral es 185k)' "$ctx_pl"
+    ctx_tp 190000
+    bt 4 phase/02-paquete/03 150 'El contexto ya pasa de 185k' 'con 190k de contexto avisa' "$ctx_pl"
+    ctx_tp 160000
+    BUDGET_MAX_CONTEXT=100000; export BUDGET_MAX_CONTEXT
+    bt 4 phase/02-paquete/03 150 'El contexto ya pasa de 100k' 'BUDGET_MAX_CONTEXT del entorno baja el umbral' "$ctx_pl"
+    unset BUDGET_MAX_CONTEXT
+    mkdir -p "$HKR/.ai/project"
+    printf 'BUDGET_MAX_CONTEXT=${BUDGET_MAX_CONTEXT:-120000}\n' > "$HKR/.ai/project/verify.conf"
+    bt 4 phase/02-paquete/03 150 'El contexto ya pasa de 120k' 'BUDGET_MAX_CONTEXT de verify.conf baja el umbral' "$ctx_pl"
+    BUDGET_MAX_CONTEXT=170000; export BUDGET_MAX_CONTEXT
+    bt 4 phase/02-paquete/03 150 - 'el entorno gana a verify.conf' "$ctx_pl"
+    unset BUDGET_MAX_CONTEXT
+    printf 'BUDGET_MAX_CONTEXT=abc\n' > "$HKR/.ai/project/verify.conf"
+    bt 4 phase/02-paquete/03 150 - 'un valor no numérico en verify.conf vuelve al defecto' "$ctx_pl"
+    printf 'BUDGET_MAX_TOOLS=4\n' > "$HKR/.ai/project/verify.conf"
+    rm -f "$RT/budget-s1"; bt_o=''
+    for _ in 1 2 3; do bt_o=$(printf '{"session_id":"s1","cwd":"%s","tool_name":"Read"}' "$HKR" | sh "$H/budget-tracker.sh" 2>&1); done
+    if printf '%s' "$bt_o" | grep -qF 'Llevas 3/4'; then ok 'hooks: budget-tracker: BUDGET_MAX_TOOLS de verify.conf mueve el tope de llamadas'
+    else fail "hooks: budget-tracker: BUDGET_MAX_TOOLS de verify.conf (imprimió «$bt_o»)"; fi
+    printf 'BUDGET_MAX_TOOLS_LIGHT=4\n' > "$HKR/.ai/project/verify.conf"
+    cp .ai/epics/02-paquete/phase-03.md "$WORK/hooks-ph.bak"
+    sed 's/^> \*\*Estado:\*\* EN_CURSO/&\n> **Modo:** ligero/' "$WORK/hooks-ph.bak" > .ai/epics/02-paquete/phase-03.md
+    rm -f "$RT/budget-s1"; bt_o=''
+    for _ in 1 2 3; do bt_o=$(printf '{"session_id":"s1","cwd":"%s","tool_name":"Read"}' "$HKR" | sh "$H/budget-tracker.sh" 2>&1); done
+    if printf '%s' "$bt_o" | grep -qF 'Llevas 3/4'; then ok 'hooks: budget-tracker: BUDGET_MAX_TOOLS_LIGHT mueve el tope de una fase ligera'
+    else fail "hooks: budget-tracker: BUDGET_MAX_TOOLS_LIGHT (imprimió «$bt_o»)"; fi
+    cp "$WORK/hooks-ph.bak" .ai/epics/02-paquete/phase-03.md; rm -rf "$HKR/.ai/project"; rm -f "$RT/budget-s1"
     g switch -q main
     bt 111 phase/02-paquete/03 150 - 'fuera de una fase no imprime'
     if [ -z "$(g status --porcelain)" ]; then ok 'hooks: budget-tracker no ensucia git status'; else fail 'hooks: budget-tracker ensucia git status'; fi
