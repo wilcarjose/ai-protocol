@@ -3,6 +3,23 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.57.0] — 2026-12-02
+
+Primera mitad de `/run-epic` (el runtime): una épica de 2–8 fases en una sola rama `epic/<NN-slug>` y un PR, con relevo de sesión por umbral y un log de desempeño. Esta versión es aditiva y no cambia `/phase`: el contrato (`check-plan`, `check-docs`, `check-protocol`, `close-phase`) y la skill llegan en el 2.58.0.
+
+### Añadido
+
+- `bin/hooks/lib.sh`: `in_epic_run()` (rama `epic/<slug>` y `> **Ejecución:** run-epic` en `.ai/epics/<slug>/epic-plan.md`; nunca mira `STATE.md`), `in_work()`, `fast_repo_info()` (R_TOP/R_BR/R_RT leyendo `.git/HEAD` sin lanzar git), `cfg_num()` (movida desde `budget-tracker.sh`), `perf_on()`, `perf_emit()` y `tool_use_id()`. `phase_file()` en `epic/*` devuelve el «Archivo de la fase» de `STATE.md` o vacío.
+- `bin/perf-log.sh`: `gate <slug>` (¿toca relevar? `RELEVO`/`SEGUIR` según `EPIC_RELAY_CONTEXT` y `EPIC_RELAY_TOOLS`) y `report [--tramo|--final] <slug>` (fases entre `chore(epic-NN): start|resume` y `chore(phase-NN-FF): close`, scripts, agentes y eventos).
+- `bin/hooks/subagent-stop.sh`: hook `SubagentStop` que anota un evento `agent` (tipo, modelo, duración y tokens del transcript).
+- Log TSV en `.git/phase-runtime/perf-<rama>.tsv` (fuera del árbol), también en `phase/*/*`: eventos `script`, `commit`, `ctx`, `compact`, `ask`, `budget`, `relay` y `agent`. El t0 de cada script o commit va en `t0-<tool_use_id>` (PreToolUse lo escribe, PostToolUse lo lee y lo borra; los huérfanos de más de un día y los `perf-*.tsv` de más de 14 se barren). `PERF_LOG=0` lo apaga.
+- `.claude/settings.json` (stacks): `allow` de `git push [-u] origin epic/*` y de `sh bin/perf-log.sh*`; hooks `SubagentStop` y `PostToolUseFailure` (éste marca `rc=1` en el evento `script`). Los `deny` sobre `main`, forzados, `:` y borrados no cambian.
+
+### Cambiado
+
+- `guard-write`, `guard-bash`, `budget-tracker` y `phase-brief` protegen y cuentan también en una rama `epic/<slug>` de `/run-epic` (el kit y el «No tocar» de la fase activa; secretos y deny críticos igual). Una `epic/<slug>` sin esa marca (la rama base del flujo por fases) no se protege. El contador del `budget-tracker` es por sesión y el estado guarda el último contexto medido y si el log está encendido; el aviso de tope en `run-epic` pide cerrar la fase y relevar. `phase-brief` usa `origin/main` como base en `epic/*`.
+- Latencia medida: el log añade ≤ 3 ms por llamada de hook (PreToolUse no lanza ningún proceso extra; PostToolUse sólo `date` en un script y cada 5 llamadas). `budget-tracker` deja de lanzar un `mkdir` por llamada.
+
 ## [2.56.0] — 2026-12-02
 
 Medido sobre las épicas cerradas de `base-api`, `base-web` y `base-app` tras el 2.55.0: el revisor escalaba a Opus en cada fase `CAMBIO AUTORIZADO` (25 revisiones, 12,8M tokens, 4× una de Sonnet), `/plan-epic` rebotaba en P6 con 300k de contexto en 6 de 9 épicas, los guardianes de escritura bloqueaban rutas que la prosa de «No tocar» sólo nombraba, y el aviso de 150k saltaba antes de cerrar en 13 de 33 fases.

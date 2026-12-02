@@ -1,0 +1,67 @@
+# Plan run-epic — `/run-epic`: una épica, una rama, un PR
+
+> **Origen:** el encargo del Tech Lead (diciembre de 2026): el coste fijo por fase (`*-pr.md`, `*-verify.txt`,
+> `*-tokens.txt`, `signoff.sh`, `/review`, verify completo) domina en épicas de 2–8 fases densas. `/run-epic` ejecuta la
+> épica en **una rama `epic/<NN-slug>` y un PR**, con relevo de sesión por umbral y un log de desempeño automático.
+> `/phase` no cambia.
+> **Base:** núcleo 2.56.0, Next.js 5.1.0, Laravel 3.22.0, Expo 1.15.0.
+> **Plan técnico completo:** el del Tech Lead en `~/.claude/plans/` (D1–D8 y ajustes 1–5 prevalecen); aquí sólo el
+> estado y el registro.
+
+## Estado
+
+| PR | Contenido | Versión | Estado |
+|---|---|---|---|
+| 1 | Runtime: `in_epic_run` en los guards, `budget-tracker` y `phase-brief`; `bin/perf-log.sh` (`gate`, `report`), log TSV, `SubagentStop`, `settings.json` ×3; semillas de `verify.conf` | core 2.57.0, stacks minor | en revisión |
+| 2 | Contrato y skill: `check-plan` (P10), `check-docs`, `check-protocol`, `close-phase --epic-run`, skills `run-epic`/`review`/`plan-*`, `RULES.md §Ámbitos de commit` (`epic-NN`), piloto sintético, `/review` por tramo | core 2.58.0, stacks minor | pendiente |
+
+## Decisiones (resumen)
+
+- D1: una épica `run-epic` no declara rama base (`check-plan` error); la rama es `epic/<NN-slug>`. D2: latencia `+≤3 ms`
+  medido. D3: `EPIC_MAX_PHASES=8`, `EPIC_RELAY_CONTEXT=140000`, `EPIC_RELAY_TOOLS=120`, `EPIC_REVIEW_MAX_FILES=40`,
+  `EPIC_MAX_CODE_FILES=0`, `PERF_LOG=1`. D4: `ESPERA_EVIDENCIA` + PR draft. D5: `perf-log` también en `phase/*/*`.
+  D6: variables en la semilla de `verify.conf`. D7: `Último revisado`/`Relevo`/revisiones de tramo en
+  `.ai/epics/<slug>/epic-plan.md`; `STATE.md` y `check-docs §1` no cambian. D8: minor.
+- Delimitadores de fase para `perf-log report`: `chore(epic-NN): start|resume` y `chore(phase-NN-FF): close`.
+
+## Registro
+
+- (2 de diciembre de 2026) **PR 1 (runtime), núcleo 2.57.0** — rama `feat/run-epic-runtime`. Hecho:
+  - **lib.sh:** `in_epic_run` lee sólo `epic-plan.md` (con `read`, sin proceso). `in_phase` intacto. `phase_file` en
+    `epic/*` salta la búsqueda por rama y usa el «Archivo de la fase» de `STATE.md` (o vacío). `in_work` = ambas.
+    `guard-write`, `guard-bash`, `budget-tracker`, `phase-brief` usan `in_work`; secretos y deny críticos no cambian.
+    En `epic/*` sin run-epic no se protege nada ni se cuenta (tests).
+  - **perf-log:** `bin/perf-log.sh` (`gate`, `report [--tramo|--final]`), `bin/hooks/subagent-stop.sh`, eventos
+    `script/commit/ctx/compact/ask/budget/relay/agent` en `$R_RT/perf-<rama>.tsv`, t0 en `t0-<tool_use_id>`.
+  - **Pendientes y decisiones para el PR 2:**
+    - `gate` imprime `RELEVO …`/`SEGUIR …` y sale siempre 0 (un exit ≠ 0 en Bash se vería como fallo de herramienta);
+      la skill debe leer la primera palabra.
+    - `gate` toma la sesión del `budget-*` más reciente de la rama; el último contexto medido (`LTOK`) se refresca cada
+      5 llamadas, no en cada una.
+    - El evento `ask` se emite desde PostToolUse (budget-tracker), no desde PreToolUse: no había hook de PreToolUse
+      para `AskUserQuestion` y la regla era no añadir hooks.
+    - `subagent-stop`: la duración sale de los timestamps del transcript del subagente (no hay `SubagentStart`);
+      los tokens son la suma de `output_tokens` de los últimos 1 MB (aproximado en subagentes largos).
+    - El evento `commit` no lleva sha (sin git en el hook); el reporte cuenta commits con `git log`.
+    - `report` identifica las fases por el ámbito de `chore(phase-NN-FF): close` y muestra «NN-FF».
+    - `check-protocol` (PR 2) debe aceptar `chore(epic-NN)` y usar `origin/main` como BASE en `epic/*` run-epic
+      (aquí sólo lo hizo `phase-brief`).
+- (2 de diciembre de 2026) **Divergencias plan ↔ código (PR 1):**
+  - Se añadió `PostToolUseFailure → budget-tracker` en los 3 `settings.json` (no estaba en el plan): sin él, un script
+    que falla no pasa por PostToolUse y el evento `script` perdería `rc≠0`. No se pudo comprobar en esta sesión que la
+    versión instalada de Claude Code lo emita; si no existe, el bloque se ignora y `rc` queda siempre 0. A confirmar
+    con el piloto en vivo del Tech Lead.
+  - El t0 es la fecha de modificación de `t0-<tool_use_id>` (lo lee `stat -c %Y`): PreToolUse no lanza `date` ni `git`
+    (`fast_repo_info` lee `.git/HEAD`); resolución de 1 s. El contenido del archivo es «tipo<TAB>nombre».
+  - `git push origin epic/04-main` **no** casa con ningún `deny` (los de main piden espacio o `/` antes de «main» y «:»
+    ya cubre `epic/x:main`); es un push legítimo a una rama distinta. El test negativo cubre `main`, `HEAD:main`,
+    `epic/x:main`, forzados, `+` y borrados.
+  - **Latencia medida** (VPS con ±15 ms de ruido por llamada; 450 llamadas por variante, mínimo / mediana, ms):
+    `budget-tracker` (Read) antes 32,7 / 76,2, ahora con log 25,1 / 71,0 y sin log 28,1 / 64,9 → delta ≤ 3 ms (el
+    cambio de `mkdir -p` por `[ -d ] ||` compensa lo que suma); `guard-bash` con un script de `bin/` antes 24,4 / 61,2,
+    ahora 34,2 / 79,9 con log y 31,1 / 84,2 sin él: **+7–10 ms en esa única orden** (el awk de `json_str cwd` que
+    `perf_t0` necesita; scripts y commits, unas pocas llamadas por fase), el resto de órdenes Bash no cambia. El
+    objetivo «≤ 3 ms» se cumple en el camino frecuente y no en ése; se deja así y se anota para el PR 2 (se podría
+    leer `cwd` con expansiones de parámetros).
+  - El test de latencia mide el coste del log con él encendido frente a `PERF_LOG=0`, alternando llamada a llamada
+    (la máquina tiene un ruido de ±15 ms por llamada); y, si el ruido OFF-contra-OFF pasa de 1,5 ms, no afirma nada (en esta máquina casi siempre): la cifra en serio es la de arriba. Bajo la carga de `tests/run.sh` completo en este VPS el grupo tardó 130 s con la versión anterior del test (40 pares × 2 rondas); ahora son 20 pares y ~30 s. `tests/run.sh` entero tarda ~4 min aquí con la máquina cargada (`run_kit` 239 s, sin relación con este PR).
