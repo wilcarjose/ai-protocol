@@ -107,7 +107,7 @@ in_epic_run() {
     _l=""; _ie=0
     [ -f "$R_TOP/.ai/epics/${R_BR#epic/}/epic-plan.md" ] || return 1
     while [ "$_ie" -lt 40 ] && IFS= read -r _l; do
-        case $_l in '> **Ejecución:**'*run-epic*) return 0 ;; esac
+        case $_l in '> **Ejecución:** run-epic'*) return 0 ;; esac
         _ie=$((_ie + 1))
     done < "$R_TOP/.ai/epics/${R_BR#epic/}/epic-plan.md" 2> /dev/null
     return 1

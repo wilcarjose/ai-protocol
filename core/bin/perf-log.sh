@@ -95,7 +95,7 @@ GL=$(git -C "$R_TOP" log --reverse --format='%ct%x09%h%x09%s' 2> /dev/null | awk
         print "## Scripts"
         print "| script | n | total | máx | rc≠0 |"
         print "|---|---|---|---|---|"
-        for (j = 1; j <= ne; j++) if (ev[j] == "script" && et[j] >= t0) { k = e1[j]; sn[k]++; st[k] += e2[j]; if (e2[j] > sm[k]) sm[k] = e2[j]; if (e3[j] != 0) sf[k]++ }
+        for (j = 1; j <= ne; j++) if (ev[j] == "script" && et[j] >= t0) { k = e1[j]; sn[k]++; if (e2[j] ~ /^[0-9]+$/) { st[k] += e2[j]; if (e2[j] + 0 > sm[k] + 0) sm[k] = e2[j] }; if (e3[j] != 0) sf[k]++ }
         for (k in sn) printf "| %s | %d | %s | %s | %d |\n", k, sn[k], dur(st[k]), dur(sm[k]), sf[k]
         print ""
         print "## Agentes"

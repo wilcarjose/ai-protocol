@@ -2028,7 +2028,7 @@ EOF
     [ "$(n_ev ask)" = 1 ] && ok 'perf-log: AskUserQuestion registra un evento ask' || fail 'perf-log: sin evento ask'
     printf 'BUDGET_MAX_TOOLS=4\n' > .ai/project/verify.conf; rm -f "$RT"/budget-sp
     for _ in 1 2 3; do post toolu_G PostToolUse Read; done
-    [ "$(n_ev budget)" = 1 ] && ok 'perf-log: el aviso del 75 % registra un evento budget' || fail "perf-log: eventos budget: $(n_ev budget)"
+    [ "$(n_ev budget)" = 1 ] && awk -F '\t' '$2 == "budget" && $4 == "3/4" && $5 == 75 { a = 1 } END { exit !a }' "$TSV" && ok 'perf-log: el aviso del 75 % registra un evento budget (3/4, 75)' || fail "perf-log: eventos budget: $(n_ev budget)"
     rm -f "$RT"/budget-sp
     printf '{"message":{"usage":{"input_tokens":10,"cache_read_input_tokens":90000,"cache_creation_input_tokens":0}}}\n' > "$WORK/perf-tr.jsonl"
     printf 'epic/05-perf 4 150 0 0 0 1\n' > "$RT/budget-sp"

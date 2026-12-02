@@ -52,13 +52,13 @@ case $PF in 0|1) ;; *) if perf_on; then PF=1; else PF=0; fi ;; esac
 N=$((N + 1))
 T75=$((TOPE * 3 / 4))
 
-MSG=''
+MSG=''; EVB=''
 if [ "$N" -eq "$T75" ]; then
     if in_phase; then MSG="Llevas $N/$TOPE llamadas en la fase: prioriza cerrar las filas en curso."
     else MSG="Llevas $N/$TOPE llamadas en la sesión de /run-epic: cierra la fase en curso y mira el relevo (bin/perf-log.sh gate)."; fi
     EVB=75
 fi
-CAP=0; EVB=''
+CAP=0
 if [ "$N" -ge "$TOPE" ] && [ $(((N - TOPE) % 10)) -eq 0 ]; then CAP=1; fi
 
 # El contexto, cada 5 llamadas: suma de input, cache_read y cache_creation de la última «usage» de los últimos 128 KB.

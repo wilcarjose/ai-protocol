@@ -24,6 +24,7 @@ AT=$(json_str agent_type)
 # pasa por aquí lo que lleva «bin/*.sh» o «git commit»: lo demás no paga ni un proceso. Sin procesos extra: lee .git/HEAD con el shell (fast_repo_info).
 perf_t0() {
     tool_use_id; [ -n "$TID" ] || return 0
+    case $HOOK_IN in *'"agent_id"'*) [ -z "$(json_str agent_id)" ] || return 0 ;; esac
     case $CMD in
         *'git commit'*)
             _k=commit; _n=${CMD#*-m }
@@ -32,7 +33,7 @@ perf_t0() {
             _n=${_n%%:*}
             case $_n in ''|*[!a-z0-9\(\)!-]*) _n='?' ;; esac ;;
         *)
-            _k=script; _n=${CMD#*bin/}; _a=${_n#"${_n%%[!A-Za-z0-9._-]*}"}
+            _k=script; _n=${CMD#*sh bin/}; _a=${_n#"${_n%%[!A-Za-z0-9._-]*}"}
             _n=${_n%%[!A-Za-z0-9._-]*}
             case $_n in perf-log.sh|'') return 0 ;; esac
             _a=${_a%%[;&|]*}; _a=${_a%%"$NL"*}
@@ -46,7 +47,7 @@ perf_t0() {
     # El t0 es la fecha de modificación del archivo (budget-tracker la lee con stat): sin date en PreToolUse.
     printf '%s\t%s\n' "$_k" "$_n" > "$R_RT/t0-$TID" 2> /dev/null || true
 }
-case $CMD in *'git commit'*|*bin/*.sh*) perf_t0 ;; esac
+case $CMD in *'git commit'*|*'sh bin/'*.sh*) perf_t0 ;; esac
 
 # Los cuerpos de heredoc (<<'EOF' … EOF) son texto que se escribe en un archivo, no órdenes.
 case $CMD in

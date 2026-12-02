@@ -40,7 +40,7 @@ if [ -n "$TP" ] && [ -f "$TP" ]; then
         match($0, /"output_tokens": *[0-9]+/) { o = substr($0, RSTART, RLENGTH); sub(/^[^:]*: */, "", o); out += o; seen = 1 }
         END { printf "%s %s %s\n", (model == "" ? "?" : model), (first == "" ? "?" : last - first), (seen ? out : "?") }')
     # shellcheck disable=SC2086  # tres palabras sin espacios
-    set -- $R
+    set -f; set -- $R; set +f
     [ $# -eq 3 ] && { MODEL=$1; DUR=$2; TOK=$3; }
     case $MODEL in *[!A-Za-z0-9._:/-]*) MODEL='?' ;; esac
 fi

@@ -65,3 +65,11 @@
     leer `cwd` con expansiones de parámetros).
   - El test de latencia mide el coste del log con él encendido frente a `PERF_LOG=0`, alternando llamada a llamada
     (la máquina tiene un ruido de ±15 ms por llamada); y, si el ruido OFF-contra-OFF pasa de 1,5 ms, no afirma nada (en esta máquina casi siempre): la cifra en serio es la de arriba. Bajo la carga de `tests/run.sh` completo en este VPS el grupo tardó 130 s con la versión anterior del test (40 pares × 2 rondas); ahora son 20 pares y ~30 s. `tests/run.sh` entero tarda ~4 min aquí con la máquina cargada (`run_kit` 239 s, sin relación con este PR).
+- (2 de diciembre de 2026) **Revisión de la rama** (revisor en Sonnet, completa, base `f6b7f0b`; `review-route.sh` sin
+  rutas sensibles → sin segunda pasada): 0 bloqueantes, 11 observaciones. Arregladas en `fix(kit)`: el evento `budget`
+  del 75 % salía como «tope» (`EVB` se borraba), `set -f` ante el glob de `?` en `subagent-stop`, `perf_t0` ignora a los
+  subagentes (sus t0 quedaban huérfanos) y sólo dispara con `sh|bash bin/*.sh` (no con `cat bin/x.sh`), `in_epic_run`
+  exige `> **Ejecución:** run-epic` al inicio, y el máximo del reporte ignora duraciones «?». Quedan sin tocar: el
+  barrido de huérfanos sólo corre al empezar sesión/rama; un transcript de subagente que repita `usage` sobrecuenta
+  `output_tokens`; con un transcript < 1 MB la primera línea se lee dos veces (inocuo salvo que su timestamp cuente
+  dos veces: no cambia primero/último).
