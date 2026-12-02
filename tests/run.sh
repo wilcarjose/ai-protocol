@@ -1601,12 +1601,12 @@ test_check_plan() {
         run 0 'la fase 03 limpia sale 0' '✓ check-plan' 02-paquete 03
         run 2 'sin la épica activa de STATE.md y sin argumentos, o con uno mal, sale 2' 'uso:' --bogus
         run 2 'una fase que no existe sale 2' 'no existe' 02-paquete 99
-        cp "$e/phase-03.md" "$WORK/p03.bak"
+        cp "$e/phase-03.md" "$WORK/p03-$KIT.bak"
         bad_case() { # bad_case <qué> <texto> <edición…>: estropea la fase 03, comprueba el rojo y la restaura
             what=$1; txt=$2; shift 2
             "$@"
             run 1 "$what" "$txt" 02-paquete 03
-            cp "$WORK/p03.bak" "$e/phase-03.md"
+            cp "$WORK/p03-$KIT.bak" "$e/phase-03.md"
         }
         bad_case 'P1: status= en un criterio' 'P1' crit_raw $e/phase-03.md '- [ ] `rc=0; status=$?; echo $status`'
         bad_case 'P2: doble backtick en un criterio' 'P2' crit_raw $e/phase-03.md '- [ ] ``grep -c `x` y``'
@@ -1618,32 +1618,32 @@ test_check_plan() {
         bad_case 'P9: una carpeta de No tocar que cubre un Modificar' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar» (.ai/project/)' both $e/phase-03.md '- `.ai/project/`: no cambia' .ai/project/COMMIT-SCOPES.md
         bad_case 'P9: una ruta encadenada con «y»' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar»' both $e/phase-03.md '- `docs/x.md` y `.ai/project/COMMIT-SCOPES.md`: no cambian' .ai/project/COMMIT-SCOPES.md
         row1 $e/phase-03.md 'feat(api): x'
-        cp $e/phase-03.md "$WORK/p03.bak"
+        cp $e/phase-03.md "$WORK/p03-$KIT.bak"
         # Los que se aceptan.
         files_add $e/phase-02.md Crear app/Nuevo.php; files_add $e/phase-03.md Modificar app/Nuevo.php
         run 0 'Modificar de un archivo que crea una fase anterior pendiente' '✓' 02-paquete 03
         files_add $e/phase-01.md Crear bin/verify.sh
         run 0 'una fase HECHA con Crear existente' '✓ phase-01' 02-paquete 01
-        cp "$WORK/p03.bak" $e/phase-03.md
+        cp "$WORK/p03-$KIT.bak" $e/phase-03.md
         cp $e/phase-03.md $e/phase-03b.md; row1 $e/phase-03b.md 'chore(phase-02-03b): x'
         run 0 'phase-03b y el ámbito phase-02-03b' '✓ phase-03b' 02-paquete 03b
         files_add $e/phase-03b.md Modificar .ai/project/COMMIT-SCOPES.md; row1 $e/phase-03b.md 'docs(zzz): register zzz in COMMIT-SCOPES'
         run 0 'un ámbito nuevo registrado en la fila 1' '✓ phase-03b' 02-paquete 03b
         rm $e/phase-03b.md
         # Un ámbito que registra una fase anterior pendiente vale para las siguientes (P6).
-        cp $e/phase-02.md "$WORK/p02.bak"
+        cp $e/phase-02.md "$WORK/p02-$KIT.bak"
         files_add $e/phase-02.md Modificar .ai/project/COMMIT-SCOPES.md; row1 $e/phase-02.md 'docs(zzz): register zzz'; row1 $e/phase-03.md 'feat(zzz): x'
         run 0 'un ámbito que registra una fase anterior pendiente' '✓ phase-03' 02-paquete 03
         row1 $e/phase-03.md 'feat(yyy): x'
         run 1 'un ámbito que ninguna fase anterior registra' 'P6 §9 fila 1: el ámbito «yyy»' 02-paquete 03
-        cp "$WORK/p02.bak" $e/phase-02.md; cp "$WORK/p03.bak" $e/phase-03.md
+        cp "$WORK/p02-$KIT.bak" $e/phase-02.md; cp "$WORK/p03-$KIT.bak" $e/phase-03.md
         # P9 no salta con «salvo» ni con una ruta a mitad de frase.
         both $e/phase-03.md '- `.ai/project/` salvo `COMMIT-SCOPES.md`: sólo ese cambia' .ai/project/COMMIT-SCOPES.md
         run 0 'P9: la viñeta con «salvo» no choca' '✓ phase-03' 02-paquete 03
-        cp "$WORK/p03.bak" $e/phase-03.md
+        cp "$WORK/p03-$KIT.bak" $e/phase-03.md
         both $e/phase-03.md '- Todo lo que cita `.ai/project/COMMIT-SCOPES.md` sigue igual' .ai/project/COMMIT-SCOPES.md
         run 0 'P9: una ruta a mitad de frase no choca' '✓ phase-03' 02-paquete 03
-        cp "$WORK/p03.bak" $e/phase-03.md
+        cp "$WORK/p03-$KIT.bak" $e/phase-03.md
         # Los avisos.
         crit_raw $e/phase-03.md '- [ ] `git push --force origin x`'
         crit_raw $e/phase-03.md '- [ ] `grep -c "^a$" f.txt`'
