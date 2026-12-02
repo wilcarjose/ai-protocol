@@ -97,3 +97,15 @@
     `perf-log report --final` (el script no tiene `--out`).
   - **Pendiente para el Tech Lead:** `sh bin/signoff.sh`; la prueba en vivo de `/run-epic` (el piloto sintético no
     ejecuta la skill), y comprobar `PostToolUseFailure` (PR 1).
+  - **Revisión de la rama** (revisor en Sonnet, completa, base `origin/main`; `review-route.sh` sin rutas sensibles → sin
+    segunda pasada): 0 bloqueantes, 8 observaciones. Arregladas en `fix(kit)`: clase POSIX en vez de `\t` en un `grep -E`
+    de P10, la «Evidencia pendiente» de `epic-pr.md` agrega las casillas abiertas de todas las fases, el chequeo de
+    `structure.sh` lee el permiso de `perf-log` en los `settings.json`, y la skill avisa de que en la última fase el
+    `/review` y el verify van antes del cierre. Quedan sin tocar: `epic-pr.md` depende del puntero global del mapa (si otra
+    épica anterior tiene una fase sin terminar, se genera una fase antes), el piloto no comprueba los veredictos de los
+    guards ni ejerce el `git switch -c … origin/main` (no hay `origin`), y el modo tramo sólo se prueba por `check-docs`.
+  - **Tests:** `sh tests/run.sh` y `sh tests/structure.sh` en verde. Dos hallazgos ajenos: con `bash tests/run.sh`, el
+    grupo de `test_structure` muere con `DETECTED: unbound variable` (`tests/lib.sh:350`, `set -u` + aritmética de bash;
+    pasa igual en `origin/main`: es de antes, con `sh` no ocurre); y los tres stacks compartían `$WORK/p03.bak` en
+    `test_check_plan` (carrera: un P9 salió 0 una vez), ahora por stack. No hay `bin/verify.sh` en el repo del kit: el
+    equivalente es `tests/run.sh` + `tests/structure.sh`.
