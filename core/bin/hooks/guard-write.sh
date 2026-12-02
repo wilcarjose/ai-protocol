@@ -5,8 +5,8 @@
 # Bloquea (exit 2, con el motivo por stderr para Claude):
 #   1. un secreto, en cualquier repo y con ruta absoluta (.env, .env.*, *.pem, *.key, id_rsa*, ~/.ssh/…), salvo
 #      .env.example y el .env de testing (sin secretos);
-#   2. en una rama phase/<épica>/<fase>, un archivo «kit» de .ai/protocol.lock (y el lock mismo);
-#   3. en una rama de fase, lo que su «### No tocar» lista entre comillas invertidas.
+#   2. en una rama phase/<épica>/<fase> o epic/<slug> de /run-epic, un archivo «kit» de .ai/protocol.lock (y el lock mismo);
+#   3. en una rama de fase (en run-epic, la fase activa de STATE.md), lo que su «### No tocar» lista entre comillas invertidas.
 # Todo lo demás (y cualquier error de entorno) sale 0. Ver lib.sh.
 # ─────────────────────────────────────────────────────────────────────────────
 # shellcheck disable=SC2034  # LOCKF, PHF y TARGET los lee prot_awk (lib.sh)
@@ -31,7 +31,7 @@ while [ ! -d "$D" ] && [ "$D" != / ] && [ "$D" != . ]; do D=${D%/*}; [ -n "$D" ]
 [ -d "$D" ] || exit 0
 
 repo_info "$D" || exit 0
-in_phase || exit 0
+in_work || exit 0
 # La ruta normalizada: el directorio que existe resuelto con cd -P (así se van los «..») más lo que falta, relativa
 # a la raíz del repo. Fuera del repo, sólo valía la regla de secretos.
 REST=${ABS#"$D"}

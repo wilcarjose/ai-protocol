@@ -4,7 +4,7 @@
 #
 # Lo lanzan dos hooks (.claude/settings.json): PreCompact con --resumen (antepone «Conserva literalmente en el resumen:»,
 # que orienta el resumen) y SessionStart con matcher «compact» (su stdout llega a Claude antes del siguiente turno, así
-# la sesión sigue donde estaba). Fuera de una rama phase/<épica>/<fase> no imprime nada. Nunca sale con 2.
+# la sesión sigue donde estaba). En una rama epic/<slug> de /run-epic imprime un resumen (fase activa de STATE.md, commits desde origin/main). Fuera de ellas no imprime nada. Nunca sale con 2.
 # ─────────────────────────────────────────────────────────────────────────────
 HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
 # shellcheck source=lib.sh
@@ -12,9 +12,9 @@ HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
 
 CWD=$(json_str cwd)
 repo_info "${CWD:-.}" || exit 0
-in_phase || exit 0
+in_work || exit 0
 phase_file
-_e=${R_BR#phase/}; E=${_e%%/*}; FF=${_e#*/}
+if in_phase; then _e=${R_BR#phase/}; E=${_e%%/*}; FF=${_e#*/}; else E=${R_BR#epic/}; FF=; fi
 
 PHREL=""; MODO=normal; EST='?'
 if [ -n "$R_PH" ]; then
@@ -32,10 +32,15 @@ if [ -f "$R_TOP/.ai/STATE.md" ]; then
         index($0, "- **Fase activa:** ") == 1  { f = substr($0, length("- **Fase activa:** ") + 1) }
         END { gsub(/[ `]/, "", e); gsub(/[ `]/, "", f); print (e == "" ? "—" : e) "/" (f == "" ? "—" : f) }' "$R_TOP/.ai/STATE.md")
 fi
-if [ "$PTR" = "$E/$FF" ]; then PTRTXT='coincide con la rama'; else PTRTXT='NO coincide: STOP & ASK'; fi
-
-BASE=epic/$E
-git -C "$R_TOP" rev-parse -q --verify "$BASE" > /dev/null 2>&1 || BASE=main
+if in_phase; then
+    if [ "$PTR" = "$E/$FF" ]; then PTRTXT='coincide con la rama'; else PTRTXT='NO coincide: STOP & ASK'; fi
+    BASE=epic/$E
+    git -C "$R_TOP" rev-parse -q --verify "$BASE" > /dev/null 2>&1 || BASE=main
+else
+    case $PTR in "$E"/*) PTRTXT='fase activa de la épica' ;; *) PTRTXT='NO es de esta épica: STOP & ASK' ;; esac
+    BASE=origin/main
+    git -C "$R_TOP" rev-parse -q --verify "$BASE" > /dev/null 2>&1 || BASE=main
+fi
 MB=$(git -C "$R_TOP" merge-base HEAD "$BASE" 2> /dev/null)
 LOG=''
 [ -z "$MB" ] || LOG=$(git -C "$R_TOP" log --format='%h %s' "$MB..HEAD" 2> /dev/null)
@@ -48,14 +53,17 @@ case $SID in *[!A-Za-z0-9_-]*) SID=nosesion ;; esac
 if [ -f "$R_RT/budget-$SID" ]; then read -r _b CNT TOPE _r < "$R_RT/budget-$SID" 2> /dev/null || true; fi
 [ -n "${TOPE:-}" ] || TOPE=150
 
+if [ "${1:-}" = --resumen ] && perf_on; then perf_emit compact "$SID" "$CNT"; fi
+
 {
     [ "${1:-}" != --resumen ] || printf 'Conserva literalmente en el resumen:\n'
-    printf '[ai-protocol] Estado de la fase (rama %s)\n' "$R_BR"
+    if in_phase; then printf '[ai-protocol] Estado de la fase (rama %s)\n' "$R_BR"
+    else printf '[ai-protocol] Estado de /run-epic (rama %s)\n' "$R_BR"; fi
     printf 'Archivo: %s · Modo: %s · Estado: %s\n' "${PHREL:-—}" "$MODO" "$EST"
     printf 'Puntero de .ai/STATE.md: %s (%s)\n' "$PTR" "$PTRTXT"
     printf 'Commits de la rama (base %s, últimos 5):\n' "$BASE"
     if [ -n "$LOG" ]; then printf '%s\n' "$LOG" | head -n 5 | sed 's/^/  /'; else printf '  (ninguno)\n'; fi
-    if [ -n "$R_PH" ]; then
+    if [ -n "$R_PH" ] && in_phase; then
         SUBJ=$SUBJ awk '
             /^## / { s = (substr($0, 1, 5) == "## 9."); next }
             !s || substr($0, 1, 1) != "|" { next }
@@ -67,6 +75,7 @@ if [ -f "$R_RT/budget-$SID" ]; then read -r _b CNT TOPE _r < "$R_RT/budget-$SID"
             END { printf "§9 pendientes (%d de %d):\n", pend, total; for (i = 1; i <= pend && i <= 8; i++) print line[i] }' "$R_PH"
     fi
     printf 'Presupuesto: %s/%s llamadas de herramienta\n' "$CNT" "$TOPE"
-    printf 'Sigue: primera fila pendiente; `bash bin/verify.sh --fast` por fila (phase/SKILL.md).\n'
+    if in_phase; then printf 'Sigue: primera fila pendiente; `bash bin/verify.sh --fast` por fila (phase/SKILL.md).\n'
+    else printf 'Sigue: la fase activa del puntero; `bash bin/verify.sh --fast` por fila; relevo: `bin/perf-log.sh gate %s`.\n' "$E"; fi
 }
 exit 0

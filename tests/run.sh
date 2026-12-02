@@ -1915,6 +1915,77 @@ EOF")"
     cd "$ROOT" || true
 }
 
+# ── Los hooks en una rama epic/<slug> de /run-epic (core/bin/hooks/lib.sh: in_epic_run) ──
+test_hooks_epic() {
+    printf '  ◆ hooks de Claude Code en /run-epic (epic/<slug>)\n'
+    command -v git > /dev/null 2>&1 || { fail 'hooks run-epic: hace falta git'; return; }
+    HKR="$WORK/hooks-epic"; REPO=$HKR; H=$ROOT/core/bin/hooks
+    mkdir -p "$HKR/.ai/epics/03-run" "$HKR/.ai/epics/04-base" && cd "$HKR" || return
+    git init -q -b main . && printf 'file kit aaa CLAUDE.md\nfile seed aaa .ai/STATE.md\n' > .ai/protocol.lock
+    printf -- '- **Épica activa:** 03-run\n- **Fase activa:** 01\n- **Archivo de la fase:** `.ai/epics/03-run/phase-01.md`\n' > .ai/STATE.md
+    printf '# Épica\n\n> **Ejecución:** run-epic\n' > .ai/epics/03-run/epic-plan.md
+    printf '# Épica base\n\n> **Rama base:** `epic/04-base`\n' > .ai/epics/04-base/epic-plan.md
+    printf '# Fase 01\n\n> **Estado:** EN_CURSO\n\n### No tocar\n\n- `src/legacy/`\n\n## 9. Plan de commits\n' > .ai/epics/03-run/phase-01.md
+    printf '# Fase 02\n\n> **Estado:** LISTA_PARA_EJECUTAR\n\n### No tocar\n\n- `src/otra/`\n' > .ai/epics/03-run/phase-02.md
+    echo x > CLAUDE.md
+    g add -A && g commit -q -m 'chore: base' || { fail 'hooks run-epic: no se pudo preparar el repo'; cd "$ROOT" || true; return; }
+
+    g switch -q -c epic/03-run
+    hk guard-write 2 'epic run-epic: archivo kit' "$(hkw "$HKR/CLAUDE.md")" 'es del kit'
+    hk guard-write 2 'epic run-epic: No tocar de la fase activa' "$(hkw "$HKR/src/legacy/a.ts")" 'No tocar'
+    hk guard-write 0 'epic run-epic: No tocar de otra fase no cuenta' "$(hkw "$HKR/src/otra/a.ts")"
+    hk guard-write 0 'epic run-epic: una ruta libre' "$(hkw "$HKR/src/libre.ts")"
+    hk guard-write 2 'epic run-epic: los secretos siguen' "$(hkw "$HKR/.env")" 'es un secreto'
+    hk guard-bash 2 'epic run-epic: echo >CLAUDE.md' "$(hkb 'echo x >CLAUDE.md')" 'es del kit'
+    hk guard-bash 2 'epic run-epic: tee en No tocar' "$(hkb 'echo a | tee src/legacy/a.ts')" 'No tocar'
+    hk guard-bash 0 'epic run-epic: escribir una ruta libre' "$(hkb 'echo a > src/libre.ts')"
+    hk guard-bash 2 'epic run-epic: el deny crítico dentro de bash -c sigue' "$(hkb 'bash -c "git push -f origin main"')" 'esconde'
+    g switch -q -c epic/04-base main
+    hk guard-write 0 'epic sin run-epic (rama base): no protege el kit' "$(hkw "$HKR/CLAUDE.md")"
+    hk guard-bash 0 'epic sin run-epic (rama base): no protege el kit en bash' "$(hkb 'echo x >CLAUDE.md')"
+    hk guard-write 2 'epic sin run-epic: el secreto sigue siendo secreto' "$(hkw "$HKR/.env")"
+    g switch -q -c phase/03-run/01 main
+    hk guard-write 2 'phase/*/*: idéntico (kit)' "$(hkw "$HKR/CLAUDE.md")" 'es del kit'
+    g switch -q main
+
+    # in_epic_run / phase_file, directos
+    r=$(cd "$HKR" && g switch -q epic/03-run && sh -c '. "$1/lib.sh" < /dev/null; repo_info "$2"; if in_epic_run; then echo run; fi; if in_phase; then echo phase; fi; phase_file; echo "${R_PH#"$R_TOP"/}"' x "$H" "$HKR")
+    [ "$r" = "run
+.ai/epics/03-run/phase-01.md" ] && ok 'hooks run-epic: in_epic_run sí, in_phase no, phase_file = el de STATE.md' || fail "hooks run-epic: in_epic_run/phase_file dieron «$r»"
+    r=$(cd "$HKR" && g switch -q epic/04-base && sh -c '. "$1/lib.sh" < /dev/null; repo_info "$2"; if in_epic_run; then echo run; fi' x "$H" "$HKR")
+    [ -z "$r" ] && ok 'hooks run-epic: una epic/ sin «Ejecución: run-epic» no es run-epic' || fail "hooks run-epic: epic/04-base dio «$r»"
+    # la elegibilidad no mira STATE.md
+    g switch -q epic/03-run; printf -- '- **Archivo de la fase:** —\n' > .ai/STATE.md
+    hk guard-write 2 'epic run-epic sin fase activa en STATE.md: el kit sigue protegido' "$(hkw "$HKR/CLAUDE.md")" 'es del kit'
+    hk guard-write 0 'epic run-epic sin fase activa: sin No tocar' "$(hkw "$HKR/src/legacy/a.ts")"
+    g checkout -q -- .ai/STATE.md
+
+    # budget-tracker: cuenta por sesión en epic/<slug> run-epic, y no cuenta en la que no lo es
+    RT=$(g rev-parse --git-path phase-runtime); case $RT in /*) ;; *) RT=$HKR/$RT ;; esac; mkdir -p "$RT"
+    bp() { printf '{"session_id":"%s","cwd":"%s","tool_name":"Read"}' "$1" "$HKR"; }
+    printf 'BUDGET_MAX_TOOLS=4\n' > /dev/null; mkdir -p .ai/project; printf 'BUDGET_MAX_TOOLS=4\nPERF_LOG=0\n' > .ai/project/verify.conf
+    for _ in 1 2 3; do o=$(bp s1 | sh "$H/budget-tracker.sh" 2>&1); done
+    printf '%s' "$o" | grep -qF 'Llevas 3/4 llamadas en la sesión de /run-epic' && ok 'hooks run-epic: budget-tracker cuenta y avisa al 75 %' || fail "hooks run-epic: budget-tracker imprimió «$o»"
+    o=$(bp s2 | sh "$H/budget-tracker.sh" 2>&1)
+    [ -z "$o" ] && [ "$(cut -d' ' -f2 "$RT/budget-s2")" = 1 ] && ok 'hooks run-epic: el contador se reinicia con la sesión' || fail "hooks run-epic: la sesión s2 no empezó en 1 («$o»)"
+    o=$(bp s1 | sh "$H/budget-tracker.sh" 2>&1)
+    printf '%s' "$o" | grep -qF 'Tope de la sesión de /run-epic' && ok 'hooks run-epic: al tope pide cerrar la fase y relevar' || fail "hooks run-epic: al tope imprimió «$o»"
+    rm -f "$RT"/budget-* 
+    g switch -q epic/04-base; o=$(bp s3 | sh "$H/budget-tracker.sh" 2>&1)
+    [ -z "$o" ] && [ ! -e "$RT/budget-s3" ] && ok 'hooks run-epic: budget-tracker no cuenta en una epic/ sin run-epic' || fail 'hooks run-epic: budget-tracker cuenta en una epic/ sin run-epic'
+
+    # phase-brief
+    g switch -q epic/03-run
+    out=$(printf '{"cwd":"%s"}' "$HKR" | sh "$H/phase-brief.sh" --resumen)
+    if printf '%s\n' "$out" | grep -qF 'Estado de /run-epic (rama epic/03-run)' && printf '%s\n' "$out" | grep -qF '03-run/01 (fase activa de la épica)' \
+        && printf '%s\n' "$out" | grep -qF 'base main' && [ "$(printf '%s\n' "$out" | wc -l)" -lt 25 ]; then ok 'hooks run-epic: phase-brief imprime el resumen de la épica'
+    else fail 'hooks run-epic: phase-brief sin el resumen esperado'; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    g switch -q epic/04-base
+    [ -z "$(printf '{"cwd":"%s"}' "$HKR" | sh "$H/phase-brief.sh")" ] && ok 'hooks run-epic: phase-brief no imprime en una epic/ sin run-epic' || fail 'hooks run-epic: phase-brief imprime en una epic/ sin run-epic'
+    g switch -q main
+    cd "$ROOT" || true
+}
+
 # ── docs/vps/doctor.sh, con un PATH de stubs ────────────────────────────────
 # El PATH sólo tiene stubs de las herramientas del VPS, que responden como un VPS preparado (STUB_NODE cambia la
 # versión de Node), y las utilidades que usa el script.
@@ -2322,6 +2393,7 @@ group test_nextjs_gate_rules
 group test_verify_lib
 group test_structure
 group test_hooks
+group test_hooks_epic
 group test_review_route
 group test_doctor
 group test_reaper
