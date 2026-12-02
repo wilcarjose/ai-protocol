@@ -174,4 +174,6 @@ Conventional Commits en inglés (`.claude/skills/phase/SKILL.md §Commits durant
 
 - Transversales: `api`, `auth`, `infra`, `deps`, `docs`, `tests`, `ci`, `planning`, `protocol`, y
   `phase-<NN>-<FF>` para los commits de arranque, reanudación y cierre de una fase.
+  `epic-<NN>` para los de arranque y reanudación de una épica `/run-epic`; sus commits de fase usan el ámbito de dominio
+  (`feat(<ámbito>): …`) y sólo cierre y arranque llevan `phase-<NN>-<FF>`.
 - Del dominio: los de `.ai/project/COMMIT-SCOPES.md`, donde se añade uno nuevo antes de usarlo.

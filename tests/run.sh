@@ -1668,6 +1668,124 @@ test_check_plan() {
     cd "$ROOT" || return
 }
 
+# ── /run-epic: el contrato (check-plan P10, check-docs, check-protocol y close-phase --epic-run) ──
+# shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
+test_run_epic_contract() {
+    printf '  ◆ /run-epic: check-plan P10, check-docs, check-protocol y close-phase --epic-run\n'
+    erun() { awk_edit "$1" '/^> \*\*Estado:\*\*/ && !d { print "> **Ejecución:** run-epic"; d = 1 } { print }'; }
+    # P10 sobre 02-paquete (fases: código, operación, ligera) y sobre una épica mínima que sí cumple.
+    d=$(fresh rec-plan); cd "$d" || return
+    e=.ai/epics/02-paquete
+    for f in 01 02 03; do row1 $e/phase-$f.md 'feat(api): x'; done
+    erun $e/epic-plan.md
+    out=$(sh bin/check-plan.sh 02-paquete 2>&1); rc=$?
+    if [ "$rc" = 1 ] && printf '%s\n' "$out" | grep -qF 'P10 phase-01 (intermedia de run-epic): §5 no lleva' \
+       && printf '%s\n' "$out" | grep -qF 'P10 phase-03 es de código y va detrás de la cola'; then
+        ok 'check-plan P10: una intermedia sin verify --fast y una fase de código tras la cola de operación fallan'
+    else fail "check-plan P10 no detectó la intermedia ni la cola (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    m=.ai/epics/09-run; mkdir -p $m
+    printf '# Épica 09\n\n> **Slug:** `09-run`\n> **Ejecución:** run-epic\n> **Estado:** SIN_EMPEZAR\n\n## Fases\n\n| Fase | Qué cubre | Depende de |\n|---|---|---|\n| 01 | a | — |\n| 02 | b | 01 |\n\n## Criterio de cierre\n\n- [ ] `bash bin/verify.sh` en verde\n' > $m/epic-plan.md
+    printf '# Fase 01\n\n> **Estado:** LISTA_PARA_EJECUTAR\n> **Tipo:** código\n\n## 5. Criterios de éxito\n\n- [ ] `bash bin/verify.sh --fast` en verde\n- [ ] `sh bin/check-docs.sh` en verde\n\n---\n' > $m/phase-01.md
+    printf '# Fase 02\n\n> **Estado:** LISTA_PARA_EJECUTAR\n> **Tipo:** código\n\n## 5. Criterios de éxito\n\n- [ ] `bash bin/verify.sh` en verde\n\n---\n' > $m/phase-02.md
+    cp $m/phase-01.md "$WORK/rec01.bak"; cp $m/epic-plan.md "$WORK/rec-ep.bak"
+    p10() { # p10 <esperado> <qué> <texto> [VAR=valor]
+        w=$1; what=$2; txt=$3; shift 3
+        out=$(env "$@" sh bin/check-plan.sh 09-run 2>&1); rc=$?
+        if [ "$rc" = "$w" ] && printf '%s\n' "$out" | grep -qF -- "$txt"; then ok "check-plan P10: $what"
+        else fail "check-plan P10: $what (salió $rc, esperaba $w, y «$txt»)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    }
+    p10 0 'una épica run-epic que cumple' '✓ epic-plan (run-epic: 2 fase(s), tope 8)' X=1
+    p10 1 'EPIC_MAX_PHASES por debajo de las fases' 'P10 épica run-epic con 2 fases: EPIC_MAX_PHASES es 1' EPIC_MAX_PHASES=1
+    awk_edit $m/epic-plan.md '/^> \*\*Estado:\*\*/ { print "> **Rama base:** `epic/09-run`" } { print }'
+    p10 1 'Rama base junto a Ejecución: run-epic' 'P10 épica run-epic con «Rama base»' X=1
+    cp "$WORK/rec-ep.bak" $m/epic-plan.md
+    edit $m/epic-plan.md 's/bash bin\/verify\.sh/echo x/'
+    p10 1 'el Criterio de cierre sin el verify completo' 'no lleva la casilla de `bash bin/verify.sh` completo' X=1
+    cp "$WORK/rec-ep.bak" $m/epic-plan.md
+    edit $m/phase-01.md 's/ --fast//'
+    p10 1 'una intermedia sin verify --fast' 'P10 phase-01 (intermedia de run-epic): §5 no lleva' X=1
+    cp "$WORK/rec01.bak" $m/phase-01.md
+    edit $m/phase-01.md 's/^- \[ \] `sh bin\/check-docs.sh` en verde$/- [ ] [humano] algo/'
+    p10 1 'una fase [humano] con una de código detrás' 'P10 phase-02 es de código y va detrás de la cola' X=1
+    cp "$WORK/rec01.bak" $m/phase-01.md
+    edit $m/epic-plan.md '/Ejecución/d'
+    p10 0 'sin Ejecución: run-epic no se aplica P10' '✓ phase-01' X=1
+    cd "$ROOT" || return
+
+    # check-docs: fases HECHA sin <FF>-verify.txt ni «Revisión»; la épica CERRADA exige epic-verify.txt y revisiones de tramo.
+    d=$(fresh rec-docs); cd "$d" || return
+    e=.ai/epics/01-demo
+    erun $e/epic-plan.md
+    out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
+    if [ "$rc" != 0 ] && printf '%s\n' "$out" | grep -qF 'épica run-epic CERRADA sin evidence/epic-verify.txt' \
+       && printf '%s\n' "$out" | grep -qF 'sin «## Revisiones de tramo» con al menos una revisión'; then
+        ok 'check-docs: una épica run-epic CERRADA sin epic-verify.txt ni revisión de tramo falla'
+    else fail "check-docs: la épica run-epic CERRADA sin evidencia no falló como se esperaba (salió $rc)"; printf '%s\n' "$out" | grep -v '^  ✓' | sed 's/^/      /'; fi
+    mkdir -p $e/evidence; echo 'verify en verde' > $e/evidence/epic-verify.txt
+    printf '\n- Verify completo: `.ai/epics/01-demo/evidence/epic-verify.txt`.\n\n## Revisiones de tramo\n\n**Revisión 1** · `abc1234..def5678`\n\n- [ ] **B1** un bloqueante\n' >> $e/epic-plan.md
+    out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
+    if [ "$rc" != 0 ] && printf '%s\n' "$out" | grep -qF '1 hallazgo(s) bloqueante(s) de «Revisiones de tramo»'; then ok 'check-docs: un bloqueante abierto en «Revisiones de tramo» impide cerrar'
+    else fail "check-docs: el bloqueante de tramo no se detectó (salió $rc)"; printf '%s\n' "$out" | grep -v '^  ✓' | sed 's/^/      /'; fi
+    edit $e/epic-plan.md 's/^- \[ \] \*\*B1\*\* un bloqueante$/- [x] **B1** un bloqueante — resuelto en abc1234/'
+    out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
+    if [ "$rc" = 0 ]; then ok 'check-docs: la épica run-epic CERRADA con epic-verify.txt y una revisión de tramo sin bloqueantes pasa'
+    else fail "check-docs: la épica run-epic completa falla (salió $rc)"; printf '%s\n' "$out" | grep -v '^  ✓' | sed 's/^/      /'; fi
+    # Las fases HECHA de run-epic no necesitan «Revisión» (una sin revisiones ni bloqueantes pasa) ni <FF>-verify.txt.
+    awk_edit $e/phase-01.md '/^\*\*Revisión [0-9]/ && !d { print "- [ ] **B1** bloqueante abierto"; d = 1 } { print }'
+    if grep -q 'B1\*\* bloqueante abierto' $e/phase-01.md; then
+        out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
+        if [ "$rc" = 0 ]; then ok 'check-docs: una fase HECHA de run-epic no exige «Revisión» propia'
+        else fail "check-docs: la «Revisión» de una fase run-epic se sigue exigiendo (salió $rc)"; printf '%s\n' "$out" | grep -v '^  ✓' | sed 's/^/      /'; fi
+        edit $e/epic-plan.md '/Ejecución/d'
+        out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
+        if [ "$rc" != 0 ] && printf '%s\n' "$out" | grep -qF 'sin resolver'; then ok 'check-docs: la misma fase sin run-epic sí falla (el flujo por fases no cambia)'
+        else fail "check-docs: sin run-epic, el bloqueante de la fase no falló (salió $rc)"; fi
+    else fail 'check-docs: la fase 01-demo/01 no tiene una «Revisión» donde probar la exención'; fi
+    cd "$ROOT" || return
+
+    # check-protocol: en epic/<slug> run-epic la base es main y vale el ámbito epic-NN.
+    d=$(fresh rec-proto); cd "$d" || return
+    git init -q . 2> /dev/null; g_() { git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null "$@"; }
+    erun .ai/epics/02-paquete/epic-plan.md
+    g_ add -A > /dev/null 2>&1; g_ commit -qm 'chore: base' > /dev/null 2>&1; g_ branch -M main > /dev/null 2>&1
+    g_ checkout -qb epic/02-paquete > /dev/null 2>&1; echo x > x.txt; g_ add x.txt
+    g_ commit -qm 'chore(epic-02): start' > /dev/null 2>&1
+    out=$(sh bin/check-protocol.sh 2>&1); rc=$?
+    if [ "$rc" = 0 ] && printf '%s\n' "$out" | grep -qF 'contra main, ninguno toca el protocolo' && printf '%s\n' "$out" | grep -qF 'ámbitos de los 1 commit(s)'; then
+        ok 'check-protocol: epic/<slug> run-epic compara contra main y acepta el ámbito epic-02'
+    else fail "check-protocol: epic/<slug> run-epic (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    echo y >> CLAUDE.md; g_ add CLAUDE.md; g_ commit -qm 'feat(api): toca el kit' > /dev/null 2>&1
+    out=$(sh bin/check-protocol.sh 2>&1); rc=$?
+    if [ "$rc" != 0 ] && printf '%s\n' "$out" | grep -qF 'toca CLAUDE.md'; then ok 'check-protocol: en run-epic, tocar el kit fuera de (protocol) falla'
+    else fail "check-protocol: run-epic dejó pasar un cambio del kit (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    cd "$ROOT" || return
+
+    # close-phase --epic-run: sin <FF>-pr.md; con la última fase, epic-pr.md.
+    d=$(fresh rec-close); cd "$d" || return
+    f=.ai/epics/02-paquete/phase-03.md
+    erun .ai/epics/02-paquete/epic-plan.md
+    edit $f 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/'
+    edit .ai/STATE.md 's/^| 02-paquete | 03 | LISTA_PARA_EJECUTAR | — |/| 02-paquete | 03 | EN_CURSO | — |/'
+    awk_edit $f '/^### (Qué se hizo|Lo que la siguiente fase necesita saber)/ { print; print ""; print "Texto de prueba."; next } { print }'
+    CLOSE_DATE=2026-02-03 sh bin/close-phase.sh HECHA --epic-run > "$WORK/rec-close.log" 2>&1
+    if grep -qx '> \*\*Estado:\*\* HECHA' $f && grep -qx '| 02-paquete | 03 | HECHA | 2026-02-03 |' .ai/STATE.md \
+       && [ ! -e .ai/epics/02-paquete/evidence/03-pr.md ] && [ -f .ai/epics/02-paquete/evidence/epic-pr.md ] \
+       && grep -q 'épica entera, /run-epic' .ai/epics/02-paquete/evidence/epic-pr.md && grep -q '^\*\*Fase 03\*\*' .ai/epics/02-paquete/evidence/epic-pr.md; then
+        ok 'close-phase --epic-run: cierra la última fase sin <FF>-pr.md y deja epic-pr.md con un resumen por fase'
+    else fail 'close-phase --epic-run no dejó el estado, sin 03-pr.md y con epic-pr.md'; sed 's/^/      /' "$WORK/rec-close.log"; ls .ai/epics/02-paquete/evidence | sed 's/^/      /'; fi
+    # Una fase intermedia: ni pr.md ni epic-pr.md.
+    d=$(fresh rec-close2); cd "$d" || return
+    erun .ai/epics/02-paquete/epic-plan.md
+    edit .ai/STATE.md 's/^- \*\*Fase activa:\*\* .*/- **Fase activa:** 03/'
+    edit .ai/epics/02-paquete/phase-03.md 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/'
+    edit .ai/STATE.md 's/^| 02-paquete | 03 | LISTA_PARA_EJECUTAR | — |/| 02-paquete | 03 | EN_CURSO | — |/'
+    edit .ai/STATE.md 's/^| 02-paquete | 02 | ESPERA_EVIDENCIA | \(.*\)|$/| 02-paquete | 02 | EN_CURSO | \1|/'
+    CLOSE_DATE=2026-02-03 sh bin/close-phase.sh HECHA --epic-run > "$WORK/rec-close.log" 2>&1
+    if [ ! -e .ai/epics/02-paquete/evidence/03-pr.md ] && [ ! -e .ai/epics/02-paquete/evidence/epic-pr.md ]; then ok 'close-phase --epic-run: con otra fase de la épica pendiente no hay ni <FF>-pr.md ni epic-pr.md'
+    else fail 'close-phase --epic-run generó un PR con fases pendientes'; sed 's/^/      /' "$WORK/rec-close.log"; fi
+    cd "$ROOT" || return
+}
+
 # ── nextjs: las reglas que exige layers_gate de bin/verify.sh son las de eslint.layers.mjs, y al revés ──
 # shellcheck disable=SC2016  # las comillas invertidas son literales
 test_nextjs_gate_rules() {
@@ -2522,6 +2640,7 @@ run_kit() {
     group test_verify_deps
     group test_pest_args
     group test_check_plan
+    group test_run_epic_contract
     # Los scripts del núcleo (feedback, upgrade, firma, sync-main, proyecto nuevo, protección) son los mismos en todos
     # los stacks: se prueban con el primero. Lo que cambia por stack (la instalación, el guardián, bin/verify.sh) va
     # arriba, en cada uno. Con «sh tests/run.sh nextjs» se prueban con nextjs.
