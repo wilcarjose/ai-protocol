@@ -3,6 +3,15 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.23.0] — 2026-12-02
+
+Compatible con el núcleo `>=2.57.0 <3.0.0` (trae `bin/perf-log.sh` y el hook `subagent-stop.sh`).
+
+### Añadido
+
+- `.claude/settings.json`: `allow` de `git push origin epic/*`, `git push -u origin epic/*` y `sh bin/perf-log.sh*`; hooks `SubagentStop` y `PostToolUseFailure`. Los `deny` no cambian.
+- `.ai/project/verify.conf` (semilla): `EPIC_MAX_PHASES`, `EPIC_RELAY_CONTEXT`, `EPIC_RELAY_TOOLS`, `EPIC_REVIEW_MAX_FILES`, `EPIC_MAX_CODE_FILES` y `PERF_LOG`, con sus valores por defecto. Es del proyecto: `--upgrade` no lo toca, y sin las líneas valen esos mismos defaults.
+
 ## [3.22.0] — 2026-12-02
 
 Compatible con el núcleo `>=2.56.0 <3.0.0` (trae `bin/review-route.sh` y el agente `medidor`).

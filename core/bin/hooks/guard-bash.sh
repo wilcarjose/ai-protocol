@@ -5,7 +5,7 @@
 # Cierra lo que el «deny» de settings.json no ve porque la orden va envuelta o escribe sin Edit/Write:
 #   1. secretos: una orden que LEE o COPIA .env, .env.*, llaves, ~/.ssh… (en cualquier repo, con ruta absoluta);
 #   2. el «deny» crítico (push -f, reset --hard, rm -rf, gh pr merge, eas build…) dentro de bash -c, node -e, eval…;
-#   3. en una rama phase/<épica>/<fase>, escribir (fs, >, >>, tee, sed -i) un archivo «kit» o de «No tocar»;
+#   3. en una rama phase/<épica>/<fase> o epic/<slug> de /run-epic, escribir (fs, >, >>, tee, sed -i) un archivo «kit» o de «No tocar»;
 #   4. el subagente reviewer o explorer (agent_type), que sólo lee: nada que escriba ni cambie el repo.
 # git commit y gh pr create|edit sin encadenar otra orden son prosa (mensajes, cuerpos de PR): se saltan 1-3. Los cuerpos
 # de heredoc también. Ver lib.sh: sólo sh, awk, grep y, en una fase con marca de escritura, un git.
@@ -18,6 +18,36 @@ HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
 CMD=$(json_str command)
 [ -n "$CMD" ] || exit 0
 AT=$(json_str agent_type)
+
+# Log de desempeño (perf-log.sh): en una rama de trabajo, un script de bin/ o un git commit guarda su t0 en
+# $R_RT/t0-<tool_use_id> («tipo nombre», su fecha de modificación es el t0); budget-tracker (PostToolUse) lo lee, cierra el evento y lo borra. Sólo
+# pasa por aquí lo que lleva «bin/*.sh» o «git commit»: lo demás no paga ni un proceso. Sin procesos extra: lee .git/HEAD con el shell (fast_repo_info).
+perf_t0() {
+    tool_use_id; [ -n "$TID" ] || return 0
+    case $HOOK_IN in *'"agent_id"'*) [ -z "$(json_str agent_id)" ] || return 0 ;; esac
+    case $CMD in
+        *'git commit'*)
+            _k=commit; _n=${CMD#*-m }
+            _n=${_n#[\"\']}
+            case $_n in '$('*) _n=${_n#*"$NL"} ;; esac
+            _n=${_n%%:*}
+            case $_n in ''|*[!a-z0-9\(\)!-]*) _n='?' ;; esac ;;
+        *)
+            _k=script; _n=${CMD#*sh bin/}; _a=${_n#"${_n%%[!A-Za-z0-9._-]*}"}
+            _n=${_n%%[!A-Za-z0-9._-]*}
+            case $_n in perf-log.sh|'') return 0 ;; esac
+            _a=${_a%%[;&|]*}; _a=${_a%%"$NL"*}
+            case $_a in *[[:cntrl:]]*) _a='' ;; ????????????????????????????????????????*) _a=${_a%"${_a#????????????????????????????????????????}"} ;; esac
+            _n="bin/$_n$_a" ;;
+    esac
+    _c=$(json_str cwd)
+    fast_repo_info "$_c" || repo_info "${_c:-.}" || return 0
+    in_work && perf_on || return 0
+    [ -d "$R_RT" ] || mkdir -p "$R_RT" 2> /dev/null
+    # El t0 es la fecha de modificación del archivo (budget-tracker la lee con stat): sin date en PreToolUse.
+    printf '%s\t%s\n' "$_k" "$_n" > "$R_RT/t0-$TID" 2> /dev/null || true
+}
+case $CMD in *'git commit'*|*'sh bin/'*.sh*) perf_t0 ;; esac
 
 # Los cuerpos de heredoc (<<'EOF' … EOF) son texto que se escribe en un archivo, no órdenes.
 case $CMD in
@@ -135,7 +165,7 @@ if [ "$SKIP" = 0 ]; then
     case $CMD in
         *writeFileSync*|*appendFileSync*|*copyFileSync*|*renameSync*|*rmSync*|*unlinkSync*|*'sed -i'*|*tee*|*'>'*)
             WCWD=$(json_str cwd)
-            if repo_info "${WCWD:-.}" && in_phase && [ -f "$R_TOP/.ai/protocol.lock" ]; then
+            if repo_info "${WCWD:-.}" && in_work && [ -f "$R_TOP/.ai/protocol.lock" ]; then
                 LOCKF=$R_TOP/.ai/protocol.lock
                 phase_file
                 PHF=$R_PH

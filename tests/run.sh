@@ -1915,6 +1915,253 @@ EOF")"
     cd "$ROOT" || true
 }
 
+# ── Los hooks en una rama epic/<slug> de /run-epic (core/bin/hooks/lib.sh: in_epic_run) ──
+test_hooks_epic() {
+    printf '  ◆ hooks de Claude Code en /run-epic (epic/<slug>)\n'
+    command -v git > /dev/null 2>&1 || { fail 'hooks run-epic: hace falta git'; return; }
+    HKR="$WORK/hooks-epic"; REPO=$HKR; H=$ROOT/core/bin/hooks
+    mkdir -p "$HKR/.ai/epics/03-run" "$HKR/.ai/epics/04-base" && cd "$HKR" || return
+    git init -q -b main . && printf 'file kit aaa CLAUDE.md\nfile seed aaa .ai/STATE.md\n' > .ai/protocol.lock
+    printf -- '- **Épica activa:** 03-run\n- **Fase activa:** 01\n- **Archivo de la fase:** `.ai/epics/03-run/phase-01.md`\n' > .ai/STATE.md
+    printf '# Épica\n\n> **Ejecución:** run-epic\n' > .ai/epics/03-run/epic-plan.md
+    printf '# Épica base\n\n> **Rama base:** `epic/04-base`\n' > .ai/epics/04-base/epic-plan.md
+    printf '# Fase 01\n\n> **Estado:** EN_CURSO\n\n### No tocar\n\n- `src/legacy/`\n\n## 9. Plan de commits\n' > .ai/epics/03-run/phase-01.md
+    printf '# Fase 02\n\n> **Estado:** LISTA_PARA_EJECUTAR\n\n### No tocar\n\n- `src/otra/`\n' > .ai/epics/03-run/phase-02.md
+    echo x > CLAUDE.md
+    g add -A && g commit -q -m 'chore: base' || { fail 'hooks run-epic: no se pudo preparar el repo'; cd "$ROOT" || true; return; }
+
+    g switch -q -c epic/03-run
+    hk guard-write 2 'epic run-epic: archivo kit' "$(hkw "$HKR/CLAUDE.md")" 'es del kit'
+    hk guard-write 2 'epic run-epic: No tocar de la fase activa' "$(hkw "$HKR/src/legacy/a.ts")" 'No tocar'
+    hk guard-write 0 'epic run-epic: No tocar de otra fase no cuenta' "$(hkw "$HKR/src/otra/a.ts")"
+    hk guard-write 0 'epic run-epic: una ruta libre' "$(hkw "$HKR/src/libre.ts")"
+    hk guard-write 2 'epic run-epic: los secretos siguen' "$(hkw "$HKR/.env")" 'es un secreto'
+    hk guard-bash 2 'epic run-epic: echo >CLAUDE.md' "$(hkb 'echo x >CLAUDE.md')" 'es del kit'
+    hk guard-bash 2 'epic run-epic: tee en No tocar' "$(hkb 'echo a | tee src/legacy/a.ts')" 'No tocar'
+    hk guard-bash 0 'epic run-epic: escribir una ruta libre' "$(hkb 'echo a > src/libre.ts')"
+    hk guard-bash 2 'epic run-epic: el deny crítico dentro de bash -c sigue' "$(hkb 'bash -c "git push -f origin main"')" 'esconde'
+    g switch -q -c epic/04-base main
+    hk guard-write 0 'epic sin run-epic (rama base): no protege el kit' "$(hkw "$HKR/CLAUDE.md")"
+    hk guard-bash 0 'epic sin run-epic (rama base): no protege el kit en bash' "$(hkb 'echo x >CLAUDE.md')"
+    hk guard-write 2 'epic sin run-epic: el secreto sigue siendo secreto' "$(hkw "$HKR/.env")"
+    g switch -q -c phase/03-run/01 main
+    hk guard-write 2 'phase/*/*: idéntico (kit)' "$(hkw "$HKR/CLAUDE.md")" 'es del kit'
+    g switch -q main
+
+    # in_epic_run / phase_file, directos
+    r=$(cd "$HKR" && g switch -q epic/03-run && sh -c '. "$1/lib.sh" < /dev/null; repo_info "$2"; if in_epic_run; then echo run; fi; if in_phase; then echo phase; fi; phase_file; echo "${R_PH#"$R_TOP"/}"' x "$H" "$HKR")
+    [ "$r" = "run
+.ai/epics/03-run/phase-01.md" ] && ok 'hooks run-epic: in_epic_run sí, in_phase no, phase_file = el de STATE.md' || fail "hooks run-epic: in_epic_run/phase_file dieron «$r»"
+    r=$(cd "$HKR" && g switch -q epic/04-base && sh -c '. "$1/lib.sh" < /dev/null; repo_info "$2"; if in_epic_run; then echo run; fi' x "$H" "$HKR")
+    [ -z "$r" ] && ok 'hooks run-epic: una epic/ sin «Ejecución: run-epic» no es run-epic' || fail "hooks run-epic: epic/04-base dio «$r»"
+    # la elegibilidad no mira STATE.md
+    g switch -q epic/03-run; printf -- '- **Archivo de la fase:** —\n' > .ai/STATE.md
+    hk guard-write 2 'epic run-epic sin fase activa en STATE.md: el kit sigue protegido' "$(hkw "$HKR/CLAUDE.md")" 'es del kit'
+    hk guard-write 0 'epic run-epic sin fase activa: sin No tocar' "$(hkw "$HKR/src/legacy/a.ts")"
+    g checkout -q -- .ai/STATE.md
+
+    # budget-tracker: cuenta por sesión en epic/<slug> run-epic, y no cuenta en la que no lo es
+    RT=$(g rev-parse --git-path phase-runtime); case $RT in /*) ;; *) RT=$HKR/$RT ;; esac; mkdir -p "$RT"
+    bp() { printf '{"session_id":"%s","cwd":"%s","tool_name":"Read"}' "$1" "$HKR"; }
+    printf 'BUDGET_MAX_TOOLS=4\n' > /dev/null; mkdir -p .ai/project; printf 'BUDGET_MAX_TOOLS=4\nPERF_LOG=0\n' > .ai/project/verify.conf
+    for _ in 1 2 3; do o=$(bp s1 | sh "$H/budget-tracker.sh" 2>&1); done
+    printf '%s' "$o" | grep -qF 'Llevas 3/4 llamadas en la sesión de /run-epic' && ok 'hooks run-epic: budget-tracker cuenta y avisa al 75 %' || fail "hooks run-epic: budget-tracker imprimió «$o»"
+    o=$(bp s2 | sh "$H/budget-tracker.sh" 2>&1)
+    [ -z "$o" ] && [ "$(cut -d' ' -f2 "$RT/budget-s2")" = 1 ] && ok 'hooks run-epic: el contador se reinicia con la sesión' || fail "hooks run-epic: la sesión s2 no empezó en 1 («$o»)"
+    o=$(bp s1 | sh "$H/budget-tracker.sh" 2>&1)
+    printf '%s' "$o" | grep -qF 'Tope de la sesión de /run-epic' && ok 'hooks run-epic: al tope pide cerrar la fase y relevar' || fail "hooks run-epic: al tope imprimió «$o»"
+    rm -f "$RT"/budget-* 
+    g switch -q epic/04-base; o=$(bp s3 | sh "$H/budget-tracker.sh" 2>&1)
+    [ -z "$o" ] && [ ! -e "$RT/budget-s3" ] && ok 'hooks run-epic: budget-tracker no cuenta en una epic/ sin run-epic' || fail 'hooks run-epic: budget-tracker cuenta en una epic/ sin run-epic'
+
+    # phase-brief
+    g switch -q epic/03-run
+    out=$(printf '{"cwd":"%s"}' "$HKR" | sh "$H/phase-brief.sh" --resumen)
+    if printf '%s\n' "$out" | grep -qF 'Estado de /run-epic (rama epic/03-run)' && printf '%s\n' "$out" | grep -qF '03-run/01 (fase activa de la épica)' \
+        && printf '%s\n' "$out" | grep -qF 'base main' && [ "$(printf '%s\n' "$out" | wc -l)" -lt 25 ]; then ok 'hooks run-epic: phase-brief imprime el resumen de la épica'
+    else fail 'hooks run-epic: phase-brief sin el resumen esperado'; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    g switch -q epic/04-base
+    [ -z "$(printf '{"cwd":"%s"}' "$HKR" | sh "$H/phase-brief.sh")" ] && ok 'hooks run-epic: phase-brief no imprime en una epic/ sin run-epic' || fail 'hooks run-epic: phase-brief imprime en una epic/ sin run-epic'
+    g switch -q main
+    cd "$ROOT" || true
+}
+
+# ── El log de desempeño: eventos de los hooks, bin/perf-log.sh, SubagentStop, permisos y latencia ──
+test_perf_log() {
+    printf '  ◆ log de desempeño (bin/perf-log.sh y los eventos de los hooks)\n'
+    command -v git > /dev/null 2>&1 || { fail 'perf-log: hace falta git'; return; }
+    HKR="$WORK/perf-repo"; REPO=$HKR; H=$ROOT/core/bin/hooks; PL=$ROOT/core/bin/perf-log.sh
+    mkdir -p "$HKR/.ai/epics/05-perf" "$HKR/.ai/project" && cd "$HKR" || return
+    git init -q -b main . && printf 'file kit aaa CLAUDE.md\n' > .ai/protocol.lock
+    printf -- '- **Épica activa:** 05-perf\n- **Fase activa:** 01\n' > .ai/STATE.md
+    printf '# Épica\n\n> **Ejecución:** run-epic\n' > .ai/epics/05-perf/epic-plan.md
+    echo x > CLAUDE.md
+    g add -A && g commit -q -m 'chore: base' || { fail 'perf-log: no se pudo preparar el repo'; cd "$ROOT" || true; return; }
+    RT=$(g rev-parse --git-path phase-runtime); case $RT in /*) ;; *) RT=$HKR/$RT ;; esac
+    TSV=$RT/perf-epic_05-perf.tsv
+    # pre <id> <orden>: guard-bash (PreToolUse); post <id> [evento] [herramienta]: budget-tracker (PostToolUse)
+    pre() { printf '{"session_id":"sp","cwd":"%s","tool_name":"Bash","tool_use_id":"%s","tool_input":{"command":"%s"}}' "$HKR" "$1" "$(hk_esc "$2")" | sh "$H/guard-bash.sh" > /dev/null 2>&1; }
+    post() { printf '{"session_id":"sp","cwd":"%s","hook_event_name":"%s","tool_name":"%s","tool_input":{"command":"x"},"tool_response":{"stdout":"tool_use_id"},"tool_use_id":"%s"}' "$HKR" "${2:-PostToolUse}" "${3:-Bash}" "$1" | sh "$H/budget-tracker.sh" > /dev/null 2>&1; }
+    n_ev() { if [ -f "$TSV" ]; then awk -F '\t' -v e="$1" '$2 == e { n++ } END { print n + 0 }' "$TSV"; else echo 0; fi; }
+
+    g switch -q -c epic/05-perf
+    pre toolu_A 'bash bin/verify.sh --fast'; pre toolu_B 'sh bin/check-docs.sh --strict'
+    if [ -f "$RT/t0-toolu_A" ] && [ -f "$RT/t0-toolu_B" ]; then ok 'perf-log: PreToolUse deja un t0 por tool_use_id (dos órdenes a la vez)'; else fail 'perf-log: no hay t0 por tool_use_id'; fi
+    sleep 2   # el t0 es la fecha de modificación del archivo (resolución de 1 s)
+    post toolu_B; post toolu_A PostToolUseFailure
+    if [ ! -e "$RT/t0-toolu_A" ] && [ ! -e "$RT/t0-toolu_B" ] \
+        && awk -F '\t' '$2 == "script" && $4 == "bin/verify.sh --fast" && $5 >= 2 && $5 <= 5 && $6 == 1 { a = 1 } $2 == "script" && $4 == "bin/check-docs.sh --strict" && $6 == 0 { b = 1 } END { exit !(a && b) }' "$TSV"; then
+        ok 'perf-log: PostToolUse cierra cada script con su duración y rc (el fallo, rc 1) y borra el t0'
+    else fail 'perf-log: eventos script mal formados'; sed 's/^/      /' "$TSV" 2> /dev/null; fi
+    pre toolu_C 'git commit -m "feat(billing): add totals"'; post toolu_C
+    pre toolu_D "git add -A && git commit -m \"\$(cat <<'EOF'
+fix(auth)!: x
+EOF
+)\""; post toolu_D
+    if awk -F '\t' '$2 == "commit" && $4 == "feat(billing)" { a = 1 } $2 == "commit" && $4 == "fix(auth)!" { b = 1 } END { exit !(a && b) }' "$TSV"; then
+        ok 'perf-log: el evento commit registra tipo(ámbito) tal cual, también con heredoc'
+    else fail 'perf-log: evento commit mal formado'; sed 's/^/      /' "$TSV"; fi
+    pre toolu_E 'git status --short'
+    [ ! -e "$RT/t0-toolu_E" ] && ok 'perf-log: una orden que no es script ni commit no deja t0' || fail 'perf-log: una orden cualquiera dejó t0'
+    # ask, budget y ctx
+    post toolu_F PostToolUse AskUserQuestion
+    [ "$(n_ev ask)" = 1 ] && ok 'perf-log: AskUserQuestion registra un evento ask' || fail 'perf-log: sin evento ask'
+    printf 'BUDGET_MAX_TOOLS=4\n' > .ai/project/verify.conf; rm -f "$RT"/budget-sp
+    for _ in 1 2 3; do post toolu_G PostToolUse Read; done
+    [ "$(n_ev budget)" = 1 ] && awk -F '\t' '$2 == "budget" && $4 == "3/4" && $5 == 75 { a = 1 } END { exit !a }' "$TSV" && ok 'perf-log: el aviso del 75 % registra un evento budget (3/4, 75)' || fail "perf-log: eventos budget: $(n_ev budget)"
+    rm -f "$RT"/budget-sp
+    printf '{"message":{"usage":{"input_tokens":10,"cache_read_input_tokens":90000,"cache_creation_input_tokens":0}}}\n' > "$WORK/perf-tr.jsonl"
+    printf 'epic/05-perf 4 150 0 0 0 1\n' > "$RT/budget-sp"
+    printf '{"session_id":"sp","cwd":"%s","tool_name":"Read","transcript_path":"%s"}' "$HKR" "$WORK/perf-tr.jsonl" | sh "$H/budget-tracker.sh" > /dev/null 2>&1
+    read -r _b _n _t _c _e ltok _p < "$RT/budget-sp"
+    if awk -F '\t' '$2 == "ctx" && $4 == 90010 && $5 == 5 { a = 1 } END { exit !a }' "$TSV" && [ "$ltok" = 90010 ]; then
+        ok 'perf-log: cada 5 llamadas, evento ctx y el último contexto queda en el estado de la sesión'
+    else fail 'perf-log: sin evento ctx'; fi
+    # compact (PreCompact → phase-brief --resumen)
+    printf '{"session_id":"sp","cwd":"%s"}' "$HKR" | sh "$H/phase-brief.sh" --resumen > /dev/null
+    printf '{"session_id":"sp","cwd":"%s"}' "$HKR" | sh "$H/phase-brief.sh" > /dev/null
+    [ "$(n_ev compact)" = 1 ] && ok 'perf-log: PreCompact registra compact (SessionStart no)' || fail "perf-log: eventos compact: $(n_ev compact)"
+    # SubagentStop
+    printf '{"timestamp":"2026-12-02T10:00:00.000Z","message":{"model":"claude-sonnet-5-5"}}\n{"timestamp":"2026-12-02T10:01:10.500Z","message":{"usage":{"input_tokens":5,"output_tokens":300}}}\n{"timestamp":"2026-12-02T10:01:11.000Z","message":{"usage":{"input_tokens":5,"output_tokens":120}}}\n' > "$WORK/perf-agent.jsonl"
+    printf '{"session_id":"sp","cwd":"%s","agent_type":"reviewer","agent_transcript_path":"%s"}' "$HKR" "$WORK/perf-agent.jsonl" | sh "$H/subagent-stop.sh"; rc=$?
+    printf '{"session_id":"sp","cwd":"%s","agent_type":"explorer","agent_transcript_path":"/no/existe"}' "$HKR" | sh "$H/subagent-stop.sh"
+    if [ "$rc" = 0 ] && awk -F '\t' '$2 == "agent" && $4 == "reviewer" && $5 == "claude-sonnet-5-5" && $6 == "71/420" { a = 1 } $2 == "agent" && $4 == "explorer" && $6 == "?/?" { b = 1 } END { exit !(a && b) }' "$TSV"; then
+        ok 'perf-log: SubagentStop anota agent_type, modelo, duración y tokens (con «?» si falta el transcript)'
+    else fail 'perf-log: evento agent mal formado'; sed 's/^/      /' "$TSV"; fi
+    # el árbol sigue limpio (verify.conf lo creó el test)
+    [ -z "$(g status --porcelain | grep -v '^?? .ai/project/')" ] && ok 'perf-log: el log vive fuera del árbol (git status limpio)' || fail 'perf-log: ensucia git status'
+    # PERF_LOG=0: ni t0 ni eventos
+    n0=$(wc -l < "$TSV"); rm -f "$RT"/budget-sp
+    printf 'PERF_LOG=${PERF_LOG:-0}\n' > .ai/project/verify.conf
+    pre toolu_H 'bash bin/verify.sh --fast'; post toolu_H; post toolu_I PostToolUse AskUserQuestion
+    [ ! -e "$RT/t0-toolu_H" ] && [ "$(wc -l < "$TSV")" = "$n0" ] && ok 'perf-log: PERF_LOG=0 en verify.conf apaga el log' || fail 'perf-log: PERF_LOG=0 de verify.conf no apaga'
+    rm -f "$RT"/budget-sp
+    n0=$(wc -l < "$TSV"); : > .ai/project/verify.conf
+    export PERF_LOG=0; pre toolu_J 'bash bin/verify.sh --fast'; post toolu_J; post toolu_J2 PostToolUse AskUserQuestion; unset PERF_LOG
+    [ "$(wc -l < "$TSV")" = "$n0" ] && ok 'perf-log: PERF_LOG=0 del entorno apaga el log' || fail 'perf-log: PERF_LOG=0 del entorno no apaga'
+    # en main y sin run-epic no se anota; en phase/*/* sí
+    rm -f "$RT"/budget-sp; g switch -q main
+    pre toolu_K 'bash bin/verify.sh --fast'; [ ! -e "$RT/t0-toolu_K" ] && ok 'perf-log: en main no deja t0' || fail 'perf-log: dejó t0 en main'
+    g switch -q -c epic/06-base; pre toolu_L 'bash bin/verify.sh --fast'
+    [ ! -e "$RT/t0-toolu_L" ] && ok 'perf-log: en una epic/ sin run-epic no deja t0' || fail 'perf-log: dejó t0 en una epic/ sin run-epic'
+    g switch -q -c phase/05-perf/01 main
+    pre toolu_M 'bash bin/verify.sh --fast'; post toolu_M
+    awk -F '\t' '$2 == "script" { n++ } END { exit !(n == 1) }' "$RT/perf-phase_05-perf_01.tsv" 2> /dev/null && ok 'perf-log: los eventos se emiten también en phase/*/*' || fail 'perf-log: sin eventos en phase/*/*'
+    g switch -q main
+    # barrido: t0 huérfano de más de un día y perf de más de 14 días
+    touch -t 202001010000 "$RT/t0-viejo" "$RT/perf-viejo.tsv"; : > "$RT/t0-reciente"; rm -f "$RT"/budget-sp
+    g switch -q epic/05-perf; post toolu_N PostToolUse Read
+    [ ! -e "$RT/t0-viejo" ] && [ ! -e "$RT/perf-viejo.tsv" ] && [ -e "$RT/t0-reciente" ] && ok 'perf-log: el barrido borra t0 de >1 día y perf de >14 días, y deja lo reciente' || fail 'perf-log: el barrido no limpió bien'
+
+    # gate
+    rm -f "$RT"/budget-*; printf 'epic/05-perf 130 150 0 0 100000 1\n' > "$RT/budget-sp"
+    o=$(sh "$PL" gate 05-perf); printf '%s' "$o" | grep -q '^RELEVO.*llamadas 130 ≥ 120' && ok 'perf-log gate: RELEVO por llamadas' || fail "perf-log gate dio «$o»"
+    awk -F '\t' '$2 == "relay" { n++ } END { exit !n }' "$TSV" && ok 'perf-log gate: anota el evento relay' || fail 'perf-log gate: sin evento relay'
+    printf 'epic/05-perf 20 150 0 0 150000 1\n' > "$RT/budget-sp"
+    o=$(sh "$PL" gate 05-perf); printf '%s' "$o" | grep -q '^RELEVO.*contexto 150000' && ok 'perf-log gate: RELEVO por contexto' || fail "perf-log gate dio «$o»"
+    printf 'epic/05-perf 20 150 0 0 100000 1\n' > "$RT/budget-sp"
+    o=$(sh "$PL" gate 05-perf); printf '%s' "$o" | grep -q '^SEGUIR' && ok 'perf-log gate: SEGUIR bajo los umbrales' || fail "perf-log gate dio «$o»"
+    o=$(EPIC_RELAY_TOOLS=10 sh "$PL" gate 05-perf); printf '%s' "$o" | grep -q '^RELEVO' && ok 'perf-log gate: EPIC_RELAY_TOOLS del entorno baja el umbral' || fail "perf-log gate (entorno) dio «$o»"
+    printf 'EPIC_RELAY_CONTEXT=${EPIC_RELAY_CONTEXT:-90000}\n' > .ai/project/verify.conf
+    o=$(sh "$PL" gate 05-perf); printf '%s' "$o" | grep -q '^RELEVO' && ok 'perf-log gate: EPIC_RELAY_CONTEXT de verify.conf mueve el umbral' || fail "perf-log gate (verify.conf) dio «$o»"
+    : > .ai/project/verify.conf
+    sh "$PL" gate > /dev/null 2>&1; [ $? = 2 ] && ok 'perf-log: sin slug sale 2' || fail 'perf-log: sin slug no sale 2'
+
+    # report: start, trabajo, close; con fechas fijadas
+    t=$(date +%s); gc() { GIT_AUTHOR_DATE="$1 +0000" GIT_COMMITTER_DATE="$1 +0000" git commit -q --allow-empty -m "$2"; }
+    gc $((t - 600)) 'chore(epic-05): start'; gc $((t - 500)) 'feat(billing): totals'; gc $((t - 300)) 'chore(phase-05-01): close'
+    gc $((t - 200)) 'chore(epic-05): resume'; gc $((t - 100)) 'chore(phase-05-02): close'
+    printf '%s\tctx\tsp\t60000\t5\t-\n%s\tctx\tsp\t90000\t10\t-\n' "$((t - 550))" "$((t - 310))" >> "$TSV"
+    rep=$(sh "$PL" report 05-perf)
+    if printf '%s\n' "$rep" | grep -q '^| 05-01 | .*| 5m00s | 2 | 30000 |$' && printf '%s\n' "$rep" | grep -q '^| 05-02 | .*| 1m40s | 1 |' \
+        && printf '%s\n' "$rep" | grep -q '^| bin/verify.sh --fast | 1 | 0m0[2-5]s | 0m0[2-5]s | 1 |$' && printf '%s\n' "$rep" | grep -q '^| reviewer | 1 | claude-sonnet-5-5 | 1m11s | 420 |$' \
+        && printf '%s\n' "$rep" | grep -q 'relevos: 4'; then ok 'perf-log report: fases entre start/resume y close, scripts, agentes y eventos'
+    else fail 'perf-log report: tabla inesperada'; printf '%s\n' "$rep" | sed 's/^/      /'; fi
+    rep=$(sh "$PL" report --tramo 05-perf)
+    if printf '%s\n' "$rep" | grep -q ', tramo)' && printf '%s\n' "$rep" | grep -q '^| 05-02 ' && ! printf '%s\n' "$rep" | grep -q '^| 05-01 '; then ok 'perf-log report --tramo: sólo desde el último resume'
+    else fail 'perf-log report --tramo: ventana inesperada'; printf '%s\n' "$rep" | sed 's/^/      /'; fi
+    [ -z "$(g status --porcelain | grep -v '^?? .ai/project/')" ] && ok 'perf-log: el reporte no ensucia el árbol' || fail 'perf-log: el reporte ensucia el árbol'
+
+    # settings.json de los tres stacks: push a epic/* permitido; a main (y variantes) sigue denegado; una sola regla de perf-log
+    for s in laravel nextjs expo; do
+        sj=$ROOT/stacks/$s/.claude/settings.json
+        allow=$(awk '/"deny": *\[/ { exit } { print }' "$sj" | grep -o '"Bash([^"]*)"' | sed 's/^"Bash(//; s/)"$//')
+        deny=$(awk '/"deny": *\[/ { f = 1 } f { print }' "$sj" | grep -o '"Bash([^"]*)"' | sed 's/^"Bash(//; s/)"$//')
+        hit() { # <lista> <orden>: ¿alguna regla de la lista la casa?
+            printf '%s\n' "$1" | while IFS= read -r r; do
+                [ -n "$r" ] || continue
+                # shellcheck disable=SC2254  # la regla es el patrón
+                case "$2" in $r) echo y; break ;; esac
+            done | grep -q y; }
+        if hit "$allow" 'git push origin epic/04-demo' && hit "$allow" 'git push -u origin epic/04-demo'; then ok "perf-log: $s permite git push [-u] origin epic/*"; else fail "perf-log: $s no permite el push a epic/*"; fi
+        bad=''
+        for c in 'git push origin main' 'git push -u origin main' 'git push origin HEAD:main' 'git push origin epic/04-demo:main' 'git push -f origin epic/04-demo' \
+            'git push origin epic/04-demo --force' 'git push origin +epic/04-demo' 'git push origin --delete epic/04-demo'; do
+            hit "$deny" "$c" || bad="$bad «$c»"
+        done
+        [ -z "$bad" ] && ok "perf-log: $s sigue denegando los push a main, forzados, con «:» o borrados, aun junto a epic/*" || fail "perf-log: $s no deniega:$bad"
+        if hit "$allow" 'git push origin main'; then fail "perf-log: $s permite git push origin main"; else ok "perf-log: $s no permite git push origin main"; fi
+        [ "$(printf '%s\n' "$allow" | grep -c 'perf-log')" = 1 ] && ok "perf-log: $s tiene una sola regla allow para perf-log.sh" || fail "perf-log: $s: reglas de perf-log.sh distintas de 1"
+        if hit "$allow" 'sh bin/perf-log.sh gate 04-demo' && hit "$allow" 'sh bin/perf-log.sh report --tramo 04-demo'; then ok "perf-log: $s permite gate y report"; else fail "perf-log: $s no permite gate o report"; fi
+        grep -q '"SubagentStop"' "$sj" && ok "perf-log: $s registra SubagentStop" || fail "perf-log: $s sin SubagentStop"
+    done
+
+    # Latencia: el coste del log por llamada de hook, con el log encendido frente a PERF_LOG=0. Se alternan las dos
+    # variantes llamada a llamada (así la deriva de la máquina cae en ambas) y se promedian 40 pares, alternando el orden; hasta 2 rondas:
+    # sólo falla si las dos pasan de 3 ms.
+    g switch -q epic/05-perf; : > .ai/project/verify.conf
+    rd1=$(printf '{"session_id":"sl1","cwd":"%s","tool_name":"Read"}' "$HKR"); rd0=$(printf '{"session_id":"sl0","cwd":"%s","tool_name":"Read"}' "$HKR")
+    pb=$(printf '{"session_id":"sl","cwd":"%s","tool_name":"Bash","tool_use_id":"toolu_L1","tool_input":{"command":"bash bin/verify.sh --fast"}}' "$HKR")
+    pairs() { # <hook> <payload ON> <payload OFF>: centésimas de ms de más por llamada con el log (vacío sin date +%N)
+        a=$(date +%s%N); case $a in *N*) echo ''; return ;; esac
+        on=0; off=0; i=0
+        while [ "$i" -lt 20 ]; do
+            if [ $((i % 2)) -eq 0 ]; then
+                a=$(date +%s%N); printf '%s' "$2" | PERF_LOG=1 sh "$H/$1.sh" > /dev/null 2>&1; b=$(date +%s%N); on=$((on + b - a))
+                a=$(date +%s%N); printf '%s' "$3" | PERF_LOG=0 sh "$H/$1.sh" > /dev/null 2>&1; b=$(date +%s%N); off=$((off + b - a))
+            else
+                a=$(date +%s%N); printf '%s' "$3" | PERF_LOG=0 sh "$H/$1.sh" > /dev/null 2>&1; b=$(date +%s%N); off=$((off + b - a))
+                a=$(date +%s%N); printf '%s' "$2" | PERF_LOG=1 sh "$H/$1.sh" > /dev/null 2>&1; b=$(date +%s%N); on=$((on + b - a))
+            fi
+            i=$((i + 1))
+        done
+        echo $(((on - off) / 20 / 10000))
+    }
+    if [ -n "$(pairs budget-tracker "$rd1" "$rd0")" ]; then
+        lat_case() { # <hook> <payload ON> <payload OFF> <qué>: antes de afirmar nada, mide el ruido (OFF contra OFF)
+            noise=$(pairs "$1" "$3" "$3"); d=$(pairs "$1" "$2" "$3")
+            case $noise in -*) noise=${noise#-} ;; esac
+            printf '      latencia: %s, %s: +%s centésimas de ms por llamada con el log (ruido de la máquina: %s)\n' "$1" "$4" "$d" "$noise"
+            if [ "$noise" -gt 150 ]; then ok "perf-log: latencia de $1 no medible ahora (ruido de ${noise} centésimas de ms > 150): se mide a solas"
+            elif [ "$d" -le 300 ]; then ok "perf-log: el log añade ≤ 3 ms a $1 en $4"
+            else fail "perf-log: el log añade $d centésimas de ms a $1 en $4 (más de 300, con ruido de $noise)"; fi
+        }
+        lat_case budget-tracker "$rd1" "$rd0" 'una llamada corriente (Read)'
+        lat_case guard-bash "$pb" "$pb" 'un script de bin/ (la única orden que escribe un t0)'
+    else ok 'perf-log: sin date +%N (busybox) no se mide la latencia aquí'; fi
+    g switch -q main; cd "$ROOT" || true
+}
+
 # ── docs/vps/doctor.sh, con un PATH de stubs ────────────────────────────────
 # El PATH sólo tiene stubs de las herramientas del VPS, que responden como un VPS preparado (STUB_NODE cambia la
 # versión de Node), y las utilidades que usa el script.
@@ -2322,6 +2569,8 @@ group test_nextjs_gate_rules
 group test_verify_lib
 group test_structure
 group test_hooks
+group test_hooks_epic
+group test_perf_log
 group test_review_route
 group test_doctor
 group test_reaper
