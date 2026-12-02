@@ -20,10 +20,15 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
 
 1. `git fetch`; `sh bin/check-docs.sh --strict`; `sh bin/check-plan.sh <slug>`; `sh bin/phase-context.sh <slug>`. Lee el
    epic-plan (con `## Relevo` y `## Revisiones de tramo`, si los tiene) y las fases pendientes del mapa de `.ai/STATE.md`.
-   Si falla uno, STOP & ASK. Con `EPIC_MAX_CODE_FILES` > 0, cuenta los archivos de código de las fases y para si lo pasa.
+   Si falla uno, STOP & ASK. **Una épica a medias** (fases ya cerradas con `/phase`) es válida: las `HECHA` y las
+   `ESPERA_EVIDENCIA` no se rehacen ni cuentan para `EPIC_MAX_PHASES`, y empiezas por la primera pendiente. Antes de seguir:
+   una `POSPUESTA` o `SIN_PLANIFICAR` entre las pendientes (`/phase` la reactiva, `/plan-phase` la escribe), o una
+   `EN_CURSO`/`BLOQUEADA`/`VERIFICACION_ROJA` empezada con `/phase` (no existe aún `epic/<slug>`), es STOP & ASK: no
+   la rehagas por tu cuenta. Las fases cerradas tienen que estar ya en `origin/main`; si la épica usaba `Rama base`,
+   quítala del epic-plan y sigue en esa misma `epic/<slug>` (el paso 2 la reanuda). Con `EPIC_MAX_CODE_FILES` > 0, cuenta los archivos de código de las fases y para si lo pasa.
 2. **La rama es `epic/<slug>`**, desde `origin/main`. Si no existe: `git switch -c epic/<slug> origin/main`, la épica y la
-   primera fase pendiente pasan a `EN_CURSO` (cabecera y mapa, `.claude/skills/phase/SKILL.md §Estado de una fase`) y
-   el commit `chore(epic-<NN>): start`. Si existe (relevo, corte, STOP & ASK o verify rojo): `git switch epic/<slug>`,
+   primera fase pendiente pasan a `EN_CURSO` (cabecera y mapa, `.claude/skills/phase/SKILL.md §Estado de una fase`; lo
+   que ya lo está no cambia) y el commit `chore(epic-<NN>): start` (`--allow-empty` si no hay nada que commitear). Si existe (relevo, corte, STOP & ASK o verify rojo): `git switch epic/<slug>`,
    `git pull --ff-only` y el commit `chore(epic-<NN>): resume` si cambias algo. `<NN>` es el prefijo numérico del slug.
 3. **Reanudación.** La fase `EN_CURSO` (o `BLOQUEADA`, o `VERIFICACION_ROJA`) es por donde sigues. Las filas de su §9
    que ya tienen commit (`git log --oneline origin/main..HEAD`) no se repiten. Con el epic-plan en `## Relevo`, sigue
