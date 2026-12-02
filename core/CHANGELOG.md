@@ -3,6 +3,34 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.56.0] — 2026-12-02
+
+Medido sobre las épicas cerradas de `base-api`, `base-web` y `base-app` tras el 2.55.0: el revisor escalaba a Opus en cada fase `CAMBIO AUTORIZADO` (25 revisiones, 12,8M tokens, 4× una de Sonnet), `/plan-epic` rebotaba en P6 con 300k de contexto en 6 de 9 épicas, los guardianes de escritura bloqueaban rutas que la prosa de «No tocar» sólo nombraba, y el aviso de 150k saltaba antes de cerrar en 13 de 33 fases.
+
+### Añadido
+
+- `bin/review-route.sh <base>`: imprime las rutas del diff que marca la sección opcional `## Rutas` de `.ai/project/SENSITIVE-ZONES.md` y las migraciones que añaden un drop, un rename o un `->change()` en `up()` (no en `down()`). POSIX `sh` + `awk`, sale siempre 0. La semilla de `SENSITIVE-ZONES.md` trae un ejemplo comentado.
+- `.claude/agents/medidor.md`: subagente en Sonnet para las mediciones que escriben o ejecutan algo en una copia o en el scratchpad (lo que `explorer`, de sólo lectura, no puede hacer). Sustituye a `general-purpose`, que hereda el modelo de la sesión.
+- `bin/check-plan.sh`, **P9** (error): una ruta de «Crear», «Modificar» o «Borrar» que cae en «No tocar» (su ruta líder o las encadenadas) nunca podría escribirse; una viñeta con «salvo» o «excepto» queda exenta.
+- `bin/hooks/budget-tracker.sh`: `BUDGET_MAX_TOOLS` (150), `BUDGET_MAX_TOOLS_LIGHT` (80) y `BUDGET_MAX_CONTEXT` (185000), del entorno o de `.ai/project/verify.conf`, para afinar los topes por proyecto sin tocar archivos del kit.
+- `tests/structure.sh` (chequeo 10): `/review` cita `bin/review-route.sh` y su paso 4 no decide el modelo por `CAMBIO AUTORIZADO`; `plan-epic`, `plan-phase` y `review-epic` mandan las búsquedas a `explorer` y las mediciones a `medidor`; ningún subagente lista `Agent`.
+
+### Cambiado
+
+- `/review` (paso 4): el revisor corre **siempre en Sonnet**. Opus es una segunda pasada, con la misma base y las rutas de `bin/review-route.sh`, sólo si el informe de Sonnet deja un bloqueante en ellas o sigue parcial. En los 25 casos medidos, ~20 se habrían quedado en Sonnet.
+- `bin/check-plan.sh`, **P6**: un ámbito que registra una fase anterior de la épica que aún no está HECHA (su `COMMIT-SCOPES.md` en «Modificar» y el ámbito en su fila 1) vale para las siguientes.
+- `/plan-epic` registra el ámbito de commit de la épica en su commit de planificación y corre `bin/check-plan.sh <NN-slug> 01` en cuanto existe la fase 01; `/plan-phase` ya no manda registrarlo otra vez.
+- `bin/hooks/lib.sh`: de una viñeta de `### No tocar` sólo cuentan la ruta que la abre y las encadenadas a ella con «, », « y », « o » o « e »; una ruta a mitad de frase («Los 7 archivos de `app/` que…») es prosa y no bloquea.
+- `bin/hooks/guard-bash.sh`: `.key` y `.pem` sólo cuentan con un nombre delante del punto, así que el selector `.key` de un programa de `jq` ya no se toma por una llave.
+- `bin/hooks/budget-tracker.sh`: el aviso de contexto salta a **185k** tokens (antes 150k).
+- `tests/structure.sh` (chequeo 7): «sin herramientas de escritura» pasa a ser sólo de `reviewer` y `explorer`.
+
+### Al actualizar un proyecto
+
+- Añade a `.ai/project/SENSITIVE-ZONES.md` una sección `## Rutas` con los globs de las zonas sensibles (la semilla trae un ejemplo comentado): sin ella el revisor no escala nunca a Opus.
+- `bin/check-plan.sh` puede fallar con P9 en una fase ya escrita que lista una ruta en «Modificar» y en «No tocar».
+- Si el proyecto cambió su `.claude/settings.json` (conflicto), añade a mano `"Bash(sh bin/review-route.sh*)"` al `allow`.
+
 ## [2.55.0] — 2026-11-30
 
 ### Añadido
