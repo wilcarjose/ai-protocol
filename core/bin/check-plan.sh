@@ -12,6 +12,7 @@
 #       COMMIT-SCOPES.md, phase-<NN>-<FF>, o lo registra la fila 1)                    error
 #   P7  §5: una orden la deniega .claude/settings.json o la rechaza bin/hooks/guard-bash.sh   aviso
 #   P8  §5: un `grep` con `$` sin -F ni comillas simples                               aviso
+#   P9  ### Crear / Modificar / Borrar: la ruta cae en «No tocar» (su ruta líder o las encadenadas)  error
 #   P3, P4 y P5 se saltan en una fase que ya empezó (HECHA, EN_CURSO, BLOQUEADA,
 #   VERIFICACION_ROJA, ESPERA_EVIDENCIA). Un archivo que crea (P4) o borra (P3) una fase
 #   anterior de la épica que aún no está HECHA se da por bueno: las fases se redactan por
@@ -91,7 +92,7 @@ json_esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk '{ printf "%s
 phase_state() { sed -n '/^> \*\*Estado:\*\*/{s/^> \*\*Estado:\*\* *\([A-Z_]*\).*/\1/;p;q;}' "$1"; }
 
 # extract <fase.md>: «C|M|D<TAB>ruta», «K|B|W<TAB>texto» (span de un criterio, span con doble backtick o línea de bloque
-# con backtick) y «S<TAB>n<TAB>ámbitos<TAB>fila» (§9), «X<TAB>fila» (una fila de §9 sin tipo(ámbito):).
+# con backtick), «N<TAB>ruta» (la ruta líder de una viñeta de «No tocar» y las encadenadas) y «S<TAB>n<TAB>ámbitos<TAB>fila» (§9), «X<TAB>fila» (una fila de §9 sin tipo(ámbito):).
 extract() {
     awk '
         { line = $0 }
@@ -102,7 +103,17 @@ extract() {
         /^## / { h = substr(line, 4); sub(/^[0-9]+[a-z]?\. */, "", h); sub(/ +$/, "", h)
                  sec = (h == "Archivos") ? "A" : (h == "Criterios de éxito") ? "K" : (h == "Plan de commits") ? "P" : ""; ks = ""; fence = 0; next }
         /^---/ { sec = ""; next }
-        sec == "A" && /^### / { t = substr(line, 5); sub(/ +$/, "", t); ks = (t == "Crear") ? "C" : (t == "Modificar") ? "M" : (t == "Borrar") ? "D" : ""; next }
+        sec == "A" && /^### / { t = substr(line, 5); sub(/ +$/, "", t); ks = (t == "Crear") ? "C" : (t == "Modificar") ? "M" : (t == "Borrar") ? "D" : (t == "No tocar") ? "N" : ""; next }
+        sec == "A" && ks == "N" && line ~ /^[ \t]*[-*] / {
+            if (line ~ /salvo|excepto/) next
+            sub(/^[ \t]*[-*][ \t]+/, "", line)
+            while (substr(line, 1, 1) == "`") {
+                line = substr(line, 2); b = index(line, "`"); if (b == 0) break
+                tok = substr(line, 1, b - 1); line = substr(line, b + 1)
+                if (tok !~ /[ \t]/ && tok ~ /[\/.]/) { sub(/^\.\//, "", tok); print "N\t" tok }
+                if (match(line, /^(,[ \t]+|[ \t]+[yoe][ \t]+)`/)) line = substr(line, RLENGTH); else break
+            }
+            next }
         sec == "A" && ks != "" && line ~ /^[ \t]*[-*] / {
             a = index(line, "`"); if (a == 0) next
             r = substr(line, a + 1); b = index(r, "`"); if (b == 0) next
@@ -134,8 +145,24 @@ extract() {
 
 in_list() { case "$2" in *"$NL$1$NL"*) return 0 ;; esac; return 1; }
 
-# Pendientes de las fases anteriores de la épica que aún no están HECHA (lo que crean y lo que borran).
-PEND_C=$NL; PEND_D=$NL
+# nt_hit <ruta>: imprime la ruta de «No tocar» (NT) que cubre la ruta dada (igual, dentro de una carpeta «x/» o un glob).
+nt_hit() {
+    while IFS= read -r _t; do
+        [ -n "$_t" ] || continue
+        case $_t in
+            */) case $1 in "$_t"*) printf '%s' "$_t"; return 0 ;; esac ;;
+            *\**) case $1 in $_t) printf '%s' "$_t"; return 0 ;; esac ;;
+            *) [ "$1" != "$_t" ] || { printf '%s' "$_t"; return 0; } ;;
+        esac
+    done <<EOF_NT
+$NT
+EOF_NT
+    return 1
+}
+
+# Pendientes de las fases anteriores de la épica que aún no están HECHA (lo que crean y lo que borran, y los ámbitos de
+# commit que registran: su COMMIT-SCOPES.md y su fila 1).
+PEND_C=$NL; PEND_D=$NL; PEND_S=$NL
 printf '◆ check-plan: %s%s\n' "$E" "${FF:+/$FF}"
 for ph in "$AI/epics/$E"/phase-*.md; do
     [ -f "$ph" ] || continue
@@ -146,9 +173,9 @@ for ph in "$AI/epics/$E"/phase-*.md; do
         started=''
         case $st in HECHA|EN_CURSO|BLOQUEADA|VERIFICACION_ROJA|ESPERA_EVIDENCIA) started=1 ;; esac
         P_ERR=''; P_WARN=''
-        MODS=$NL; row1=''
+        MODS=$NL; row1=''; NT=$NL
         while IFS="$TAB" read -r kind a b c; do
-            case $kind in M) MODS=$MODS$a$NL ;; S) [ "$a" != 1 ] || row1=$c ;; esac
+            case $kind in M) MODS=$MODS$a$NL ;; N) NT=$NT$a$NL ;; S) [ "$a" != 1 ] || row1=$c ;; esac
         done < "$TMPD/rec"
         while IFS="$TAB" read -r kind a b c; do
             case $kind in
@@ -184,8 +211,10 @@ EOF
                 B)  P_ERR="$P_ERR  P2 §5: «$a» usa comillas invertidas dentro de la orden (doble backtick): la herramienta las toma por una sustitución$NL" ;;
                 W)  P_ERR="$P_ERR  P2 §5: la línea de bloque «$a» lleva comillas invertidas dentro de la orden$NL" ;;
                 C)  [ -z "$started" ] || continue
+                    h=$(nt_hit "$a") && P_ERR="$P_ERR  P9 ### Crear: $a cae en «No tocar» ($h)$NL"
                     if [ -e "$a" ] || [ -e "$ROOT/$a" ]; then in_list "$a" "$PEND_D" || P_ERR="$P_ERR  P3 ### Crear: $a ya existe en el árbol$NL"; fi ;;
                 M|D) [ -z "$started" ] || continue
+                    h=$(nt_hit "$a") && P_ERR="$P_ERR  P9 ### $([ "$kind" = M ] && echo Modificar || echo Borrar): $a cae en «No tocar» ($h)$NL"
                     p=${a%/}
                     if [ ! -e "$ROOT/$p" ] && ! in_list "$a" "$PEND_C"; then P_ERR="$P_ERR  P4 ### $([ "$kind" = M ] && echo Modificar || echo Borrar): $a no existe$NL"; fi
                     if [ "$kind" = D ] && [ -e "$ROOT/$p" ] && [ -f "$ROOT/$p" ]; then
@@ -200,6 +229,7 @@ EOF
                         case $one in phase-[0-9]*-[0-9]*) case ${one#phase-} in *[!0-9a-z-]*) ;; *) continue ;; esac ;; esac
                         printf '%s\n' "$one" | grep -qE '^phase-[0-9]+-[0-9]+[a-z]?$' && continue
                         in_list "$one" "$SCOPES" && continue
+                        in_list "$one" "$PEND_S" && continue
                         case $MODS in *"$NL.ai/project/COMMIT-SCOPES.md$NL"*) case $row1 in *"$one"*) continue ;; esac ;; esac
                         P_ERR="$P_ERR  P6 §9 fila $a: el ámbito «$one» no está registrado (RULES.md §Ámbitos de commit, COMMIT-SCOPES.md)$NL"
                     done ;;
@@ -217,9 +247,19 @@ EOF
         [ -n "$P_ERR$P_WARN" ] || printf '  ✓ phase-%s (%s)\n' "$f" "$st"
     fi
     if [ "$st" != HECHA ]; then
+        regs=''; r1s=''
         while IFS="$TAB" read -r kind a b c; do
-            case $kind in C) PEND_C=$PEND_C$a$NL ;; D) PEND_D=$PEND_D$a$NL ;; esac
+            case $kind in
+                C) PEND_C=$PEND_C$a$NL ;;
+                D) PEND_D=$PEND_D$a$NL ;;
+                M) [ "$a" != .ai/project/COMMIT-SCOPES.md ] || regs=1 ;;
+                S) [ "$a" != 1 ] || r1s=$b ;;
+            esac
         done < "$TMPD/rec"
+        # Lo que esta fase registra en COMMIT-SCOPES.md (con su fila 1) vale para las siguientes, aunque aún no esté escrito.
+        if [ -n "$regs" ]; then
+            for one in $(printf '%s' "$r1s" | tr ',' ' '); do PEND_S=$PEND_S$one$NL; done
+        fi
     fi
 done
 

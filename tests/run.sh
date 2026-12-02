@@ -1488,6 +1488,10 @@ files_add() {
 }
 # crit_raw <fase.md> <línea>: como criterion, pero la línea llega a awk por el entorno, sin interpretar comillas ni barras.
 crit_raw() { export L="$2"; awk_edit "$1" '/^## [0-9]+\. Restricciones/ { print ENVIRON["L"]; print "" } { print }'; }
+# nt_raw <fase.md> <línea>: la viñeta vacía de «### No tocar», con esa línea tal cual (llega a awk por el entorno).
+nt_raw() { export L="$2"; awk_edit "$1" '/^### No tocar$/ { s = 1 } s && /^-$/ { print ENVIRON["L"]; s = 0; next } { print }'; }
+# both <fase.md> <línea de No tocar> <ruta>: la ruta en «Modificar» y esa línea en «No tocar».
+both() { files_add "$1" Modificar "$3"; nt_raw "$1" "$2"; }
 # row <fase.md> <texto>: la fila 1 de «Plan de commits».
 row1() { awk_edit "$1" "/^\\| 1 \\|/ { print \"| 1 | \`$2\` |\"; next } { print }"; }
 # shellcheck disable=SC2016  # las comillas invertidas son literales
@@ -1523,6 +1527,9 @@ test_check_plan() {
         bad_case 'P4: Modificar de un archivo que no existe' 'P4 ### Modificar: app/Nope.php no existe' files_add $e/phase-03.md Modificar app/Nope.php
         bad_case 'P5: Borrar un archivo que un documento de .ai/ cita' 'P5 ### Borrar: bin/verify.sh sigue citado' files_add $e/phase-03.md Borrar bin/verify.sh
         bad_case 'P6: un ámbito sin registrar' 'P6 §9 fila 1: el ámbito «zzz»' row1 $e/phase-03.md 'feat(zzz): x'
+        bad_case 'P9: la misma ruta en Modificar y en No tocar' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar»' both $e/phase-03.md '- `.ai/project/COMMIT-SCOPES.md`: no cambia' .ai/project/COMMIT-SCOPES.md
+        bad_case 'P9: una carpeta de No tocar que cubre un Modificar' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar» (.ai/project/)' both $e/phase-03.md '- `.ai/project/`: no cambia' .ai/project/COMMIT-SCOPES.md
+        bad_case 'P9: una ruta encadenada con «y»' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar»' both $e/phase-03.md '- `docs/x.md` y `.ai/project/COMMIT-SCOPES.md`: no cambian' .ai/project/COMMIT-SCOPES.md
         row1 $e/phase-03.md 'feat(api): x'
         cp $e/phase-03.md "$WORK/p03.bak"
         # Los que se aceptan.
@@ -1536,6 +1543,20 @@ test_check_plan() {
         files_add $e/phase-03b.md Modificar .ai/project/COMMIT-SCOPES.md; row1 $e/phase-03b.md 'docs(zzz): register zzz in COMMIT-SCOPES'
         run 0 'un ámbito nuevo registrado en la fila 1' '✓ phase-03b' 02-paquete 03b
         rm $e/phase-03b.md
+        # Un ámbito que registra una fase anterior pendiente vale para las siguientes (P6).
+        cp $e/phase-02.md "$WORK/p02.bak"
+        files_add $e/phase-02.md Modificar .ai/project/COMMIT-SCOPES.md; row1 $e/phase-02.md 'docs(zzz): register zzz'; row1 $e/phase-03.md 'feat(zzz): x'
+        run 0 'un ámbito que registra una fase anterior pendiente' '✓ phase-03' 02-paquete 03
+        row1 $e/phase-03.md 'feat(yyy): x'
+        run 1 'un ámbito que ninguna fase anterior registra' 'P6 §9 fila 1: el ámbito «yyy»' 02-paquete 03
+        cp "$WORK/p02.bak" $e/phase-02.md; cp "$WORK/p03.bak" $e/phase-03.md
+        # P9 no salta con «salvo» ni con una ruta a mitad de frase.
+        both $e/phase-03.md '- `.ai/project/` salvo `COMMIT-SCOPES.md`: sólo ese cambia' .ai/project/COMMIT-SCOPES.md
+        run 0 'P9: la viñeta con «salvo» no choca' '✓ phase-03' 02-paquete 03
+        cp "$WORK/p03.bak" $e/phase-03.md
+        both $e/phase-03.md '- Todo lo que cita `.ai/project/COMMIT-SCOPES.md` sigue igual' .ai/project/COMMIT-SCOPES.md
+        run 0 'P9: una ruta a mitad de frase no choca' '✓ phase-03' 02-paquete 03
+        cp "$WORK/p03.bak" $e/phase-03.md
         # Los avisos.
         crit_raw $e/phase-03.md '- [ ] `git push --force origin x`'
         crit_raw $e/phase-03.md '- [ ] `grep -c "^a$" f.txt`'
