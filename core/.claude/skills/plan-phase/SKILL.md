@@ -68,6 +68,13 @@ uno o dos entregables, el contrato sin cambios y, si la plantilla lo pide, «Mig
 
 ### Coherencia interna
 
+- **Búsquedas y mediciones, a un subagente.** Lo que sólo lee (rutas, usos, conteos, el código del repo hermano) va a
+  `explorer` (Haiku); lo que escribe o ejecuta en una copia (un build, qué rompería un cambio) va a `medidor` (Sonnet).
+  Nunca a `general-purpose`: hereda Opus. Cada archivo que la fase toca sale de ahí, no de leerlo a mano en esta sesión.
+- **«No tocar»:** la ruta de una viñeta va al principio, entre comillas invertidas (varias, unidas con «, » o « y »);
+  lo demás de la viñeta es prosa y el guardián no la lee. Una ruta de «Crear», «Modificar» o «Borrar» que cae en una
+  viñeta de «No tocar» es un error de `bin/check-plan.sh` (P9); una exclusión parcial dice «salvo» o «excepto».
+
 - **Ruta de una evidencia.** La que crea la fase es siempre `.ai/epics/<NN-slug>/evidence/<FF>-<nombre>.txt`, la misma
   en «Crear», en los criterios y en el epic-plan (`cierre.md §Cierre de fase` paso 3). Una ruta que empieza en
   `evidence/` es otro archivo desde la raíz del repo.
@@ -76,10 +83,11 @@ uno o dos entregables, el contrato sin cambios y, si la plantilla lo pide, «Mig
   Si la fase retira, renombra o cambia cómo se llega a algo (una ruta, una clase, una clave de traducción), busca
   con `grep` sus usos en el código **y en los tests**: cada archivo que lo usa entra en la fase, y ninguno queda en
   «No tocar». Antes de cerrar el §4, contrástalo con los supuestos del traspaso de la fase anterior
-  (`sh bin/handoff.sh`) y con todo lo que el §2 o el §3 mandan escribir (una nota, un test, una fila). Una fase que
-  crea una feature o una entidad lista `.ai/project/COMMIT-SCOPES.md` en «Modificar»; si **estrena** un ámbito, su
-  registro va en la **primera** fila del Plan de commits (`bin/check-protocol.sh` falla en el primer commit que lo
-  usa). Una fase que instala una dependencia lista `.ai/project/DECISIONS.md` en «Modificar»
+  (`sh bin/handoff.sh`) y con todo lo que el §2 o el §3 mandan escribir (una nota, un test, una fila). El ámbito de
+  la feature lo registró `/plan-epic` en su commit de planificación: la fase lo usa y no lo lista. Si **estrena** uno
+  que la épica no registró (una fase suelta), lista `.ai/project/COMMIT-SCOPES.md` en «Modificar» y su registro va en
+  la **primera** fila del Plan de commits (`bin/check-protocol.sh` falla en el primer commit que lo usa; las fases
+  siguientes lo dan por registrado, P6). Una fase que instala una dependencia lista `.ai/project/DECISIONS.md` en «Modificar»
   (`.ai/WORKFLOW.md §Dependencia nueva`). **Cada ámbito del «Plan de commits»**, también el de `docs(backlog): …`, es
   un transversal de `.ai/RULES.md §Ámbitos de commit`, `phase-<NN>-<FF>`, uno de `.ai/project/COMMIT-SCOPES.md` o
   uno que la primera fila registra (P6 de `bin/check-plan.sh`).

@@ -3,6 +3,18 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [1.15.0] — 2026-12-02
+
+Compatible con el núcleo `>=2.56.0 <3.0.0` (trae `bin/review-route.sh` y el agente `medidor`).
+
+### Añadido
+
+- `.claude/settings.json`: `"Bash(sh bin/review-route.sh*)"` en el `allow`, para la segunda pasada de `/review` (núcleo 2.56.0).
+
+### Al actualizar un proyecto
+
+- Si el proyecto cambió su `.claude/settings.json` (conflicto), añade a mano `"Bash(sh bin/review-route.sh*)"` al `allow`.
+
 ## [1.14.0] — 2026-11-30
 
 Compatible con el núcleo `>=2.55.0 <3.0.0` (trae `bin/check-plan.sh`).

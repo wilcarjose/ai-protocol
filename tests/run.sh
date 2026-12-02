@@ -1426,6 +1426,14 @@ breaks_now() {
             hookdeny)  edit stacks/nextjs/.claude/settings.json 's/"Read(\.\/\.env)"/"Read(.\/.env*)"/' ;;
             plan-allow) edit stacks/laravel/.claude/settings.json 's/"Bash(sh bin\/check-plan.sh\*)", //' ;;
             plan-core) edit core/core.json '/"bin\/check-plan.sh",/d' ;;
+            route-allow) edit stacks/laravel/.claude/settings.json 's/"Bash(sh bin\/review-route.sh\*)", //' ;;
+            route-core) edit core/core.json '/"bin\/review-route.sh",/d' ;;
+            route-cita) edit core/.claude/skills/review/SKILL.md 's/bin\/review-route\.sh/bin\/otro.sh/' ;;
+            medidor-modelo) edit core/.claude/agents/medidor.md 's/^model: sonnet$/model: opus/' ;;
+            medidor-agent) edit core/.claude/agents/medidor.md 's/^tools: Read, /tools: Agent, Read, /' ;;
+            plan-explorer) edit core/.claude/skills/plan-phase/SKILL.md 's/`explorer`/`buscador`/g' ;;
+            plan-ambito) edit core/.claude/skills/plan-phase/SKILL.md 's/Si \*\*estrena\*\* uno/si **estrena** un ámbito, su/' ;;
+            route-contrato) edit core/.claude/skills/review/SKILL.md 's/sea cual sea el contrato de la fase/también en una fase `CAMBIO AUTORIZADO`/' ;;
             ruta-sin)  edit stacks/nextjs/.claude/rules/tests.md '/^paths:$/d' ;;
             ruta-tema) rm stacks/laravel/.claude/rules/rendimiento.md ;;
             ruta-imp)  printf '@../../.ai/rules/tests.md\n' >> stacks/expo/.claude/rules/tests.md ;;
@@ -1475,6 +1483,14 @@ test_structure() {
     breaks suelta   '«git push -u origin phase/01-demo/01 && gh pr view» no va suelta'
     breaks plan-allow 'stacks/laravel/.claude/settings.json no permite «sh bin/check-plan.sh'
     breaks plan-core 'core/bin/check-plan.sh no está en core.json'
+    breaks route-allow 'stacks/laravel/.claude/settings.json no permite «sh bin/review-route.sh'
+    breaks route-core 'core/bin/review-route.sh no está en core.json'
+    breaks route-cita 'no cita bin/review-route.sh'
+    breaks medidor-modelo 'el medidor corre en Sonnet, no en «opus»'
+    breaks medidor-agent 'tools incluye Agent'
+    breaks plan-ambito 'manda registrar el ámbito en la primera fila sin decir que /plan-epic ya lo registró'
+    breaks plan-explorer 'plan-phase/SKILL.md no manda las búsquedas o mediciones a `explorer`'
+    breaks route-contrato '«CAMBIO AUTORIZADO» no decide el modelo del revisor'
     breaks ruta-sin  'stacks/nextjs/.claude/rules/tests.md: falta «paths:»'
     breaks ruta-tema 'stacks/laravel/.claude/rules/rendimiento.md: falta el puente de .ai/rules/rendimiento.md'
     breaks ruta-imp  'stacks/expo/.claude/rules/tests.md: el cuerpo lleva «@»'
@@ -1488,8 +1504,83 @@ files_add() {
 }
 # crit_raw <fase.md> <línea>: como criterion, pero la línea llega a awk por el entorno, sin interpretar comillas ni barras.
 crit_raw() { export L="$2"; awk_edit "$1" '/^## [0-9]+\. Restricciones/ { print ENVIRON["L"]; print "" } { print }'; }
+# nt_raw <fase.md> <línea>: la viñeta vacía de «### No tocar», con esa línea tal cual (llega a awk por el entorno).
+nt_raw() { export L="$2"; awk_edit "$1" '/^### No tocar$/ { s = 1 } s && /^-$/ { print ENVIRON["L"]; s = 0; next } { print }'; }
+# both <fase.md> <línea de No tocar> <ruta>: la ruta en «Modificar» y esa línea en «No tocar».
+both() { files_add "$1" Modificar "$3"; nt_raw "$1" "$2"; }
 # row <fase.md> <texto>: la fila 1 de «Plan de commits».
 row1() { awk_edit "$1" "/^\\| 1 \\|/ { print \"| 1 | \`$2\` |\"; next } { print }"; }
+# ── bin/review-route.sh: qué del diff pide la segunda pasada del revisor en Opus ──
+# shellcheck disable=SC2016  # las comillas invertidas son literales
+test_review_route() {
+    printf '  ◆ bin/review-route.sh\n'
+    for sh_ in sh dash busybox; do
+        [ "$sh_" = sh ] || command -v "$sh_" > /dev/null 2>&1 || continue
+        [ "$sh_" != busybox ] || sh_='busybox sh'
+        d="$WORK/route-$(printf '%s' "$sh_" | tr -d ' ')"
+        mkdir -p "$d/bin" "$d/.ai/project" "$d/database/migrations" "$d/app/Services/Auth" "$d/app/Billing" "$d/docs" "$d/app/Comentado"
+        cp "$ROOT/core/bin/review-route.sh" "$d/bin/"
+        cd "$d" || return
+        git init -q -b main .
+        cat > .ai/project/SENSITIVE-ZONES.md <<'EOZ'
+# Zonas sensibles
+
+<!-- ejemplo
+## Rutas
+- `app/Comentado/**`
+-->
+
+## Rutas
+
+- `app/Services/Auth/**` y `**/Billing/**`: la autenticación y los pagos
+- `*Token*`
+
+## Otra
+- `docs/**`
+EOZ
+        echo base > README.md
+        git add -A && git -c user.email=t@t -c user.name=t commit -qm base
+        base=$(git rev-parse --short HEAD)
+        rr() { $sh_ bin/review-route.sh "$@" 2>&1; }
+        got=$(rr "$base"); [ -z "$got" ] && ok "$sh_: review-route: un diff vacío no imprime nada" || fail "$sh_: review-route: un diff vacío imprimió «$got»"
+        echo a > README.md; echo a > docs/a.md; echo a > app/Comentado/c.php
+        git add -A && git -c user.email=t@t -c user.name=t commit -qm docs
+        got=$(rr "$base"); [ -z "$got" ] && ok "$sh_: review-route: lo que no casa (README, docs, un glob comentado, otra sección) no imprime nada" || fail "$sh_: review-route: imprimió «$got» sin ruta sensible"
+        echo a > app/Services/Auth/X.php; echo a > app/Billing/P.php; echo a > app/PersonalAccessToken.php
+        git add -A && git -c user.email=t@t -c user.name=t commit -qm auth
+        got=$(rr "$base")
+        if [ "$got" = "app/Billing/P.php
+app/PersonalAccessToken.php
+app/Services/Auth/X.php" ]; then ok "$sh_: review-route: imprime las rutas que casan (líder, encadenada con «y» y comodín *Token*)"
+        else fail "$sh_: review-route: las rutas no son las esperadas («$got»)"; fi
+        base2=$(git rev-parse --short HEAD)
+        cat > database/migrations/2026_add.php <<'EOM'
+<?php
+return new class {
+    public function up(): void { Schema::table('a', fn ($t) => $t->string('x')); }
+    public function down(): void { Schema::dropIfExists('a'); }
+};
+EOM
+        git add -A && git -c user.email=t@t -c user.name=t commit -qm add
+        got=$(rr "$base2"); [ -z "$got" ] && ok "$sh_: review-route: una migración aditiva con dropIfExists en down() no es destructiva" || fail "$sh_: review-route: una migración aditiva imprimió «$got»"
+        cat > database/migrations/2026_drop.php <<'EOM'
+<?php
+return new class {
+    public function up(): void {
+        Schema::table('a', function ($t) { $t->dropColumn('x'); });
+    }
+    public function down(): void { }
+};
+EOM
+        git add -A && git -c user.email=t@t -c user.name=t commit -qm drop
+        got=$(rr "$base2")
+        [ "$got" = 'migración destructiva: database/migrations/2026_drop.php' ] && ok "$sh_: review-route: un dropColumn en up() es una migración destructiva" || fail "$sh_: review-route: un dropColumn en up() imprimió «$got»"
+        rm .ai/project/SENSITIVE-ZONES.md
+        got=$(rr "$base"); [ "$got" = 'migración destructiva: database/migrations/2026_drop.php' ] && ok "$sh_: review-route: sin la sección sólo quedan las migraciones destructivas" || fail "$sh_: review-route: sin zonas imprimió «$got»"
+        got=$(rr); rc=$?; [ -z "$got" ] && [ "$rc" = 0 ] && ok "$sh_: review-route: sin <base> sale 0 sin imprimir" || fail "$sh_: review-route sin base: rc $rc, «$got»"
+        cd "$ROOT" || return
+    done
+}
 # shellcheck disable=SC2016  # las comillas invertidas son literales
 test_check_plan() {
     printf '◆ bin/check-plan.sh\n'
@@ -1523,6 +1614,9 @@ test_check_plan() {
         bad_case 'P4: Modificar de un archivo que no existe' 'P4 ### Modificar: app/Nope.php no existe' files_add $e/phase-03.md Modificar app/Nope.php
         bad_case 'P5: Borrar un archivo que un documento de .ai/ cita' 'P5 ### Borrar: bin/verify.sh sigue citado' files_add $e/phase-03.md Borrar bin/verify.sh
         bad_case 'P6: un ámbito sin registrar' 'P6 §9 fila 1: el ámbito «zzz»' row1 $e/phase-03.md 'feat(zzz): x'
+        bad_case 'P9: la misma ruta en Modificar y en No tocar' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar»' both $e/phase-03.md '- `.ai/project/COMMIT-SCOPES.md`: no cambia' .ai/project/COMMIT-SCOPES.md
+        bad_case 'P9: una carpeta de No tocar que cubre un Modificar' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar» (.ai/project/)' both $e/phase-03.md '- `.ai/project/`: no cambia' .ai/project/COMMIT-SCOPES.md
+        bad_case 'P9: una ruta encadenada con «y»' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar»' both $e/phase-03.md '- `docs/x.md` y `.ai/project/COMMIT-SCOPES.md`: no cambian' .ai/project/COMMIT-SCOPES.md
         row1 $e/phase-03.md 'feat(api): x'
         cp $e/phase-03.md "$WORK/p03.bak"
         # Los que se aceptan.
@@ -1536,6 +1630,20 @@ test_check_plan() {
         files_add $e/phase-03b.md Modificar .ai/project/COMMIT-SCOPES.md; row1 $e/phase-03b.md 'docs(zzz): register zzz in COMMIT-SCOPES'
         run 0 'un ámbito nuevo registrado en la fila 1' '✓ phase-03b' 02-paquete 03b
         rm $e/phase-03b.md
+        # Un ámbito que registra una fase anterior pendiente vale para las siguientes (P6).
+        cp $e/phase-02.md "$WORK/p02.bak"
+        files_add $e/phase-02.md Modificar .ai/project/COMMIT-SCOPES.md; row1 $e/phase-02.md 'docs(zzz): register zzz'; row1 $e/phase-03.md 'feat(zzz): x'
+        run 0 'un ámbito que registra una fase anterior pendiente' '✓ phase-03' 02-paquete 03
+        row1 $e/phase-03.md 'feat(yyy): x'
+        run 1 'un ámbito que ninguna fase anterior registra' 'P6 §9 fila 1: el ámbito «yyy»' 02-paquete 03
+        cp "$WORK/p02.bak" $e/phase-02.md; cp "$WORK/p03.bak" $e/phase-03.md
+        # P9 no salta con «salvo» ni con una ruta a mitad de frase.
+        both $e/phase-03.md '- `.ai/project/` salvo `COMMIT-SCOPES.md`: sólo ese cambia' .ai/project/COMMIT-SCOPES.md
+        run 0 'P9: la viñeta con «salvo» no choca' '✓ phase-03' 02-paquete 03
+        cp "$WORK/p03.bak" $e/phase-03.md
+        both $e/phase-03.md '- Todo lo que cita `.ai/project/COMMIT-SCOPES.md` sigue igual' .ai/project/COMMIT-SCOPES.md
+        run 0 'P9: una ruta a mitad de frase no choca' '✓ phase-03' 02-paquete 03
+        cp "$WORK/p03.bak" $e/phase-03.md
         # Los avisos.
         crit_raw $e/phase-03.md '- [ ] `git push --force origin x`'
         crit_raw $e/phase-03.md '- [ ] `grep -c "^a$" f.txt`'
@@ -1618,6 +1726,9 @@ test_hooks() {
 - `config/app.json`
 - `src/gen/*.ts`
 - prosa sin ruta
+- Los 7 archivos de `app/` que leen `x.y`: una ruta a mitad de frase es prosa
+- `lib/a.php` y `lib/b.php`, `lib/c.php`: rutas encadenadas al líder
+- El resto de `docs/x.md`: sólo cambia la nota
 
 ### Otro
 
@@ -1655,6 +1766,11 @@ EOP
     hk guard-write 0 'No tocar: la prosa de alrededor no cuenta' "$(hkw "$HKR/signOut")"
     hk guard-write 0 'No tocar: un comentario HTML (varias líneas) no cuenta' "$(hkw "$HKR/src/oculto2.ts")"
     hk guard-write 0 'una ruta libre de la fase' "$(hkw "$HKR/src/libre.ts")"
+    hk guard-write 0 'No tocar: una carpeta a mitad de frase no la bloquea' "$(hkw "$HKR/app/ValueObjects/Brand.php")"
+    hk guard-write 0 'No tocar: un archivo a mitad de frase no se bloquea' "$(hkw "$HKR/docs/x.md")"
+    hk guard-write 2 'No tocar: la ruta líder de una cadena' "$(hkw "$HKR/lib/a.php")" 'No tocar'
+    hk guard-write 2 'No tocar: la segunda ruta encadenada con «y»' "$(hkw "$HKR/lib/b.php")" 'No tocar'
+    hk guard-write 2 'No tocar: la tercera ruta encadenada con coma' "$(hkw "$HKR/lib/c.php")" 'No tocar'
     hk guard-write 0 'fuera del repo' "$(hkw "$WORK/hooks-nogit/a.txt")"
     hk guard-write 2 'NotebookEdit' "$(printf '{"cwd":"%s","tool_input":{"notebook_path":"%s/config/app.json"}}' "$HKR" "$HKR")"
     hk guard-write 0 'payload vacío' ''
@@ -1669,6 +1785,11 @@ EOP
     hk guard-bash 2 'node -e readFileSync(".env")' "$(hkb "node -e 'require(\"fs\").readFileSync(\".env\")'")"
     hk guard-bash 2 'cp .env a /tmp' "$(hkb 'cp /home/x/base-api/.env /tmp/e')"
     hk guard-bash 0 'ls .env' "$(hkb 'ls .env')"
+    hk guard-bash 0 'jq con el selector .key sobre un JSON no es un secreto' "$(hkb "jq -r '.paths | to_entries[] | .key as \$p | .value' docs/contract/openapi.json")"
+    hk guard-bash 2 'cat server.key' "$(hkb 'cat server.key')" 'secreto'
+    hk guard-bash 2 'cat ~/.ssh/id_rsa' "$(hkb 'cat ~/.ssh/id_rsa')"
+    hk guard-bash 2 'jq sobre el .env de un repo hermano' "$(hkb 'jq . ../base-web/.env')"
+    hk guard-bash 2 'sed sobre una llave .pem' "$(hkb 'sed -n 1,5p api.pem')"
     hk guard-bash 0 'test -f .env' "$(hkb 'test -f .env && echo si')"
     hk guard-bash 0 'git check-ignore .env' "$(hkb 'git check-ignore .env')"
     hk guard-bash 0 'cat .env.example' "$(hkb 'cat .env.example')"
@@ -1693,6 +1814,7 @@ EOF")"
     hk guard-bash 2 'fase: echo x >> CLAUDE.md' "$(hkb 'echo x >> CLAUDE.md')"
     hk guard-bash 2 'fase: writeFileSync de CLAUDE.md' "$(hkb "node -e 'fs.writeFileSync(\"CLAUDE.md\",\"\")'")"
     hk guard-bash 2 'fase: writeFileSync en No tocar' "$(hkb "node -e 'fs.writeFileSync(\"src/legacy/a.ts\",\"\")'")" 'No tocar'
+    hk guard-bash 0 'fase: escribir una ruta que la prosa de No tocar nombra a mitad de frase' "$(hkb "node -e 'fs.writeFileSync(\"app/Brand.php\",\"\")'")"
     hk guard-bash 2 'fase: sed -i en No tocar' "$(hkb 'sed -i s/a/b/ config/app.json')"
     hk guard-bash 2 'fase: tee -a CLAUDE.md' "$(hkb 'echo a | tee -a CLAUDE.md')"
     hk guard-bash 0 'fase: bash bin/verify.sh 2>&1 | tail' "$(hkb 'bash bin/verify.sh 2>&1 | tail')"
@@ -1730,6 +1852,38 @@ EOF")"
     bt 111 phase/02-paquete/03 150 - 'con agent_id no cuenta' "$(cat "$WORK/hooks-agent.json")"
     bt 111 phase/02-paquete/03 150 'Llevas 112/150' 'un agent_id dentro de tool_response no lo falsea' \
         "$(printf '{"session_id":"s1","cwd":"%s","tool_name":"Bash","tool_response":{"stdout":"{\\"agent_id\\":\\"x\\"}","agent_id":"x"}}' "$HKR")"
+    # El contexto (cada 5 llamadas, con la última «usage» del transcript) y los topes configurables.
+    ctx_tp() { printf '{"type":"assistant","message":{"usage":{"input_tokens":2,"cache_read_input_tokens":%s,"cache_creation_input_tokens":0,"output_tokens":9}}}\n' "$1" > "$WORK/hooks-tp.jsonl"; }
+    ctx_pl=$(printf '{"session_id":"s1","cwd":"%s","tool_name":"Read","transcript_path":"%s/hooks-tp.jsonl"}' "$HKR" "$WORK")
+    ctx_tp 160000
+    bt 4 phase/02-paquete/03 150 - 'con 160k de contexto no avisa (el umbral es 185k)' "$ctx_pl"
+    ctx_tp 190000
+    bt 4 phase/02-paquete/03 150 'El contexto ya pasa de 185k' 'con 190k de contexto avisa' "$ctx_pl"
+    ctx_tp 160000
+    BUDGET_MAX_CONTEXT=100000; export BUDGET_MAX_CONTEXT
+    bt 4 phase/02-paquete/03 150 'El contexto ya pasa de 100k' 'BUDGET_MAX_CONTEXT del entorno baja el umbral' "$ctx_pl"
+    unset BUDGET_MAX_CONTEXT
+    mkdir -p "$HKR/.ai/project"
+    printf 'BUDGET_MAX_CONTEXT=${BUDGET_MAX_CONTEXT:-120000}\n' > "$HKR/.ai/project/verify.conf"
+    bt 4 phase/02-paquete/03 150 'El contexto ya pasa de 120k' 'BUDGET_MAX_CONTEXT de verify.conf baja el umbral' "$ctx_pl"
+    BUDGET_MAX_CONTEXT=170000; export BUDGET_MAX_CONTEXT
+    bt 4 phase/02-paquete/03 150 - 'el entorno gana a verify.conf' "$ctx_pl"
+    unset BUDGET_MAX_CONTEXT
+    printf 'BUDGET_MAX_CONTEXT=abc\n' > "$HKR/.ai/project/verify.conf"
+    bt 4 phase/02-paquete/03 150 - 'un valor no numérico en verify.conf vuelve al defecto' "$ctx_pl"
+    printf 'BUDGET_MAX_TOOLS=4\n' > "$HKR/.ai/project/verify.conf"
+    rm -f "$RT/budget-s1"; bt_o=''
+    for _ in 1 2 3; do bt_o=$(printf '{"session_id":"s1","cwd":"%s","tool_name":"Read"}' "$HKR" | sh "$H/budget-tracker.sh" 2>&1); done
+    if printf '%s' "$bt_o" | grep -qF 'Llevas 3/4'; then ok 'hooks: budget-tracker: BUDGET_MAX_TOOLS de verify.conf mueve el tope de llamadas'
+    else fail "hooks: budget-tracker: BUDGET_MAX_TOOLS de verify.conf (imprimió «$bt_o»)"; fi
+    printf 'BUDGET_MAX_TOOLS_LIGHT=4\n' > "$HKR/.ai/project/verify.conf"
+    cp .ai/epics/02-paquete/phase-03.md "$WORK/hooks-ph.bak"
+    sed 's/^> \*\*Estado:\*\* EN_CURSO/&\n> **Modo:** ligero/' "$WORK/hooks-ph.bak" > .ai/epics/02-paquete/phase-03.md
+    rm -f "$RT/budget-s1"; bt_o=''
+    for _ in 1 2 3; do bt_o=$(printf '{"session_id":"s1","cwd":"%s","tool_name":"Read"}' "$HKR" | sh "$H/budget-tracker.sh" 2>&1); done
+    if printf '%s' "$bt_o" | grep -qF 'Llevas 3/4'; then ok 'hooks: budget-tracker: BUDGET_MAX_TOOLS_LIGHT mueve el tope de una fase ligera'
+    else fail "hooks: budget-tracker: BUDGET_MAX_TOOLS_LIGHT (imprimió «$bt_o»)"; fi
+    cp "$WORK/hooks-ph.bak" .ai/epics/02-paquete/phase-03.md; rm -rf "$HKR/.ai/project"; rm -f "$RT/budget-s1"
     g switch -q main
     bt 111 phase/02-paquete/03 150 - 'fuera de una fase no imprime'
     if [ -z "$(g status --porcelain)" ]; then ok 'hooks: budget-tracker no ensucia git status'; else fail 'hooks: budget-tracker ensucia git status'; fi
@@ -2168,6 +2322,7 @@ group test_nextjs_gate_rules
 group test_verify_lib
 group test_structure
 group test_hooks
+group test_review_route
 group test_doctor
 group test_reaper
 group test_staging

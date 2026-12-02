@@ -118,7 +118,7 @@ if [ "$SKIP" = 0 ]; then
                 s = substr(s, RSTART + RLENGTH)
             }
             if (!tok && (index(c, "id_rsa") || index(c, "id_ed25519") || index(c, "credentials.json") || index(c, "~/.ssh/") || index(c, "~/.aws/") || index(c, ".config/gh/hosts.yml"))) tok = 1
-            if (!tok && c ~ (L "[A-Za-z0-9_-]*\\.(key|pem)" "($|[ \t\"" Q "|)>])")) tok = 1
+            if (!tok && c ~ (L "[A-Za-z0-9_-]+\\.(key|pem)" "($|[ \t\"" Q "|)>])")) tok = 1
             if (!tok) exit
             if (c ~ /(^|[^A-Za-z0-9_.-])(cat|head|tail|sed|awk|grep|egrep|rg|less|more|strings|xxd|od|base64|jq|cut|sort|diff|cmp|source|cp|mv|scp|rsync|curl|tee|node|python3?|php|perl|ruby|xargs)([ \t;|&)]|$)/) print "x"
         }' < /dev/null)

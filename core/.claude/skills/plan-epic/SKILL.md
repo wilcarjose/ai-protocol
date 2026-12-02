@@ -22,13 +22,18 @@ Argumentos: `$ARGUMENTS`. Una épica que ya existe (`<NN-slug>`), un paquete de 
   y `.ai/BACKLOG.md`, el índice y una línea por fila de `sh bin/phase-context.sh` (el contrato con el repo hermano está
   en `.ai/project/CONTRACT.md`), y enteras sólo las entradas que cita la épica (`--decision`) y las filas de su área
   (`grep`); de `FEATURES.md` y `GLOSSARY.md`, sólo las filas de su área. Las búsquedas ruidosas (rutas, usos,
-  conteos, el código del repo hermano) van al subagente `explorer`, con preguntas cerradas. Las mediciones que
-  escriben archivos (copia temporal, build, servidor, sondas) se delegan a un subagente con un encargo cerrado (qué
-  medir y qué devolver: la salida de cada orden y su conclusión), y las sondas de una misma copia van en un solo
-  script, no una orden por turno.
+  conteos, el código del repo hermano) van **siempre** al subagente `explorer` (Haiku, sólo lee), con preguntas
+  cerradas. Las mediciones que escriben archivos (copia temporal, build, servidor, sondas) van al subagente `medidor`
+  (Sonnet) con un encargo cerrado (dónde, qué medir y qué devolver: la salida de cada orden y su conclusión), y las
+  sondas de una misma copia van en un solo script, no una orden por turno. `general-purpose` no: hereda el modelo de
+  esta sesión (Opus) y cada medición cuesta de 0,3 a 3M de tokens.
 - Haz la lectura en frío de `CLAUDE.md §Orden de lectura` con `sh bin/phase-context.sh <NN-slug>`; **si la épica es
   nueva y su carpeta aún no existe, sin argumentos** (con un slug que no existe sale 1). Además, `.ai/PROTOCOL.md` y
   el epic-plan si la épica ya existe. Para una fase, `sh bin/phase-context.sh <epica> <FF>` trae lo que dejó la anterior.
+- **El ámbito de commit de la épica se decide aquí, no en la última fase.** Lee `.ai/project/COMMIT-SCOPES.md` (es
+  corto): si el área de la épica ya tiene ámbito, úsalo. Si estrena uno (`legal`, `exports`…), regístralo tú, con su
+  línea, en el commit de planificación; las fases lo usan sin registrarlo. `bin/check-plan.sh` falla (P6) con un
+  ámbito que ni está registrado ni registra una fase anterior, y hacerlo al final cuesta lo de seguir 100k tokens más.
 - Lee `.ai/project/GLOSSARY.md`: los términos del negocio y su nombre en el código, que va en inglés. La épica usa
   esos nombres y, si introduce un término, lo dice para que la fase que lo crea añada su fila.
 - **Lee el código real** de la zona que se va a tocar y mide lo que se pueda medir (`grep`, conteos,
@@ -167,7 +172,9 @@ varios merges intermedios que no se quieren en `main`.
 
 ## Antes de dar la épica por lista
 
-1. Cada fase con `/plan-phase`, hasta su propio «Antes de dar el plan por listo».
+1. Cada fase con `/plan-phase`, hasta su propio «Antes de dar el plan por listo». **Corre
+   `sh bin/check-plan.sh <NN-slug> 01` en cuanto exista la fase 01**, antes de redactar las demás: un error de rutas
+   o de ámbitos falla igual en todas, y a esa altura el contexto es de ~120k, no de ~300k.
 2. El criterio de cierre, medido como un criterio de fase.
 3. **Las dependencias que trae un generador** (un CLI como el de shadcn/ui, un `init`) no se escriben de memoria: lo
    que pide lo decide a menudo un registro remoto, no la versión del CLI. Se autorizan con la lista que imprime su

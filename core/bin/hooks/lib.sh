@@ -159,12 +159,16 @@ prot_awk() {
             }
             if (line ~ /^#/) { sec = (line ~ /^### No tocar/); next }
             if (!sec || line !~ /^[ \t]*[-*] /) next
-            while ((a = index(line, "`")) > 0) {
-                line = substr(line, a + 1); b = index(line, "`")
+            # Sólo cuenta la ruta líder de la viñeta (la que la abre entre comillas invertidas) y las encadenadas a ella
+            # con «, », « y », « o » o « e »; una ruta a mitad de frase («Los 7 archivos de `app/` que…») es prosa.
+            sub(/^[ \t]*[-*][ \t]+/, "", line)
+            while (substr(line, 1, 1) == "`") {
+                line = substr(line, 2); b = index(line, "`")
                 if (b == 0) break
                 tok = substr(line, 1, b - 1); line = substr(line, b + 1)
-                if (tok ~ /[ \t]/ || tok !~ /[\/.]/) continue
-                nt[++nn] = norm(tok)
+                if (tok !~ /[ \t]/ && tok ~ /[\/.]/) nt[++nn] = norm(tok)
+                if (match(line, /^(,[ \t]+|[ \t]+[yoe][ \t]+)`/)) line = substr(line, RLENGTH)
+                else break
             }
             next
         }

@@ -198,7 +198,7 @@ La **única** regla sobre commits; los demás archivos la citan.
 
 ## Tope de la fase
 
-`bin/hooks/budget-tracker.sh` cuenta las llamadas (150; 80 si es `ligero`) y el contexto (150k tokens), y avisa al 75 % y al tope.
+`bin/hooks/budget-tracker.sh` cuenta las llamadas (150; 80 si es `ligero`) y el contexto (185k tokens), y avisa al 75 % y al tope (se afinan en `.ai/project/verify.conf`: `BUDGET_MAX_TOOLS`, `BUDGET_MAX_TOOLS_LIGHT`, `BUDGET_MAX_CONTEXT`).
 Al tope, cierra `BLOQUEADA` (qué filas están hechas, qué falta y dónde quedó) y sigue en sesión nueva; dos veces → `/plan-phase`.
 
 ## Verificación

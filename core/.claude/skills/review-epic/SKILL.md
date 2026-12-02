@@ -33,7 +33,7 @@ en `.ai/PROTOCOL.md` y en el archivo de los tokens (§5), y nada más. **No arre
 4. El código: `git log --oneline --grep='(phase-<NN>-'` da los commits de la épica, y `git diff --stat <padre del
    primer chore(phase-<NN>-<FF>): start>..<HEAD>` su alcance. Lo que se contrasta se lee en el repo, no en el
    RESULTADO (`.ai/WORKFLOW.md §El ciclo obligatorio`, la regla del `grep`). Las búsquedas ruidosas (conteos, usos,
-   si algo existe) van al subagente `explorer`, con preguntas cerradas.
+   si algo existe) van al subagente `explorer`, con preguntas cerradas; lo que escribe o ejecuta en una copia, a `medidor` (Sonnet), nunca a `general-purpose`.
 
 ## 2. Qué comprobar
 
