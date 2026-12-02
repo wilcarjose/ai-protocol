@@ -52,6 +52,11 @@
 # node -e en el §5, que ahora vigilan los hooks). El resto, igual.
 #
 # <stack> <sesión> <caracteres>
+# 2026-12-02 (core 2.56.0): el ejecutor sube ~109 (phase/SKILL.md §Tope: el umbral de 185k y las variables BUDGET_* de
+# verify.conf); plan-fase sube 861 en laravel (+1,2 %: el ámbito lo registra /plan-epic, las búsquedas a explorer y las
+# mediciones a medidor, y la regla de «No tocar»); el revisor sube 892 (+2,3 %: /review y reviewer.md dicen cómo es la
+# segunda pasada en Opus). nextjs y expo: el ejecutor, +109 como en laravel. Se actualizan las líneas a lo medido.
+#
 # 2026-11-30 (core 2.55.0, bloque D+E): plan-fase baja de 81205 a 69246 en laravel (−11959, −14,7 %; nextjs y expo, igual):
 # plan-phase/SKILL.md pasa de 36907 a unos 24600 caracteres, sin anécdotas y con P1-P8 en bin/check-plan.sh, y
 # plan-epica baja 1214. cualquiera sube a 4759 (la frase de CLAUDE.md sobre los puentes de .claude/rules/) y el ejecutor
@@ -59,8 +64,8 @@
 # líneas a lo medido.
 #
 laravel cualquiera 4759
-laravel ejecutor 52676
-nextjs ejecutor 54852
-expo ejecutor 57202
-laravel plan-fase 69246
-laravel revisor 38958
+laravel ejecutor 52785
+nextjs ejecutor 54961
+expo ejecutor 57311
+laravel plan-fase 70107
+laravel revisor 39850

@@ -35,8 +35,10 @@
 #                     documenta, y su «name» es el de su archivo o carpeta. Un
 #                     subagente fija model (haiku, sonnet, opus, fable, inherit
 #                     o un id claude-…), maxTurns (1–100) y, si lo lleva,
-#                     effort; no tiene Edit, Write ni NotebookEdit en «tools»
-#                     y los niega en «disallowedTools». Una skill sólo lleva
+#                     effort; ninguno lista Agent en «tools»; reviewer y
+#                     explorer no tienen Edit, Write ni NotebookEdit en «tools»
+#                     y los niegan en «disallowedTools»; el medidor (que escribe
+#                     en su copia) corre en Sonnet. Una skill sólo lleva
 #                     model o effort con «context: fork»: en la sesión, cambiar
 #                     de modelo vuelve a leer toda la conversación sin caché.
 #   8. hooks        — el bloque «hooks» de los settings.json de los stacks es
@@ -53,7 +55,9 @@
 #                     «@» (sin import) y ocupa 600 bytes o menos.
 #  10. enrutado     — /review cita bin/review-route.sh, su paso 4 no decide el
 #                     modelo por «CAMBIO AUTORIZADO» y el revisor corre en
-#                     Sonnet por defecto.
+#                     Sonnet por defecto; plan-epic, plan-phase y review-epic
+#                     mandan las búsquedas a explorer y las mediciones a medidor,
+#                     y plan-epic registra el ámbito de commit de la épica.
 #
 # ◆ FORMATO DE LOS MANIFIESTOS
 #   JSON con un valor por línea, como lo escribe cualquier formateador: los
@@ -267,7 +271,7 @@ for s in $STACKS; do
 done
 
 # ── 7. El frontmatter de los subagentes y de las skills ─────────────────────
-printf '◆ frontmatter (claves documentadas; subagentes con modelo, tope de turnos y sin escribir; skills sin cambiar de modelo)\n'
+printf '◆ frontmatter (claves documentadas; subagentes con modelo y tope de turnos, el revisor y el explorador sin escribir; skills sin cambiar de modelo)\n'
 # shellcheck disable=SC2016  # los $ son de awk
 awk '
     function has(list, w) { return (" " list " ") ~ ("[ ,]" w "[ ,]") }
@@ -282,9 +286,13 @@ awk '
             if (!("description" in K) || !("tools" in K)) print file ": le falta description o tools"
             if (!has("haiku sonnet opus fable inherit", V["model"]) && V["model"] !~ /^claude-[a-z0-9.-]+$/) print file ": model «" V["model"] "» no es haiku, sonnet, opus, fable, inherit ni un id claude-…"
             if (V["maxTurns"] !~ /^[0-9]+$/ || V["maxTurns"] + 0 < 1 || V["maxTurns"] + 0 > 100) print file ": maxTurns «" V["maxTurns"] "» no es un entero de 1 a 100"
-            if (V["tools"] ~ /(^|[ ,])(Edit|Write|NotebookEdit)([ ,]|$)/) print file ": tools incluye una herramienta que escribe"
-            if (!has(V["disallowedTools"], "Edit") || !has(V["disallowedTools"], "Write") || !has(V["disallowedTools"], "NotebookEdit"))
-                print file ": disallowedTools no niega Edit, Write y NotebookEdit"
+            if (V["tools"] ~ /(^|[ ,])Agent([ ,]|$)/) print file ": tools incluye Agent: un subagente no lanza otros"
+            if (has("reviewer explorer", base)) {
+                if (V["tools"] ~ /(^|[ ,])(Edit|Write|NotebookEdit)([ ,]|$)/) print file ": tools incluye una herramienta que escribe"
+                if (!has(V["disallowedTools"], "Edit") || !has(V["disallowedTools"], "Write") || !has(V["disallowedTools"], "NotebookEdit"))
+                    print file ": disallowedTools no niega Edit, Write y NotebookEdit"
+            }
+            if (base == "medidor" && V["model"] != "sonnet") print file ": el medidor corre en Sonnet, no en «" V["model"] "»"
         } else if ((("model" in K) || ("effort" in K)) && V["context"] != "fork")
             print file ": model o effort sin «context: fork»: cambia el modelo de la sesión, que vuelve a leer toda la conversación sin caché"
         file = ""
@@ -378,6 +386,13 @@ rv=core/.claude/skills/review/SKILL.md
 grep -q 'bin/review-route\.sh' "$rv" || bad "$rv no cita bin/review-route.sh: Opus no puede ser una segunda pasada por rutas sensibles"
 awk '/^4\. \*\*El revisor/ { f = 1; next } f && /^5\. / { exit } f && /CAMBIO AUTORIZADO/ { print "x" }' "$rv" | grep -q . \
     && bad "$rv (paso 4): «CAMBIO AUTORIZADO» no decide el modelo del revisor: lo lleva casi toda fase de una API"
+for sk in plan-epic plan-phase review-epic; do
+    for ag in explorer medidor; do
+        grep -q "\`$ag\`" "core/.claude/skills/$sk/SKILL.md" || bad "core/.claude/skills/$sk/SKILL.md no manda las búsquedas o mediciones a \`$ag\` (general-purpose hereda Opus)"
+    done
+done
+grep -q 'COMMIT-SCOPES' core/.claude/skills/plan-epic/SKILL.md || bad 'core/.claude/skills/plan-epic/SKILL.md no dice que /plan-epic registra el ámbito de commit de la épica'
+! grep -q 'si \*\*estrena\*\* un ámbito, su' core/.claude/skills/plan-phase/SKILL.md || bad 'core/.claude/skills/plan-phase/SKILL.md manda registrar el ámbito en la primera fila sin decir que /plan-epic ya lo registró'
 grep -q '^model: sonnet$' core/.claude/agents/reviewer.md || bad 'core/.claude/agents/reviewer.md no corre en Sonnet por defecto'
 
 printf '\n'

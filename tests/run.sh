@@ -1429,6 +1429,10 @@ breaks_now() {
             route-allow) edit stacks/laravel/.claude/settings.json 's/"Bash(sh bin\/review-route.sh\*)", //' ;;
             route-core) edit core/core.json '/"bin\/review-route.sh",/d' ;;
             route-cita) edit core/.claude/skills/review/SKILL.md 's/bin\/review-route\.sh/bin\/otro.sh/' ;;
+            medidor-modelo) edit core/.claude/agents/medidor.md 's/^model: sonnet$/model: opus/' ;;
+            medidor-agent) edit core/.claude/agents/medidor.md 's/^tools: Read, /tools: Agent, Read, /' ;;
+            plan-explorer) edit core/.claude/skills/plan-phase/SKILL.md 's/`explorer`/`buscador`/g' ;;
+            plan-ambito) edit core/.claude/skills/plan-phase/SKILL.md 's/Si \*\*estrena\*\* uno/si **estrena** un ámbito, su/' ;;
             route-contrato) edit core/.claude/skills/review/SKILL.md 's/sea cual sea el contrato de la fase/también en una fase `CAMBIO AUTORIZADO`/' ;;
             ruta-sin)  edit stacks/nextjs/.claude/rules/tests.md '/^paths:$/d' ;;
             ruta-tema) rm stacks/laravel/.claude/rules/rendimiento.md ;;
@@ -1482,6 +1486,10 @@ test_structure() {
     breaks route-allow 'stacks/laravel/.claude/settings.json no permite «sh bin/review-route.sh'
     breaks route-core 'core/bin/review-route.sh no está en core.json'
     breaks route-cita 'no cita bin/review-route.sh'
+    breaks medidor-modelo 'el medidor corre en Sonnet, no en «opus»'
+    breaks medidor-agent 'tools incluye Agent'
+    breaks plan-ambito 'manda registrar el ámbito en la primera fila sin decir que /plan-epic ya lo registró'
+    breaks plan-explorer 'plan-phase/SKILL.md no manda las búsquedas o mediciones a `explorer`'
     breaks route-contrato '«CAMBIO AUTORIZADO» no decide el modelo del revisor'
     breaks ruta-sin  'stacks/nextjs/.claude/rules/tests.md: falta «paths:»'
     breaks ruta-tema 'stacks/laravel/.claude/rules/rendimiento.md: falta el puente de .ai/rules/rendimiento.md'
