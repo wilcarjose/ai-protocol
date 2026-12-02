@@ -157,6 +157,12 @@ referencia `NN/FF` o «fase FF» no existe en la tabla de su épica.
 5. **Dónde se commitea**, cuando el Tech Lead lo pida: en la rama que va a servir de base a la fase nueva (la de la
    fase anterior, o `main` si ya está mergeada). `/phase` sólo ofrece bases cuyo `.ai/STATE.md` apunta ya a la fase.
 
+## Ejecución con `/run-epic`
+
+Opcional: `> **Ejecución:** run-epic` en la cabecera (`.claude/skills/run-epic/SKILL.md`): una rama `epic/<NN-slug>` y un PR para
+toda la épica. **No** declara `Rama base`; ≤ `EPIC_MAX_PHASES` fases (8); las `[humano]`/`[entorno]`/operación, sólo al final;
+sin tope de archivos por fase. `sh bin/check-plan.sh` lo valida (P10).
+
 ## Rama base de la épica
 
 Opcional. Una épica puede declarar una **rama base propia** con el campo ``> **Rama base:** `epic/<NN-slug>` `` de su

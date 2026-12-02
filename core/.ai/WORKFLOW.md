@@ -224,6 +224,9 @@ baseline (conteo de tests, deuda congelada) nunca empeora: si un cierre la empeo
 
 ---
 
+> **`/run-epic`** (`.claude/skills/run-epic/SKILL.md`): una épica con `Ejecución: run-epic` corre en una rama y un PR; el verify
+> de cada fila es `--fast` y el completo va una sola vez, al cerrar la última fase. Lo demás de este documento, incluido §2, vale igual.
+
 ## 7. Documentación: dónde va cada cosa
 
 | Archivo | Contiene | Quién escribe |

@@ -1,6 +1,6 @@
 {
   "name": "core",
-  "version": "2.57.0",
+  "version": "2.58.0",
   "files": [
     ".ai/WORKFLOW.md",
     ".ai/handoffs/README.md",
@@ -17,6 +17,7 @@
     ".claude/skills/protocol-upgrade/SKILL.md",
     ".claude/skills/review-epic/SKILL.md",
     ".claude/skills/review/SKILL.md",
+    ".claude/skills/run-epic/SKILL.md",
     ".claude/skills/sync-main/SKILL.md",
     ".github/pull_request_template.md",
     "AGENTS.md",

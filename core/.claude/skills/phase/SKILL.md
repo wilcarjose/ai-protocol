@@ -194,7 +194,7 @@ La **única** regla sobre commits; los demás archivos la citan.
 - **Push**, sólo de la rama de la fase (`git push -u origin phase/<NN-slug>/<FF>`). **Nunca** a `main`, forzado
   ni borrando ramas; ni `git reset --hard`, ni reescribir commits que no sean de esta fase.
 - **Fuera de una fase**, sólo si el Tech Lead lo pide: `chore(planning): …` o `chore(protocol): …` (también la revisión de una épica: `chore(planning): review epic <NN>`;
-  `epic-<NN>` no es un ámbito).
+  `epic-<NN>` no es un ámbito, salvo en `/run-epic`).
 
 ## Tope de la fase
 
