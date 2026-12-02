@@ -109,3 +109,10 @@
     pasa igual en `origin/main`: es de antes, con `sh` no ocurre); y los tres stacks compartían `$WORK/p03.bak` en
     `test_check_plan` (carrera: un P9 salió 0 una vez), ahora por stack. No hay `bin/verify.sh` en el repo del kit: el
     equivalente es `tests/run.sh` + `tests/structure.sh`.
+- (2 de diciembre de 2026) **Épicas a medias, núcleo 2.58.1** — rama `fix/run-epic-mixed-epics`. Pregunta del Tech Lead: una
+  épica de 10 fases con 2 cerradas con `/phase`, ¿la toma `/run-epic` desde la 3? Sí, pero P10 la rechazaba (tope sobre
+  todas las filas y `--fast` exigido a las ya hechas). Decisiones: el tope y las comprobaciones cuentan sólo las fases
+  pendientes (ni `HECHA` ni `ESPERA_EVIDENCIA`); la exención de `check-docs` es sólo de fases sin `<FF>-pr.md` (las de
+  `/phase` lo dejan, las de `/run-epic` no); la skill para ante `POSPUESTA`, `SIN_PLANIFICAR` o una fase `EN_CURSO` empezada
+  con `/phase`. Probado en `test_run_epic_contract` (fixture 02-paquete: 01 HECHA + 02 ESPERA_EVIDENCIA + 03 pendiente).
+  Sin cubrir en test: la ruta de la skill (es prosa) y la épica que usaba `Rama base`.

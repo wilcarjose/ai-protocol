@@ -1678,6 +1678,15 @@ test_run_epic_contract() {
     e=.ai/epics/02-paquete
     for f in 01 02 03; do row1 $e/phase-$f.md 'feat(api): x'; done
     erun $e/epic-plan.md
+    # Una épica a medias: la 01 está HECHA y la 02 en ESPERA_EVIDENCIA (cerradas con /phase): no se les exige nada, y
+    # sólo la 03 cuenta para el tope.
+    out=$(sh bin/check-plan.sh 02-paquete 2>&1); rc=$?
+    if [ "$rc" = 0 ] && printf '%s\n' "$out" | grep -qF '✓ epic-plan (run-epic: 1 fase(s), tope 8)'; then
+        ok 'check-plan P10: una épica a medias (01 HECHA, 02 ESPERA_EVIDENCIA) pasa y cuenta sólo lo pendiente'
+    else fail "check-plan P10: la épica a medias no pasa (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    out=$(EPIC_MAX_PHASES=0 sh bin/check-plan.sh 02-paquete 2>&1); rc=$?
+    [ "$rc" = 0 ] && ok 'check-plan P10: un tope 0 inválido vuelve al de por defecto' || fail "check-plan P10: EPIC_MAX_PHASES=0 (salió $rc)"
+    for f in 01 02; do edit $e/phase-$f.md 's/^> \*\*Estado:\*\* .*/> **Estado:** LISTA_PARA_EJECUTAR/'; done
     out=$(sh bin/check-plan.sh 02-paquete 2>&1); rc=$?
     if [ "$rc" = 1 ] && printf '%s\n' "$out" | grep -qF 'P10 phase-01 (intermedia de run-epic): §5 no lleva' \
        && printf '%s\n' "$out" | grep -qF 'P10 phase-03 es de código y va detrás de la cola'; then
@@ -1695,7 +1704,12 @@ test_run_epic_contract() {
         else fail "check-plan P10: $what (salió $rc, esperaba $w, y «$txt»)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
     }
     p10 0 'una épica run-epic que cumple' '✓ epic-plan (run-epic: 2 fase(s), tope 8)' X=1
-    p10 1 'EPIC_MAX_PHASES por debajo de las fases' 'P10 épica run-epic con 2 fases: EPIC_MAX_PHASES es 1' EPIC_MAX_PHASES=1
+    # A medias: la 01 (HECHA, sin --fast, escrita para /phase) no se mira y no cuenta para el tope.
+    edit $m/phase-01.md 's/^> \*\*Estado:\*\* .*/> **Estado:** HECHA/; s/ --fast//'
+    p10 0 'una fase HECHA con /phase no se valida ni cuenta' '✓ epic-plan (run-epic: 1 fase(s), tope 8)' X=1
+    p10 0 'con tope 1, sólo cuenta la que queda' '✓ epic-plan (run-epic: 1 fase(s), tope 1)' EPIC_MAX_PHASES=1
+    cp "$WORK/rec01.bak" $m/phase-01.md
+    p10 1 'EPIC_MAX_PHASES por debajo de las fases' 'P10 épica run-epic con 2 fases por ejecutar: EPIC_MAX_PHASES es 1' EPIC_MAX_PHASES=1
     awk_edit $m/epic-plan.md '/^> \*\*Estado:\*\*/ { print "> **Rama base:** `epic/09-run`" } { print }'
     p10 1 'Rama base junto a Ejecución: run-epic' 'P10 épica run-epic con «Rama base»' X=1
     cp "$WORK/rec-ep.bak" $m/epic-plan.md
@@ -1736,6 +1750,11 @@ test_run_epic_contract() {
         out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
         if [ "$rc" = 0 ]; then ok 'check-docs: una fase HECHA de run-epic no exige «Revisión» propia'
         else fail "check-docs: la «Revisión» de una fase run-epic se sigue exigiendo (salió $rc)"; printf '%s\n' "$out" | grep -v '^  ✓' | sed 's/^/      /'; fi
+        echo x > $e/evidence/01-pr.md
+        out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
+        if [ "$rc" != 0 ] && printf '%s\n' "$out" | grep -qF 'sin resolver'; then ok 'check-docs: una fase cerrada con /phase (con su 01-pr.md) en una épica run-epic sigue las reglas de siempre'
+        else fail "check-docs: una fase con 01-pr.md dejó de exigir su revisión (salió $rc)"; fi
+        rm -f $e/evidence/01-pr.md
         edit $e/epic-plan.md '/Ejecución/d'
         out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
         if [ "$rc" != 0 ] && printf '%s\n' "$out" | grep -qF 'sin resolver'; then ok 'check-docs: la misma fase sin run-epic sí falla (el flujo por fases no cambia)'

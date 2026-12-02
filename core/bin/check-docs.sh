@@ -405,6 +405,8 @@ $f
     # y «Revisiones de tramo» del epic-plan, que exige su cierre).
     erun=''
     head -n 40 "$AI/epics/$e/epic-plan.md" 2> /dev/null | grep -q '^> \*\*Ejecución:\*\* run-epic' && erun=1
+    # Una fase cerrada con /phase (deja su <FF>-pr.md, que /run-epic no genera) sigue las reglas de siempre.
+    [ -z "$erun" ] || [ ! -f "$AI/epics/$e/evidence/$p-pr.md" ] || erun=''
     case "$fs" in
         SIN_PLANIFICAR|LISTA_PARA_EJECUTAR|EN_CURSO|BLOQUEADA|VERIFICACION_ROJA|ESPERA_EVIDENCIA|POSPUESTA|HECHA) ;;
         *) bad "$r: la cabecera no tiene un «> **Estado:**» válido"; continue ;;

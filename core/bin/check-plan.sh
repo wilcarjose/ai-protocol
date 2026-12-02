@@ -16,7 +16,7 @@
 #   P10 épica `> **Ejecución:** run-epic` (.claude/skills/run-epic/SKILL.md): no declara `Rama base`; ≤ EPIC_MAX_PHASES
 #       fases; las intermedias llevan en §5 `bin/verify.sh --fast` y al menos un test focalizado; el «Criterio de cierre»
 #       lleva el `bin/verify.sh` completo; las fases [humano]/[entorno]/operación/validación externa sólo van al final,
-#       sin fases de código detrás                                                      error
+#       sin fases de código detrás; las fases HECHA o ESPERA_EVIDENCIA (cerradas con /phase) no cuentan ni se miran   error
 #   P3, P4 y P5 se saltan en una fase que ya empezó (HECHA, EN_CURSO, BLOQUEADA,
 #   VERIFICACION_ROJA, ESPERA_EVIDENCIA). Un archivo que crea (P4) o borra (P3) una fase
 #   anterior de la épica que aún no está HECHA se da por bueno: las fases se redactan por
@@ -180,15 +180,25 @@ if [ -f "$EP" ] && head -n 40 "$EP" | grep -q '^> \*\*Ejecución:\*\* run-epic';
             [ ! -f "$AI/project/verify.conf" ] || _v=$(awk -v k="$1" 'index($0, k "=") == 1 { v = substr($0, length(k) + 2); sub(/^\$\{[A-Za-z_]+:-/, "", v); sub(/[}# \t].*$/, "", v); if (v ~ /^[0-9]+$/) r = v } END { print r }' "$AI/project/verify.conf") ;; esac
         case $_v in ''|*[!0-9]*|0) _v=$2 ;; esac; printf '%s' "$_v"; }
     MAXP=$(cfgn EPIC_MAX_PHASES 8)
-    NPH=$(awk '/^## Fases/ { f = 1; next } f && /^## / { exit } f && /^\| *[0-9][0-9]/ { n++ } END { print n + 0 }' "$EP")
-    [ "$NPH" -le "$MAXP" ] || E_ERR="$E_ERR  P10 épica run-epic con $NPH fases: EPIC_MAX_PHASES es $MAXP (pártela o súbelo en .ai/project/verify.conf)$NL"
+    # Una épica a medias (fases ya cerradas con /phase) cuenta sólo lo que le queda por ejecutar: las HECHA y las
+    # ESPERA_EVIDENCIA no cuentan ni se les exige nada (ya se hicieron, con otro flujo).
+    NPH=0
+    for _r in $(awk '/^## Fases/ { f = 1; next } f && /^## / { exit } f && /^\| *[0-9][0-9]/ { split($0, c, "|"); gsub(/ /, "", c[2]); print c[2] }' "$EP"); do
+        case $(phase_state "$AI/epics/$E/phase-$_r.md" 2> /dev/null) in HECHA|ESPERA_EVIDENCIA) ;; *) NPH=$((NPH + 1)) ;; esac
+    done
+    [ "$NPH" -le "$MAXP" ] || E_ERR="$E_ERR  P10 épica run-epic con $NPH fases por ejecutar: EPIC_MAX_PHASES es $MAXP (pártela o súbelo en .ai/project/verify.conf)$NL"
     awk '/^## Criterio de cierre/ { f = 1; next } f && /^## / { exit } f' "$EP" | grep -q 'bash bin/verify\.sh' \
         || E_ERR="$E_ERR  P10 épica run-epic: su «Criterio de cierre» no lleva la casilla de \`bash bin/verify.sh\` completo$NL"
     # Las fases en orden: las intermedias llevan el verify --fast y tests focalizados; la cola [humano]/[entorno] es final.
-    LAST=$(ls "$AI/epics/$E"/phase-*.md 2> /dev/null | tail -n 1); TAIL=''
+    LAST=''; TAIL=''
+    for ph in "$AI/epics/$E"/phase-*.md; do
+        [ -f "$ph" ] || continue
+        case $(phase_state "$ph") in HECHA|ESPERA_EVIDENCIA) ;; *) LAST=$ph ;; esac
+    done
     for ph in "$AI/epics/$E"/phase-*.md; do
         [ -f "$ph" ] || continue
         f=${ph##*/}; f=${f#phase-}; f=${f%.md}
+        case $(phase_state "$ph") in HECHA|ESPERA_EVIDENCIA) continue ;; esac
         crit=$(awk '/^## .*Criterios de éxito/ { s = 1; next } s && /^(## |---)/ { exit } s && /^[ \t]*- \[[ xX]\]/' "$ph")
         tipo=$(sed -n 's/^> \*\*Tipo:\*\* *\([^ ·]*\( externa\)\{0,1\}\).*/\1/p' "$ph" | head -n 1)
         cola=''

@@ -3,6 +3,16 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.58.1] — 2026-12-02
+
+`/run-epic` sobre una épica a medias (fases ya cerradas con `/phase`).
+
+### Corregido
+
+- `bin/check-plan.sh` P10: las fases `HECHA` y `ESPERA_EVIDENCIA` no se validan (no se les exige `--fast` ni test focalizado) ni cuentan para `EPIC_MAX_PHASES`, y «última fase» y «cola» se miden sólo entre las pendientes. Antes, una épica de 10 fases con 2 hechas con `/phase` fallaba por tope y por intermedias.
+- `bin/check-docs.sh`: una fase con `evidence/<FF>-pr.md` (cerrada con `/phase`) conserva «Revisión» y `<FF>-verify.txt` aunque la épica sea `run-epic`; la exención es sólo de las fases cerradas por `/run-epic`.
+- `.claude/skills/run-epic/SKILL.md §Paso A`: qué hacer con una épica a medias (empieza por la primera pendiente; STOP & ASK ante `POSPUESTA`, `SIN_PLANIFICAR` o una fase empezada con `/phase`; las cerradas tienen que estar en `main`; con `Rama base`, se quita y se reanuda esa rama).
+
 ## [2.58.0] — 2026-12-02
 
 Segunda mitad de `/run-epic` (el contrato y la skill). Aditiva: `/phase` y sus tests no cambian.
