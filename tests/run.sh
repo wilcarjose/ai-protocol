@@ -1618,6 +1618,9 @@ test_hooks() {
 - `config/app.json`
 - `src/gen/*.ts`
 - prosa sin ruta
+- Los 7 archivos de `app/` que leen `x.y`: una ruta a mitad de frase es prosa
+- `lib/a.php` y `lib/b.php`, `lib/c.php`: rutas encadenadas al líder
+- El resto de `docs/x.md`: sólo cambia la nota
 
 ### Otro
 
@@ -1655,6 +1658,11 @@ EOP
     hk guard-write 0 'No tocar: la prosa de alrededor no cuenta' "$(hkw "$HKR/signOut")"
     hk guard-write 0 'No tocar: un comentario HTML (varias líneas) no cuenta' "$(hkw "$HKR/src/oculto2.ts")"
     hk guard-write 0 'una ruta libre de la fase' "$(hkw "$HKR/src/libre.ts")"
+    hk guard-write 0 'No tocar: una carpeta a mitad de frase no la bloquea' "$(hkw "$HKR/app/ValueObjects/Brand.php")"
+    hk guard-write 0 'No tocar: un archivo a mitad de frase no se bloquea' "$(hkw "$HKR/docs/x.md")"
+    hk guard-write 2 'No tocar: la ruta líder de una cadena' "$(hkw "$HKR/lib/a.php")" 'No tocar'
+    hk guard-write 2 'No tocar: la segunda ruta encadenada con «y»' "$(hkw "$HKR/lib/b.php")" 'No tocar'
+    hk guard-write 2 'No tocar: la tercera ruta encadenada con coma' "$(hkw "$HKR/lib/c.php")" 'No tocar'
     hk guard-write 0 'fuera del repo' "$(hkw "$WORK/hooks-nogit/a.txt")"
     hk guard-write 2 'NotebookEdit' "$(printf '{"cwd":"%s","tool_input":{"notebook_path":"%s/config/app.json"}}' "$HKR" "$HKR")"
     hk guard-write 0 'payload vacío' ''
@@ -1669,6 +1677,11 @@ EOP
     hk guard-bash 2 'node -e readFileSync(".env")' "$(hkb "node -e 'require(\"fs\").readFileSync(\".env\")'")"
     hk guard-bash 2 'cp .env a /tmp' "$(hkb 'cp /home/x/base-api/.env /tmp/e')"
     hk guard-bash 0 'ls .env' "$(hkb 'ls .env')"
+    hk guard-bash 0 'jq con el selector .key sobre un JSON no es un secreto' "$(hkb "jq -r '.paths | to_entries[] | .key as \$p | .value' docs/contract/openapi.json")"
+    hk guard-bash 2 'cat server.key' "$(hkb 'cat server.key')" 'secreto'
+    hk guard-bash 2 'cat ~/.ssh/id_rsa' "$(hkb 'cat ~/.ssh/id_rsa')"
+    hk guard-bash 2 'jq sobre el .env de un repo hermano' "$(hkb 'jq . ../base-web/.env')"
+    hk guard-bash 2 'sed sobre una llave .pem' "$(hkb 'sed -n 1,5p api.pem')"
     hk guard-bash 0 'test -f .env' "$(hkb 'test -f .env && echo si')"
     hk guard-bash 0 'git check-ignore .env' "$(hkb 'git check-ignore .env')"
     hk guard-bash 0 'cat .env.example' "$(hkb 'cat .env.example')"
@@ -1693,6 +1706,7 @@ EOF")"
     hk guard-bash 2 'fase: echo x >> CLAUDE.md' "$(hkb 'echo x >> CLAUDE.md')"
     hk guard-bash 2 'fase: writeFileSync de CLAUDE.md' "$(hkb "node -e 'fs.writeFileSync(\"CLAUDE.md\",\"\")'")"
     hk guard-bash 2 'fase: writeFileSync en No tocar' "$(hkb "node -e 'fs.writeFileSync(\"src/legacy/a.ts\",\"\")'")" 'No tocar'
+    hk guard-bash 0 'fase: escribir una ruta que la prosa de No tocar nombra a mitad de frase' "$(hkb "node -e 'fs.writeFileSync(\"app/Brand.php\",\"\")'")"
     hk guard-bash 2 'fase: sed -i en No tocar' "$(hkb 'sed -i s/a/b/ config/app.json')"
     hk guard-bash 2 'fase: tee -a CLAUDE.md' "$(hkb 'echo a | tee -a CLAUDE.md')"
     hk guard-bash 0 'fase: bash bin/verify.sh 2>&1 | tail' "$(hkb 'bash bin/verify.sh 2>&1 | tail')"
