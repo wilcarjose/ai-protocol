@@ -1786,6 +1786,89 @@ test_run_epic_contract() {
     cd "$ROOT" || return
 }
 
+# ── /run-epic: piloto sintético de 3 fases (repo temporal, payloads JSON de los hooks, sin claude -p) ──
+# shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
+test_run_epic_pilot() {
+    printf '  ◆ /run-epic: piloto sintético de 3 fases (una rama, relevo, reanudación, epic-perf.txt y árbol limpio)\n'
+    command -v git > /dev/null 2>&1 || { fail 'piloto run-epic: hace falta git'; return; }
+    d=$(fresh rec-pilot); cd "$d" || return
+    HKR=$d; H=$d/bin/hooks; e=.ai/epics/02-paquete
+    g_() { git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null "$@"; }
+    # Las tres fases, sin empezar y con sus casillas marcadas (el piloto no ejecuta los criterios: prueba el flujo).
+    awk_edit $e/epic-plan.md '/^> \*\*Estado:\*\*/ && !d { print "> **Ejecución:** run-epic"; d = 1 } { print }'
+    for f in 01 02 03; do
+        edit $e/phase-$f.md 's/^> \*\*Estado:\*\* .*/> **Estado:** LISTA_PARA_EJECUTAR/; s/^- \[ \]/- [x]/'
+        edit .ai/STATE.md "s/^| 02-paquete | $f | [A-Z_]* | [^|]*|/| 02-paquete | $f | LISTA_PARA_EJECUTAR | — |/"
+    done
+    edit .ai/STATE.md 's/^- \*\*Fase activa:\*\* .*/- **Fase activa:** 01/; s#^- \*\*Archivo de la fase:\*\* .*#- **Archivo de la fase:** `.ai/epics/02-paquete/phase-01.md`#'
+    git init -q -b main . 2> /dev/null; g_ add -A > /dev/null 2>&1; g_ commit -qm 'chore: base' > /dev/null 2>&1 || { fail 'piloto run-epic: no se pudo preparar el repo'; cd "$ROOT" || true; return; }
+    RT=$(g_ rev-parse --git-path phase-runtime); case $RT in /*) ;; *) RT=$d/$RT ;; esac
+    pre() { printf '{"session_id":"%s","cwd":"%s","tool_name":"Bash","tool_use_id":"%s","tool_input":{"command":"%s"}}' "$SID" "$d" "$1" "$(hk_esc "$2")" | sh "$H/guard-bash.sh" > /dev/null 2>&1; }
+    post() { printf '{"session_id":"%s","cwd":"%s","hook_event_name":"PostToolUse","tool_name":"Bash","tool_input":{"command":"x"},"tool_response":{"stdout":"ok"},"tool_use_id":"%s"}' "$SID" "$d" "$1" | sh "$H/budget-tracker.sh" > /dev/null 2>&1; }
+    n=0
+    # cm <mensaje>: el commit con sus eventos de hook (Pre y Post de Bash).
+    cm() { n=$((n + 1)); pre "t$n" "git commit -m \"$1\""; g_ add -A > /dev/null 2>&1; g_ commit -qm "$1" > /dev/null 2>&1 || { fail "piloto run-epic: no se pudo commitear «$1»"; }; post "t$n"; }
+    # fase <FF> <siguiente|->: las filas de §9 (un commit con el ámbito de dominio), el cierre y el commit de cierre.
+    fase() {
+        echo "fila de la fase $1" > "src-$1.txt"; cm "feat(api): fila de la fase $1"
+        n=$((n + 1)); pre "t$n" 'bash bin/verify.sh --fast'; post "t$n"
+        CLOSE_DATE=2026-12-02 sh bin/close-phase.sh HECHA --epic-run -m "fase $1" > "$WORK/pilot-close.log" 2>&1 || { fail "piloto run-epic: close-phase de la fase $1"; sed 's/^/      /' "$WORK/pilot-close.log"; }
+        if [ "$2" != - ]; then
+            edit $e/phase-$2.md 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/'
+            edit .ai/STATE.md "s/^| 02-paquete | $2 | LISTA_PARA_EJECUTAR | — |/| 02-paquete | $2 | EN_CURSO | — |/"
+        fi
+        sh bin/check-docs.sh --strict > "$WORK/pilot-docs.log" 2>&1 || { fail "piloto run-epic: check-docs --strict tras cerrar la fase $1"; grep -v '^  ✓' "$WORK/pilot-docs.log" | sed 's/^/      /'; }
+        cm "chore(phase-02-$1): close"
+    }
+    SID=s1
+    g_ switch -q -c epic/02-paquete origin/main 2> /dev/null || g_ switch -q -c epic/02-paquete
+    edit $e/epic-plan.md 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/'
+    edit $e/phase-01.md 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/'
+    edit .ai/STATE.md 's/^| 02-paquete | 01 | LISTA_PARA_EJECUTAR | — |/| 02-paquete | 01 | EN_CURSO | — |/'
+    cm 'chore(epic-02): start'
+    fase 01 02
+    # La válvula: con EPIC_RELAY_TOOLS=3 y tres llamadas de la sesión, toca relevar (y el evento relay queda en el log).
+    gate=$(EPIC_RELAY_TOOLS=3 sh bin/perf-log.sh gate 02-paquete 2>&1)
+    case $gate in RELEVO*) ok 'piloto run-epic: tras la fase 01, el gate pide el relevo' ;; *) fail "piloto run-epic: el gate dijo «$gate»" ;; esac
+    printf '\n## Relevo\n\n- **Último revisado:** abc1234\n- **Relevo:** 2026-12-02 — sigue la fase 02; llamadas\n' >> $e/epic-plan.md
+    cm 'chore(epic-02): relay'
+    # Sesión nueva: reanuda en la misma rama, sin repetir la fase 01.
+    sleep 1; SID=s2
+    n=$((n + 1)); pre "t$n" 'sh bin/check-docs.sh --strict'; post "t$n"
+    printf -- '- **Reanudada:** 2026-12-02\n' >> $e/epic-plan.md
+    cm 'chore(epic-02): resume'
+    gate=$(sh bin/perf-log.sh gate 02-paquete 2>&1)
+    case $gate in SEGUIR*) ok 'piloto run-epic: en la sesión nueva el gate dice SEGUIR' ;; *) fail "piloto run-epic: el gate de la sesión nueva dijo «$gate»" ;; esac
+    fase 02 03
+    awk_edit $e/phase-03.md '/^### (Qué se hizo|Lo que la siguiente fase necesita saber|Ver en staging)/ { print; print ""; print ($0 ~ /staging/ ? "—" : "Texto de prueba."); next } { print }'
+    fase 03 -
+    # Cierre único: verify completo, revisión de tramo, criterio de cierre, épica CERRADA, epic-perf.txt.
+    mkdir -p $e/evidence; echo 'bash bin/verify.sh: VERDE' > $e/evidence/epic-verify.txt
+    printf '\n- Verify completo: `.ai/epics/02-paquete/evidence/epic-verify.txt`.\n\n## Revisiones de tramo\n\n**Revisión 1 · 2026-12-02 · `abc1234..def5678`:** 0 bloqueante(s), 0 no bloqueante(s).\n' >> $e/epic-plan.md
+    edit $e/epic-plan.md 's/^> \*\*Estado:\*\* EN_CURSO/> **Estado:** CERRADA/; s/^- \[ \]/- [x]/'
+    sh bin/perf-log.sh report --final 02-paquete > $e/evidence/epic-perf.txt 2>&1
+    sh bin/archive-memory.sh > /dev/null 2>&1
+    cm 'chore(epic-02): close'
+    if [ "$(g_ branch --list | grep -vc ' main$')" = 1 ] && [ "$(g_ branch --show-current)" = epic/02-paquete ]; then ok 'piloto run-epic: una sola rama de trabajo (epic/02-paquete) para las 3 fases'
+    else fail 'piloto run-epic: hay más de una rama de trabajo'; g_ branch | sed 's/^/      /'; fi
+    [ -z "$(g_ status --porcelain)" ] && ok 'piloto run-epic: git status limpio (el log vive fuera del árbol)' || { fail 'piloto run-epic: git status sucio'; g_ status --short | sed 's/^/      /'; }
+    if [ ! -e $e/evidence/01-pr.md ] && [ ! -e $e/evidence/02-pr.md ] && [ ! -e $e/evidence/03-pr.md ] && [ -f $e/evidence/epic-pr.md ] \
+       && grep -q '^\*\*Fase 01\*\*' $e/evidence/epic-pr.md && grep -q '^\*\*Fase 03\*\*' $e/evidence/epic-pr.md; then ok 'piloto run-epic: sin <FF>-pr.md y un epic-pr.md con las tres fases'
+    else fail 'piloto run-epic: los PR de fase o epic-pr.md no son los esperados'; ls $e/evidence | sed 's/^/      /'; fi
+    if [ "$(g_ log --format=%s | grep -c '^chore(phase-02-0[123]): close$')" = 3 ] && [ "$(g_ log --format=%s | grep -c '^chore(epic-02): start$')" = 1 ] \
+       && [ "$(g_ log --format=%s | grep -c '^chore(epic-02): resume$')" = 1 ]; then ok 'piloto run-epic: cada fase se cierra una sola vez y la reanudación no repite el arranque'
+    else fail 'piloto run-epic: los commits de cierre, arranque y reanudación no son los esperados'; g_ log --format=%s | sed 's/^/      /'; fi
+    if grep -q '^# Desempeño de 02-paquete' $e/evidence/epic-perf.txt && grep -q '02-01' $e/evidence/epic-perf.txt && grep -q '02-03' $e/evidence/epic-perf.txt \
+       && grep -qi 'relay\|relevo' $e/evidence/epic-perf.txt && grep -q 'bin/verify.sh --fast' $e/evidence/epic-perf.txt; then ok 'piloto run-epic: epic-perf.txt con las fases, los scripts y el relevo'
+    else fail 'piloto run-epic: epic-perf.txt incompleto'; sed 's/^/      /' $e/evidence/epic-perf.txt; fi
+    out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
+    if [ "$rc" = 0 ]; then ok 'piloto run-epic: la épica CERRADA pasa check-docs --strict (sin <FF>-verify.txt ni «Revisión» por fase)'
+    else fail "piloto run-epic: check-docs --strict --all falla al final (salió $rc)"; printf '%s\n' "$out" | grep -v '^  ✓' | sed 's/^/      /'; fi
+    if sh bin/check-protocol.sh > "$WORK/pilot-proto.log" 2>&1; then ok 'piloto run-epic: check-protocol pasa (base main, ámbito epic-02)'
+    else fail 'piloto run-epic: check-protocol falla'; sed 's/^/      /' "$WORK/pilot-proto.log"; fi
+    cd "$ROOT" || return
+}
+
 # ── nextjs: las reglas que exige layers_gate de bin/verify.sh son las de eslint.layers.mjs, y al revés ──
 # shellcheck disable=SC2016  # las comillas invertidas son literales
 test_nextjs_gate_rules() {
@@ -2641,6 +2724,7 @@ run_kit() {
     group test_pest_args
     group test_check_plan
     group test_run_epic_contract
+    group test_run_epic_pilot
     # Los scripts del núcleo (feedback, upgrade, firma, sync-main, proyecto nuevo, protección) son los mismos en todos
     # los stacks: se prueban con el primero. Lo que cambia por stack (la instalación, el guardián, bin/verify.sh) va
     # arriba, en cada uno. Con «sh tests/run.sh nextjs» se prueban con nextjs.

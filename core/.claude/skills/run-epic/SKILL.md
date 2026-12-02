@@ -35,7 +35,7 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
 2. **Una fila de §9 a la vez:** implementa, `bash bin/verify.sh --fast`, commit con **el ámbito de la fila**
    (`feat(<ámbito>): …`, atómico). Los commits de fase no llevan `phase-<NN>-<FF>`: sólo el de cierre.
 3. Con las filas hechas, **cada casilla de §5 literal** (`.ai/WORKFLOW.md §Un criterio de éxito no se puede
-   cumplir`); salida de más de 40 líneas, a `evidence/<FF>-<nombre>.txt`. Marca las casillas y escribe el RESULTADO
+   cumplir`); salida de más de 40 líneas, a `.ai/epics/<slug>/evidence/<FF>-<nombre>.txt`. Marca las casillas y escribe el RESULTADO
    (`cierre.md §Cierre de fase`, pasos 2 y 4 a 9). Una fase de run-epic no lleva «Revisión» ni `<FF>-verify.txt`.
 4. `sh bin/close-phase.sh HECHA --epic-run -m "<línea>"` (no genera `<FF>-pr.md`), la siguiente fase a `EN_CURSO` en
    el mismo commit, `sh bin/check-docs.sh --strict` y `chore(phase-<NN>-<FF>): close`.
@@ -64,11 +64,11 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
 ## Cierre único (todas las fases hechas)
 
 1. Con el verify completo ya en `epic-verify.txt`: cada casilla del «Criterio de cierre» literal y marcada, el enlace
-   a `evidence/epic-verify.txt` en el epic-plan, `MIN_TESTS` una sola vez (`cierre.md §Cierre de fase`, paso 10) y la
+   a `.ai/epics/<slug>/evidence/epic-verify.txt` en el epic-plan, `MIN_TESTS` una sola vez (`cierre.md §Cierre de fase`, paso 10) y la
    épica `CERRADA` (`cierre.md §Cierre de épica`; `sh bin/archive-memory.sh`).
 2. `sh bin/session-tokens.sh --out .ai/epics/<slug>/evidence/epic-tokens.txt`; escribe con `Write` la salida de
-   `sh bin/perf-log.sh report --final <slug>` en `evidence/epic-perf.txt`.
-3. Completa «Para el Tech Lead» y «Protocolo» de `evidence/epic-pr.md`; `sh bin/protocol-feedback.sh`;
+   `sh bin/perf-log.sh report --final <slug>` en `.ai/epics/<slug>/evidence/epic-perf.txt`.
+3. Completa «Para el Tech Lead» y «Protocolo» de `.ai/epics/<slug>/evidence/epic-pr.md`; `sh bin/protocol-feedback.sh`;
    `sh bin/check-docs.sh --strict`; commit `chore(epic-<NN>): close`; `git status` limpio.
 4. `git push -u origin epic/<slug>`, `sh bin/signoff.sh` (suelta; si se deniega, `cierre.md §Entrega` paso 5: lo lanza el
    Tech Lead) y `gh pr create --base main --body-file .ai/epics/<slug>/evidence/epic-pr.md`, título en inglés. Nunca
