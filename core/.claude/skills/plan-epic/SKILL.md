@@ -161,7 +161,7 @@ referencia `NN/FF` o «fase FF» no existe en la tabla de su épica.
 
 Opcional: `> **Ejecución:** run-epic` en la cabecera (`.claude/skills/run-epic/SKILL.md`): una rama `epic/<NN-slug>` y un PR para
 toda la épica. **No** declara `Rama base`; ≤ `EPIC_MAX_PHASES` fases (8); las `[humano]`/`[entorno]`/operación, sólo al final;
-sin tope de archivos por fase. `sh bin/check-plan.sh` lo valida (P10).
+sin tope de archivos por fase. `sh bin/check-plan.sh` lo valida (P10). Corre de una vez: un orquestador lanza un `phase-runner` por fase y sólo se para en un STOP & ASK.
 
 **Convertir una épica ya planificada** (lo ofrece `/run-epic` cuando no la declara): pon la línea y corre
 `sh bin/check-plan.sh <slug>`. Si P10 falla por el tope de fases, una fase `[humano]`/`[entorno]`/operación que no va al

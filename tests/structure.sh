@@ -34,7 +34,7 @@
 #                     core/.claude/skills/ usa sólo claves que Claude Code
 #                     documenta, y su «name» es el de su archivo o carpeta. Un
 #                     subagente fija model (haiku, sonnet, opus, fable, inherit
-#                     o un id claude-…), maxTurns (1–100) y, si lo lleva,
+#                     o un id claude-…), maxTurns (1–150) y, si lo lleva,
 #                     effort; ninguno lista Agent en «tools»; reviewer y
 #                     explorer no tienen Edit, Write ni NotebookEdit en «tools»
 #                     y los niegan en «disallowedTools»; el medidor (que escribe
@@ -286,7 +286,7 @@ awk '
         if (agent) {
             if (!("description" in K) || !("tools" in K)) print file ": le falta description o tools"
             if (!has("haiku sonnet opus fable inherit", V["model"]) && V["model"] !~ /^claude-[a-z0-9.-]+$/) print file ": model «" V["model"] "» no es haiku, sonnet, opus, fable, inherit ni un id claude-…"
-            if (V["maxTurns"] !~ /^[0-9]+$/ || V["maxTurns"] + 0 < 1 || V["maxTurns"] + 0 > 100) print file ": maxTurns «" V["maxTurns"] "» no es un entero de 1 a 100"
+            if (V["maxTurns"] !~ /^[0-9]+$/ || V["maxTurns"] + 0 < 1 || V["maxTurns"] + 0 > 150) print file ": maxTurns «" V["maxTurns"] "» no es un entero de 1 a 150"
             if (V["tools"] ~ /(^|[ ,])Agent([ ,]|$)/) print file ": tools incluye Agent: un subagente no lanza otros"
             if (has("reviewer explorer", base)) {
                 if (V["tools"] ~ /(^|[ ,])(Edit|Write|NotebookEdit)([ ,]|$)/) print file ": tools incluye una herramienta que escribe"
@@ -407,6 +407,19 @@ grep -q '^## Tramo' core/.claude/skills/review/SKILL.md || bad 'core/.claude/ski
 grep -q 'review/SKILL.md §Tramo' "$re" || bad "$re no remite a review/SKILL.md §Tramo"
 grep -q '^model: sonnet$' core/.claude/agents/reviewer.md || bad 'core/.claude/agents/reviewer.md no corre en Sonnet por defecto'
 
+# phase-runner: el ejecutor de /run-epic (maxTurns, sin Agent ni AskUserQuestion), su procedimiento y el orquestador sin corte de sesión.
+pr=core/.claude/agents/phase-runner.md
+[ -f "$pr" ] || bad "$pr no existe"
+grep -q '"\.claude/agents/phase-runner\.md"' core/core.json || bad 'core/core.json no entrega .claude/agents/phase-runner.md'
+grep -q '"\.claude/skills/run-epic/fase\.md"' core/core.json || bad 'core/core.json no entrega .claude/skills/run-epic/fase.md'
+[ -f core/.claude/skills/run-epic/fase.md ] || bad 'core/.claude/skills/run-epic/fase.md no existe'
+grep -q '^maxTurns: [0-9]' "$pr" || bad "$pr no tiene maxTurns"
+grep -q '^tools:.*\bAgent\b' "$pr" && bad "$pr tiene Agent entre sus tools"
+grep -q '^tools:.*AskUserQuestion' "$pr" && bad "$pr tiene AskUserQuestion entre sus tools"
+grep -q '^disallowedTools:.*\bAgent\b' "$pr" || bad "$pr no prohíbe Agent"
+grep -q 'run-epic/fase.md' "$pr" || bad "$pr no remite a run-epic/fase.md"
+grep -q 'phase-runner' "$re" || bad "$re no lanza el phase-runner"
+grep -qi 'abre una sesión nueva\|en sesión nueva' "$re" && bad "$re todavía manda abrir una sesión nueva"
 printf '\n'
 FAIL=0
 [ -s "$TMPD/problems" ] && FAIL=1

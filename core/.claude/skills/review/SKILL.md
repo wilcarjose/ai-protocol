@@ -82,7 +82,7 @@ marcar o con una revisión reducida que no le corresponde. La revisión entra en
 En `epic/<NN-slug>` de una épica `Ejecución: run-epic` no hay fase que revisar sino un **tramo**: lo que entró desde
 la última revisión. Cambia respecto a lo de arriba:
 
-- **Base:** `- **Último revisado:** <hash>` de `## Relevo` en `.ai/epics/<NN-slug>/epic-plan.md`; sin él, `git merge-base HEAD
+- **Base:** `- **Último revisado:** <hash>` de `## Relevo` (lo anota el checkpoint de `/run-epic`) en `.ai/epics/<NN-slug>/epic-plan.md`; sin él, `git merge-base HEAD
   origin/main`, resuelta a hash corto. No se exige `chore(phase-NN-FF): start` (no existe) ni hay revisión reducida.
 - **Archivos:** `git diff --shortstat <base>..HEAD`; si pasa de `EPIC_REVIEW_MAX_FILES` (40, `.ai/project/verify.conf`),
   se parte en subtramos por fase, cortando en sus `chore(phase-NN-FF): close`: un revisor por subtramo, con su base, su

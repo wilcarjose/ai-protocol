@@ -1886,9 +1886,10 @@ test_run_epic_pilot() {
     # La válvula: con EPIC_RELAY_TOOLS=3 y tres llamadas de la sesión, toca relevar (y el evento relay queda en el log).
     gate=$(EPIC_RELAY_TOOLS=3 sh bin/perf-log.sh gate 02-paquete 2>&1)
     case $gate in RELEVO*) ok 'piloto run-epic: tras la fase 01, el gate pide el relevo' ;; *) fail "piloto run-epic: el gate dijo «$gate»" ;; esac
-    printf '\n## Relevo\n\n- **Último revisado:** abc1234\n- **Relevo:** 2026-12-02 — sigue la fase 02; llamadas\n' >> "$e"/epic-plan.md
-    cm 'chore(epic-02): relay'
-    # Sesión nueva: reanuda en la misma rama, sin repetir la fase 01.
+    case $gate in *'checkpoint (push) y sigue'*) ok 'piloto run-epic: el RELEVO del gate es un checkpoint que sigue' ;; *) fail "piloto run-epic: el texto del gate dijo «$gate»" ;; esac
+    printf '\n## Relevo\n\n- **Último revisado:** abc1234\n- **Checkpoint:** 2026-12-02 — fase 01; llamadas\n' >> "$e"/epic-plan.md
+    cm 'chore(epic-02): checkpoint'
+    # Si la sesión se cae: reanuda en la misma rama, sin repetir la fase 01.
     sleep 1; SID=s2
     n=$((n + 1)); pre "t$n" 'sh bin/check-docs.sh --strict'; post "t$n"
     printf -- '- **Reanudada:** 2026-12-02\n' >> "$e"/epic-plan.md
@@ -2090,6 +2091,16 @@ EOF")"
     hk guard-bash 2 'agent_type con espacio de nombres (equipo:reviewer)' "$(hkb 'git push origin x' equipo:reviewer)"
     hk guard-bash 0 'el mismo git commit sin agent_type' "$(hkb 'git commit -m x')"
     hk guard-bash 0 'Explore (el de Claude Code) no se toca' "$(hkb 'git commit -m x' Explore)"
+    # phase-runner (ejecutor de run-epic): escribe y commitea como la sesión, pero los guards de escritura le siguen valiendo
+    hk guard-bash 0 'phase-runner: git commit' "$(hkb 'git commit -m x' phase-runner)"
+    hk guard-bash 0 'phase-runner (con espacio de nombres): bash bin/verify.sh --fast' "$(hkb 'bash bin/verify.sh --fast' kit:phase-runner)"
+    hk guard-bash 2 'phase-runner: sigue sin leer un secreto' "$(hkb 'cat .env' phase-runner)" 'secreto'
+    g switch -q phase/02-paquete/03
+    hkwa() { printf '{"session_id":"s1","cwd":"%s","agent_type":"phase-runner","tool_name":"Edit","tool_input":{"file_path":"%s","old_string":"a"}}' "$HKR" "$(hk_esc "$1")"; }
+    hk guard-write 0 'phase-runner: una ruta libre de la fase' "$(hkwa "$HKR/src/libre.ts")"
+    hk guard-write 2 'phase-runner: «No tocar» sigue protegido' "$(hkwa "$HKR/config/app.json")" 'No tocar'
+    hk guard-write 2 'phase-runner: el kit sigue protegido' "$(hkwa "$HKR/CLAUDE.md")" 'es del kit'
+    g switch -q main
 
     # budget-tracker
     g switch -q phase/02-paquete/03

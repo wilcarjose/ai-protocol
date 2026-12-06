@@ -1,6 +1,6 @@
 {
   "name": "laravel",
-  "version": "3.26.0",
+  "version": "3.27.0",
   "core": ">=2.60.0 <3.0.0",
   "files": [
     ".ai/RULES.md",

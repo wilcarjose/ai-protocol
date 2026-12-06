@@ -82,7 +82,7 @@ T75=$((TOPE * 3 / 4))
 MSG=''; EVB=''
 if [ "$N" -eq "$T75" ]; then
     if in_phase; then MSG="Llevas $N/$TOPE llamadas en la fase: prioriza cerrar las filas en curso."
-    else MSG="Llevas $N/$TOPE llamadas en la sesión de /run-epic: cierra la fase en curso y mira el relevo (bin/perf-log.sh gate)."; fi
+    else MSG="Llevas $N/$TOPE llamadas en la sesión de /run-epic: cierra la fase en curso, haz el checkpoint (bin/perf-log.sh gate) y sigue; no abras otra sesión."; fi
     EVB=75
 fi
 CAP=0
@@ -118,9 +118,9 @@ if [ "$CAP" -eq 1 ] && in_phase; then
     MSG="${CTXMSG}Tope de la fase (phase/SKILL.md §Tope): cierra BLOQUEADA ya, con filas hechas, qué falta y dónde quedó (si sólo queda el cierre, con el verify completo en verde, termínalo)."
     [ "$XN" -lt 2 ] || MSG="$MSG Segunda vez: la fase es demasiado grande, se divide (/plan-phase)."
 elif [ "$CAP" -eq 1 ]; then
-    # run-epic: el tope no bloquea la fase, pide cerrarla y relevar la sesión.
+    # run-epic: el tope no bloquea la fase: pide un checkpoint y seguir.
     EX=1
-    MSG="${CTXMSG}Tope de la sesión de /run-epic: deja comiteado lo hecho, cierra o anota la fase en curso y haz el relevo (/run-epic en sesión nueva)."
+    MSG="${CTXMSG}Tope de la sesión de /run-epic: deja comiteado lo hecho, haz el checkpoint (bin/perf-log.sh gate) y sigue; no abras otra sesión."
 fi
 
 # Log de desempeño: cierra el t0 de guard-bash (script o commit), y registra ask y los avisos de tope.

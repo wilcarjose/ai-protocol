@@ -3,6 +3,11 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [1.20.0] — 2026-12-06
+
+Compatible con el núcleo `>=2.60.0 <3.0.0`. `verify.conf`: `EPIC_RELAY_CONTEXT` y `EPIC_RELAY_TOOLS` piden un checkpoint (push)
+y `/run-epic` sigue, en lugar de relevar la sesión (núcleo 2.61.0).
+
 ## [1.19.0] — 2026-12-06
 
 Compatible con el núcleo `>=2.60.0 <3.0.0`. `bin/verify.sh --related <rev>`.
