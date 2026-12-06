@@ -12,7 +12,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # shellcheck disable=SC2034  # LOCKF, PHF y TARGET los lee prot_awk (lib.sh)
 HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
-# shellcheck source=lib.sh
+# shellcheck source=lib.sh disable=SC1091  # shellcheck corre sin -x
 . "$HERE/lib.sh" 2> /dev/null || exit 0
 
 CMD=$(json_str command)
@@ -29,6 +29,7 @@ perf_t0() {
         *'git commit'*)
             _k=commit; _n=${CMD#*-m }
             _n=${_n#[\"\']}
+            # shellcheck disable=SC2016  # las comillas simples llevan texto literal (Markdown, «$(» como patrón, JSX), no expansiones
             case $_n in '$('*) _n=${_n#*"$NL"} ;; esac
             _n=${_n%%:*}
             case $_n in ''|*[!a-z0-9\(\)!-]*) _n='?' ;; esac ;;

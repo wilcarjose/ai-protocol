@@ -325,6 +325,7 @@ for s in $STACKS; do
     if [ -z "$first" ]; then first=$s
     else cmp -s "$TMPD/hooks.$first" "$TMPD/hooks.$s" || bad "$sj: el bloque «hooks» no es idéntico al de stacks/$first/.claude/settings.json"; fi
     # Cada orden envuelve el script con «[ ! -f "$f" ] ||»: sin él, un script ausente (rama vieja) sale con 2 y bloquea todo.
+    # shellcheck disable=SC2016  # las comillas simples llevan texto literal (Markdown, «$(» como patrón, JSX), no expansiones
     grep '"command":' "$TMPD/hooks.$s" | grep -vqF '[ ! -f \"$f\" ] ||' && bad "$sj: una orden de «hooks» no envuelve el script con [ ! -f \"\$f\" ] ||"
     grep -o 'bin/hooks/[A-Za-z0-9_.-]*\.sh' "$TMPD/hooks.$s" | sort -u > "$TMPD/hooks.$s.cited"
     while read -r h; do
@@ -356,8 +357,8 @@ done
 printf '◆ reglas por ruta (los puentes de .claude/rules/ frente a .ai/rules/)\n'
 for s in $STACKS; do
     rd=stacks/$s/.claude/rules
-    for f in stacks/$s/.ai/rules/*.md; do
-        [ -f "$rd/${f##*/}" ] || bad "$rd/${f##*/}: falta el puente de ${f#stacks/$s/}"
+    for f in "stacks/$s"/.ai/rules/*.md; do
+        [ -f "$rd/${f##*/}" ] || bad "$rd/${f##*/}: falta el puente de ${f#"stacks/$s/"}"
     done
     for f in "$rd"/*.md; do
         [ -f "$f" ] || continue

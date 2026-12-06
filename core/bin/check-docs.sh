@@ -906,7 +906,8 @@ awk -F'|' '/^\| *[0-9]+ *\|/ { id = $2; d = $6; st = $(NF - 1); gsub(/[ \t]/, ""
     nn=$(printf '%s' "$d" | sed -nE 's/^([0-9][0-9])(-[a-z0-9-]+)?$/\1/p')
     [ -n "$nn" ] || continue
     for ed in "$AI"/epics/"$nn"-*/; do
-        [ -f "$ed/epic-plan.md" ] && grep -q '^> \*\*Estado:\*\* *CERRADA' "$ed/epic-plan.md" || continue
+        [ -f "$ed/epic-plan.md" ] || continue
+        grep -q '^> \*\*Estado:\*\* *CERRADA' "$ed/epic-plan.md" || continue
         cf=$(sed -n 's/^\*\*Fecha:\*\* *\([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\).*/\1/p' "$ed"/phase-*.md 2> /dev/null | sort | tail -n 1)
         since "$CLOSE_FROM" "$cf" || continue
         e=${ed%/}; bad "BACKLOG.md #$id: sigue abierta con «Destino» ${e##*/}, que está CERRADA: ciérrala o vuelve a «—» con una nota"

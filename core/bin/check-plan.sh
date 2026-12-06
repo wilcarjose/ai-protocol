@@ -158,6 +158,7 @@ in_list() { case "$2" in *"$NL$1$NL"*) return 0 ;; esac; return 1; }
 nt_hit() {
     while IFS= read -r _t; do
         [ -n "$_t" ] || continue
+        # shellcheck disable=SC2254  # en la rama «*\**», $_t es un glob a propósito (entrada del plan con «*»)
         case $_t in
             */) case $1 in "$_t"*) printf '%s' "$_t"; return 0 ;; esac ;;
             *\**) case $1 in $_t) printf '%s' "$_t"; return 0 ;; esac ;;
@@ -188,6 +189,7 @@ if [ -f "$EP" ] && head -n 40 "$EP" | grep -q '^> \*\*Ejecución:\*\* run-epic';
     # Una épica a medias (fases ya cerradas con /phase) cuenta sólo lo que le queda por ejecutar: las HECHA y las
     # ESPERA_EVIDENCIA no cuentan ni se les exige nada (ya se hicieron, con otro flujo).
     NPH=0
+    # shellcheck disable=SC2013  # números de fase de dos cifras: una palabra por fila
     for _r in $(awk '/^## Fases/ { f = 1; next } f && /^## / { exit } f && /^\| *[0-9][0-9]/ { split($0, c, "|"); gsub(/ /, "", c[2]); print c[2] }' "$EP"); do
         case $(phase_state "$AI/epics/$E/phase-$_r.md" 2> /dev/null) in HECHA|ESPERA_EVIDENCIA) ;; *) NPH=$((NPH + 1)) ;; esac
     done

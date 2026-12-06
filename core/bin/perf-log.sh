@@ -26,7 +26,7 @@
 #   Los topes: EPIC_RELAY_CONTEXT y EPIC_RELAY_TOOLS, del entorno (gana) o de .ai/project/verify.conf.
 # ─────────────────────────────────────────────────────────────────────────────
 HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 1
-# shellcheck source=hooks/lib.sh
+# shellcheck source=hooks/lib.sh disable=SC1091  # shellcheck corre sin -x
 . "$HERE/hooks/lib.sh" < /dev/null 2> /dev/null || { echo 'perf-log: falta bin/hooks/lib.sh' >&2; exit 1; }
 
 cmd=${1:-}; [ $# -eq 0 ] || shift
@@ -44,8 +44,8 @@ TSV=$R_RT/perf-$PB.tsv
 if [ "$cmd" = gate ]; then
     # shellcheck disable=SC2012  # nombres controlados (budget-<sesión>)
     BF=$(ls -t "$R_RT"/budget-* 2> /dev/null | head -n 1)
-    B=''; N=0; TOPE=0; CTXN=0; EX=0; TOK=0
-    [ -z "$BF" ] || read -r B N TOPE CTXN EX TOK _ < "$BF" 2> /dev/null || true
+    N=0; TOK=0
+    [ -z "$BF" ] || read -r _ N _ _ _ TOK _ < "$BF" 2> /dev/null || true
     case $N in ''|*[!0-9]*) N=0 ;; esac
     case $TOK in ''|*[!0-9]*) TOK=0 ;; esac
     MC=$(cfg_num EPIC_RELAY_CONTEXT 140000); MT=$(cfg_num EPIC_RELAY_TOOLS 120)
@@ -53,6 +53,7 @@ if [ "$cmd" = gate ]; then
     [ "$TOK" -lt "$MC" ] || why="contexto $TOK ≥ $MC"
     [ "$N" -lt "$MT" ] || why="${why:+$why; }llamadas $N ≥ $MT"
     if [ -n "$why" ]; then
+        # shellcheck disable=SC2034  # NOW lo lee perf_emit (hooks/lib.sh), que se carga con «source»
         NOW=$(date +%s); perf_on && perf_emit relay "${BF##*budget-}" "$slug" "$why"
         echo "RELEVO ($why): cierra el tramo, push y relevo"
     else echo "SEGUIR (contexto $TOK/$MC, llamadas $N/$MT)"; fi

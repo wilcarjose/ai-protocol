@@ -2317,7 +2317,7 @@ EOF
     sh "$PL" gate > /dev/null 2>&1; [ $? = 2 ] && ok 'perf-log: sin slug sale 2' || fail 'perf-log: sin slug no sale 2'
 
     # report: start, trabajo, close; con fechas fijadas
-    t=$(date +%s); gc() { GIT_AUTHOR_DATE="$1 +0000" GIT_COMMITTER_DATE="$1 +0000" git commit -q --allow-empty -m "$2"; }
+    t=$(date +%s); gc() { GIT_AUTHOR_DATE="$1 +0000" GIT_COMMITTER_DATE="$1 +0000" git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false commit -q --allow-empty -m "$2"; }
     gc $((t - 600)) 'chore(epic-05): start'; gc $((t - 500)) 'feat(billing): totals'; gc $((t - 300)) 'chore(phase-05-01): close'
     gc $((t - 200)) 'chore(epic-05): resume'; gc $((t - 100)) 'chore(phase-05-02): close'
     printf '%s\tctx\tsp\t60000\t5\t-\n%s\tctx\tsp\t90000\t10\t-\n' "$((t - 550))" "$((t - 310))" >> "$TSV"
