@@ -135,6 +135,10 @@
 #   trabaja en un directorio temporal.
 # ─────────────────────────────────────────────────────────────────────────────
 # shellcheck disable=SC2329  # los bloques y los casos se lanzan por su nombre (group, case_job): no se ven llamados
+# shellcheck disable=SC2015  # «[ cond ] && ok … || fail …»: ok sólo imprime y cuenta, no falla; es el idioma de toda la suite
+# shellcheck disable=SC2012  # «ls» sólo vuelca nombres de la prueba en el diagnóstico de un fallo
+# shellcheck disable=SC2143  # «[ -z "$(… | grep -v …)" ]»: se comprueba que el filtro no deja líneas, no una coincidencia
+# shellcheck disable=SC2016  # las comillas simples llevan texto literal (Markdown, JSX, «$(», un verify.conf), no expansiones
 set -u
 export LC_ALL=C
 
@@ -1597,7 +1601,7 @@ test_check_plan() {
         cp_=$(fresh "plan-$(printf '%s' "$sh_" | tr -d ' ')")
         cd "$cp_" || return
         e=.ai/epics/02-paquete
-        for f in 01 02 03; do row1 $e/phase-$f.md 'feat(api): x'; done
+        for f in 01 02 03; do row1 "$e"/phase-"$f".md 'feat(api): x'; done
         run() { # run <esperado> <qué se prueba> <texto que debe salir> <args…>
             want=$1; what=$2; txt=$3; shift 3
             out=$($sh_ bin/check-plan.sh "$@" 2>&1); rc=$?
@@ -1614,49 +1618,49 @@ test_check_plan() {
             run 1 "$what" "$txt" 02-paquete 03
             cp "$WORK/p03-$KIT.bak" "$e/phase-03.md"
         }
-        bad_case 'P1: status= en un criterio' 'P1' crit_raw $e/phase-03.md '- [ ] `rc=0; status=$?; echo $status`'
-        bad_case 'P2: doble backtick en un criterio' 'P2' crit_raw $e/phase-03.md '- [ ] ``grep -c `x` y``'
-        bad_case 'P3: Crear de un archivo que existe' 'P3 ### Crear: bin/verify.sh ya existe' files_add $e/phase-03.md Crear bin/verify.sh
-        bad_case 'P4: Modificar de un archivo que no existe' 'P4 ### Modificar: app/Nope.php no existe' files_add $e/phase-03.md Modificar app/Nope.php
-        bad_case 'P4: la segunda ruta de una viñeta («`a` y `b`»)' 'P4 ### Modificar: app/Nope.php no existe' files_add $e/phase-03.md Modificar 'bin/verify.sh` y `app/Nope.php'
-        bad_case 'P5: Borrar un archivo que un documento de .ai/ cita' 'P5 ### Borrar: bin/verify.sh sigue citado' files_add $e/phase-03.md Borrar bin/verify.sh
-        bad_case 'P6: un ámbito sin registrar' 'P6 §9 fila 1: el ámbito «zzz»' row1 $e/phase-03.md 'feat(zzz): x'
-        bad_case 'P9: la misma ruta en Modificar y en No tocar' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar»' both $e/phase-03.md '- `.ai/project/COMMIT-SCOPES.md`: no cambia' .ai/project/COMMIT-SCOPES.md
-        bad_case 'P9: una carpeta de No tocar que cubre un Modificar' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar» (.ai/project/)' both $e/phase-03.md '- `.ai/project/`: no cambia' .ai/project/COMMIT-SCOPES.md
-        bad_case 'P9: una ruta encadenada con «y»' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar»' both $e/phase-03.md '- `docs/x.md` y `.ai/project/COMMIT-SCOPES.md`: no cambian' .ai/project/COMMIT-SCOPES.md
-        row1 $e/phase-03.md 'feat(api): x'
-        cp $e/phase-03.md "$WORK/p03-$KIT.bak"
+        bad_case 'P1: status= en un criterio' 'P1' crit_raw "$e"/phase-03.md '- [ ] `rc=0; status=$?; echo $status`'
+        bad_case 'P2: doble backtick en un criterio' 'P2' crit_raw "$e"/phase-03.md '- [ ] ``grep -c `x` y``'
+        bad_case 'P3: Crear de un archivo que existe' 'P3 ### Crear: bin/verify.sh ya existe' files_add "$e"/phase-03.md Crear bin/verify.sh
+        bad_case 'P4: Modificar de un archivo que no existe' 'P4 ### Modificar: app/Nope.php no existe' files_add "$e"/phase-03.md Modificar app/Nope.php
+        bad_case 'P4: la segunda ruta de una viñeta («`a` y `b`»)' 'P4 ### Modificar: app/Nope.php no existe' files_add "$e"/phase-03.md Modificar 'bin/verify.sh` y `app/Nope.php'
+        bad_case 'P5: Borrar un archivo que un documento de .ai/ cita' 'P5 ### Borrar: bin/verify.sh sigue citado' files_add "$e"/phase-03.md Borrar bin/verify.sh
+        bad_case 'P6: un ámbito sin registrar' 'P6 §9 fila 1: el ámbito «zzz»' row1 "$e"/phase-03.md 'feat(zzz): x'
+        bad_case 'P9: la misma ruta en Modificar y en No tocar' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar»' both "$e"/phase-03.md '- `.ai/project/COMMIT-SCOPES.md`: no cambia' .ai/project/COMMIT-SCOPES.md
+        bad_case 'P9: una carpeta de No tocar que cubre un Modificar' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar» (.ai/project/)' both "$e"/phase-03.md '- `.ai/project/`: no cambia' .ai/project/COMMIT-SCOPES.md
+        bad_case 'P9: una ruta encadenada con «y»' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar»' both "$e"/phase-03.md '- `docs/x.md` y `.ai/project/COMMIT-SCOPES.md`: no cambian' .ai/project/COMMIT-SCOPES.md
+        row1 "$e"/phase-03.md 'feat(api): x'
+        cp "$e"/phase-03.md "$WORK/p03-$KIT.bak"
         # Los que se aceptan.
-        files_add $e/phase-02.md Crear app/Nuevo.php; files_add $e/phase-03.md Modificar app/Nuevo.php
+        files_add "$e"/phase-02.md Crear app/Nuevo.php; files_add "$e"/phase-03.md Modificar app/Nuevo.php
         run 0 'Modificar de un archivo que crea una fase anterior pendiente' '✓' 02-paquete 03
-        cp "$WORK/p03-$KIT.bak" $e/phase-03.md; files_add $e/phase-03.md Modificar 'bin/verify.sh`, `app/Nuevo.php'
+        cp "$WORK/p03-$KIT.bak" "$e"/phase-03.md; files_add "$e"/phase-03.md Modificar 'bin/verify.sh`, `app/Nuevo.php'
         run 0 'la segunda ruta de una viñeta la crea una fase anterior pendiente' '✓' 02-paquete 03
-        files_add $e/phase-01.md Crear bin/verify.sh
+        files_add "$e"/phase-01.md Crear bin/verify.sh
         run 0 'una fase HECHA con Crear existente' '✓ phase-01' 02-paquete 01
-        cp "$WORK/p03-$KIT.bak" $e/phase-03.md
-        cp $e/phase-03.md $e/phase-03b.md; row1 $e/phase-03b.md 'chore(phase-02-03b): x'
+        cp "$WORK/p03-$KIT.bak" "$e"/phase-03.md
+        cp "$e"/phase-03.md "$e"/phase-03b.md; row1 "$e"/phase-03b.md 'chore(phase-02-03b): x'
         run 0 'phase-03b y el ámbito phase-02-03b' '✓ phase-03b' 02-paquete 03b
-        files_add $e/phase-03b.md Modificar .ai/project/COMMIT-SCOPES.md; row1 $e/phase-03b.md 'docs(zzz): register zzz in COMMIT-SCOPES'
+        files_add "$e"/phase-03b.md Modificar .ai/project/COMMIT-SCOPES.md; row1 "$e"/phase-03b.md 'docs(zzz): register zzz in COMMIT-SCOPES'
         run 0 'un ámbito nuevo registrado en la fila 1' '✓ phase-03b' 02-paquete 03b
-        rm $e/phase-03b.md
+        rm "$e"/phase-03b.md
         # Un ámbito que registra una fase anterior pendiente vale para las siguientes (P6).
-        cp $e/phase-02.md "$WORK/p02-$KIT.bak"
-        files_add $e/phase-02.md Modificar .ai/project/COMMIT-SCOPES.md; row1 $e/phase-02.md 'docs(zzz): register zzz'; row1 $e/phase-03.md 'feat(zzz): x'
+        cp "$e"/phase-02.md "$WORK/p02-$KIT.bak"
+        files_add "$e"/phase-02.md Modificar .ai/project/COMMIT-SCOPES.md; row1 "$e"/phase-02.md 'docs(zzz): register zzz'; row1 "$e"/phase-03.md 'feat(zzz): x'
         run 0 'un ámbito que registra una fase anterior pendiente' '✓ phase-03' 02-paquete 03
-        row1 $e/phase-03.md 'feat(yyy): x'
+        row1 "$e"/phase-03.md 'feat(yyy): x'
         run 1 'un ámbito que ninguna fase anterior registra' 'P6 §9 fila 1: el ámbito «yyy»' 02-paquete 03
-        cp "$WORK/p02-$KIT.bak" $e/phase-02.md; cp "$WORK/p03-$KIT.bak" $e/phase-03.md
+        cp "$WORK/p02-$KIT.bak" "$e"/phase-02.md; cp "$WORK/p03-$KIT.bak" "$e"/phase-03.md
         # P9 no salta con «salvo» ni con una ruta a mitad de frase.
-        both $e/phase-03.md '- `.ai/project/` salvo `COMMIT-SCOPES.md`: sólo ese cambia' .ai/project/COMMIT-SCOPES.md
+        both "$e"/phase-03.md '- `.ai/project/` salvo `COMMIT-SCOPES.md`: sólo ese cambia' .ai/project/COMMIT-SCOPES.md
         run 0 'P9: la viñeta con «salvo» no choca' '✓ phase-03' 02-paquete 03
-        cp "$WORK/p03-$KIT.bak" $e/phase-03.md
-        both $e/phase-03.md '- Todo lo que cita `.ai/project/COMMIT-SCOPES.md` sigue igual' .ai/project/COMMIT-SCOPES.md
+        cp "$WORK/p03-$KIT.bak" "$e"/phase-03.md
+        both "$e"/phase-03.md '- Todo lo que cita `.ai/project/COMMIT-SCOPES.md` sigue igual' .ai/project/COMMIT-SCOPES.md
         run 0 'P9: una ruta a mitad de frase no choca' '✓ phase-03' 02-paquete 03
-        cp "$WORK/p03-$KIT.bak" $e/phase-03.md
+        cp "$WORK/p03-$KIT.bak" "$e"/phase-03.md
         # Los avisos.
-        crit_raw $e/phase-03.md '- [ ] `git push --force origin x`'
-        crit_raw $e/phase-03.md '- [ ] `grep -c "^a$" f.txt`'
-        crit_raw $e/phase-03.md '- [ ] `bash -c "git push -f \"origin\" x"`'
+        crit_raw "$e"/phase-03.md '- [ ] `git push --force origin x`'
+        crit_raw "$e"/phase-03.md '- [ ] `grep -c "^a$" f.txt`'
+        crit_raw "$e"/phase-03.md '- [ ] `bash -c "git push -f \"origin\" x"`'
         run 0 'P7 es un aviso' '⚠' 02-paquete 03
         run 0 'P7: el deny de settings.json' 'P7 §5: «git push --force origin x»' 02-paquete 03
         run 0 'P8 es un aviso' 'P8 §5' 02-paquete 03
@@ -1685,8 +1689,8 @@ test_run_epic_contract() {
     # P10 sobre 02-paquete (fases: código, operación, ligera) y sobre una épica mínima que sí cumple.
     d=$(fresh rec-plan); cd "$d" || return
     e=.ai/epics/02-paquete
-    for f in 01 02 03; do row1 $e/phase-$f.md 'feat(api): x'; done
-    erun $e/epic-plan.md
+    for f in 01 02 03; do row1 "$e"/phase-"$f".md 'feat(api): x'; done
+    erun "$e"/epic-plan.md
     # Una épica a medias: la 01 está HECHA y la 02 en ESPERA_EVIDENCIA (cerradas con /phase): no se les exige nada, y
     # sólo la 03 cuenta para el tope.
     out=$(sh bin/check-plan.sh 02-paquete 2>&1); rc=$?
@@ -1695,17 +1699,17 @@ test_run_epic_contract() {
     else fail "check-plan P10: la épica a medias no pasa (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
     out=$(EPIC_MAX_PHASES=0 sh bin/check-plan.sh 02-paquete 2>&1); rc=$?
     [ "$rc" = 0 ] && ok 'check-plan P10: un tope 0 inválido vuelve al de por defecto' || fail "check-plan P10: EPIC_MAX_PHASES=0 (salió $rc)"
-    for f in 01 02; do edit $e/phase-$f.md 's/^> \*\*Estado:\*\* .*/> **Estado:** LISTA_PARA_EJECUTAR/'; done
+    for f in 01 02; do edit "$e"/phase-"$f".md 's/^> \*\*Estado:\*\* .*/> **Estado:** LISTA_PARA_EJECUTAR/'; done
     out=$(sh bin/check-plan.sh 02-paquete 2>&1); rc=$?
     if [ "$rc" = 1 ] && printf '%s\n' "$out" | grep -qF 'P10 phase-01 (intermedia de run-epic): §5 no lleva' \
        && printf '%s\n' "$out" | grep -qF 'P10 phase-03 es de código y va detrás de la cola'; then
         ok 'check-plan P10: una intermedia sin verify --fast y una fase de código tras la cola de operación fallan'
     else fail "check-plan P10 no detectó la intermedia ni la cola (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
-    m=.ai/epics/09-run; mkdir -p $m
-    printf '# Épica 09\n\n> **Slug:** `09-run`\n> **Ejecución:** run-epic\n> **Estado:** SIN_EMPEZAR\n\n## Fases\n\n| Fase | Qué cubre | Depende de |\n|---|---|---|\n| 01 | a | — |\n| 02 | b | 01 |\n\n## Criterio de cierre\n\n- [ ] `bash bin/verify.sh` en verde\n' > $m/epic-plan.md
-    printf '# Fase 01\n\n> **Estado:** LISTA_PARA_EJECUTAR\n> **Tipo:** código\n\n## 5. Criterios de éxito\n\n- [ ] `bash bin/verify.sh --fast` en verde\n- [ ] `sh bin/check-docs.sh` en verde\n\n---\n' > $m/phase-01.md
-    printf '# Fase 02\n\n> **Estado:** LISTA_PARA_EJECUTAR\n> **Tipo:** código\n\n## 5. Criterios de éxito\n\n- [ ] `bash bin/verify.sh` en verde\n\n---\n' > $m/phase-02.md
-    cp $m/phase-01.md "$WORK/rec01.bak"; cp $m/epic-plan.md "$WORK/rec-ep.bak"
+    m=.ai/epics/09-run; mkdir -p "$m"
+    printf '# Épica 09\n\n> **Slug:** `09-run`\n> **Ejecución:** run-epic\n> **Estado:** SIN_EMPEZAR\n\n## Fases\n\n| Fase | Qué cubre | Depende de |\n|---|---|---|\n| 01 | a | — |\n| 02 | b | 01 |\n\n## Criterio de cierre\n\n- [ ] `bash bin/verify.sh` en verde\n' > "$m"/epic-plan.md
+    printf '# Fase 01\n\n> **Estado:** LISTA_PARA_EJECUTAR\n> **Tipo:** código\n\n## 5. Criterios de éxito\n\n- [ ] `bash bin/verify.sh --fast` en verde\n- [ ] `sh bin/check-docs.sh` en verde\n\n---\n' > "$m"/phase-01.md
+    printf '# Fase 02\n\n> **Estado:** LISTA_PARA_EJECUTAR\n> **Tipo:** código\n\n## 5. Criterios de éxito\n\n- [ ] `bash bin/verify.sh` en verde\n\n---\n' > "$m"/phase-02.md
+    cp "$m"/phase-01.md "$WORK/rec01.bak"; cp "$m"/epic-plan.md "$WORK/rec-ep.bak"
     p10() { # p10 <esperado> <qué> <texto> [VAR=valor]
         w=$1; what=$2; txt=$3; shift 3
         out=$(env "$@" sh bin/check-plan.sh 09-run 2>&1); rc=$?
@@ -1714,57 +1718,57 @@ test_run_epic_contract() {
     }
     p10 0 'una épica run-epic que cumple' '✓ epic-plan (run-epic: 2 fase(s), tope 8)' X=1
     # A medias: la 01 (HECHA, sin --fast, escrita para /phase) no se mira y no cuenta para el tope.
-    edit $m/phase-01.md 's/^> \*\*Estado:\*\* .*/> **Estado:** HECHA/; s/ --fast//'
+    edit "$m"/phase-01.md 's/^> \*\*Estado:\*\* .*/> **Estado:** HECHA/; s/ --fast//'
     p10 0 'una fase HECHA con /phase no se valida ni cuenta' '✓ epic-plan (run-epic: 1 fase(s), tope 8)' X=1
     p10 0 'con tope 1, sólo cuenta la que queda' '✓ epic-plan (run-epic: 1 fase(s), tope 1)' EPIC_MAX_PHASES=1
-    cp "$WORK/rec01.bak" $m/phase-01.md
+    cp "$WORK/rec01.bak" "$m"/phase-01.md
     p10 1 'EPIC_MAX_PHASES por debajo de las fases' 'P10 épica run-epic con 2 fases por ejecutar: EPIC_MAX_PHASES es 1' EPIC_MAX_PHASES=1
-    awk_edit $m/epic-plan.md '/^> \*\*Estado:\*\*/ { print "> **Rama base:** `epic/09-run`" } { print }'
+    awk_edit "$m"/epic-plan.md '/^> \*\*Estado:\*\*/ { print "> **Rama base:** `epic/09-run`" } { print }'
     p10 1 'Rama base junto a Ejecución: run-epic' 'P10 épica run-epic con «Rama base»' X=1
-    cp "$WORK/rec-ep.bak" $m/epic-plan.md
-    edit $m/epic-plan.md 's/bash bin\/verify\.sh/echo x/'
+    cp "$WORK/rec-ep.bak" "$m"/epic-plan.md
+    edit "$m"/epic-plan.md 's/bash bin\/verify\.sh/echo x/'
     p10 1 'el Criterio de cierre sin el verify completo' 'no lleva la casilla de `bash bin/verify.sh` completo' X=1
-    cp "$WORK/rec-ep.bak" $m/epic-plan.md
-    edit $m/phase-01.md 's/ --fast//'
+    cp "$WORK/rec-ep.bak" "$m"/epic-plan.md
+    edit "$m"/phase-01.md 's/ --fast//'
     p10 1 'una intermedia sin verify --fast' 'P10 phase-01 (intermedia de run-epic): §5 no lleva' X=1
-    cp "$WORK/rec01.bak" $m/phase-01.md
-    edit $m/phase-01.md 's/^- \[ \] `sh bin\/check-docs.sh` en verde$/- [ ] [humano] algo/'
+    cp "$WORK/rec01.bak" "$m"/phase-01.md
+    edit "$m"/phase-01.md 's/^- \[ \] `sh bin\/check-docs.sh` en verde$/- [ ] [humano] algo/'
     p10 1 'una fase [humano] con una de código detrás' 'P10 phase-02 es de código y va detrás de la cola' X=1
-    cp "$WORK/rec01.bak" $m/phase-01.md
-    edit $m/epic-plan.md '/Ejecución/d'
+    cp "$WORK/rec01.bak" "$m"/phase-01.md
+    edit "$m"/epic-plan.md '/Ejecución/d'
     p10 0 'sin Ejecución: run-epic no se aplica P10' '✓ phase-01' X=1
     cd "$ROOT" || return
 
     # check-docs: fases HECHA sin <FF>-verify.txt ni «Revisión»; la épica CERRADA exige epic-verify.txt y revisiones de tramo.
     d=$(fresh rec-docs); cd "$d" || return
     e=.ai/epics/01-demo
-    erun $e/epic-plan.md
+    erun "$e"/epic-plan.md
     out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
     if [ "$rc" != 0 ] && printf '%s\n' "$out" | grep -qF 'épica run-epic CERRADA sin evidence/epic-verify.txt' \
        && printf '%s\n' "$out" | grep -qF 'sin «## Revisiones de tramo» con al menos una revisión'; then
         ok 'check-docs: una épica run-epic CERRADA sin epic-verify.txt ni revisión de tramo falla'
     else fail "check-docs: la épica run-epic CERRADA sin evidencia no falló como se esperaba (salió $rc)"; printf '%s\n' "$out" | grep -v '^  ✓' | sed 's/^/      /'; fi
-    mkdir -p $e/evidence; echo 'verify en verde' > $e/evidence/epic-verify.txt
-    printf '\n- Verify completo: `.ai/epics/01-demo/evidence/epic-verify.txt`.\n\n## Revisiones de tramo\n\n**Revisión 1** · `abc1234..def5678`\n\n- [ ] **B1** un bloqueante\n' >> $e/epic-plan.md
+    mkdir -p "$e"/evidence; echo 'verify en verde' > "$e"/evidence/epic-verify.txt
+    printf '\n- Verify completo: `.ai/epics/01-demo/evidence/epic-verify.txt`.\n\n## Revisiones de tramo\n\n**Revisión 1** · `abc1234..def5678`\n\n- [ ] **B1** un bloqueante\n' >> "$e"/epic-plan.md
     out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
     if [ "$rc" != 0 ] && printf '%s\n' "$out" | grep -qF '1 hallazgo(s) bloqueante(s) de «Revisiones de tramo»'; then ok 'check-docs: un bloqueante abierto en «Revisiones de tramo» impide cerrar'
     else fail "check-docs: el bloqueante de tramo no se detectó (salió $rc)"; printf '%s\n' "$out" | grep -v '^  ✓' | sed 's/^/      /'; fi
-    edit $e/epic-plan.md 's/^- \[ \] \*\*B1\*\* un bloqueante$/- [x] **B1** un bloqueante — resuelto en abc1234/'
+    edit "$e"/epic-plan.md 's/^- \[ \] \*\*B1\*\* un bloqueante$/- [x] **B1** un bloqueante — resuelto en abc1234/'
     out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
     if [ "$rc" = 0 ]; then ok 'check-docs: la épica run-epic CERRADA con epic-verify.txt y una revisión de tramo sin bloqueantes pasa'
     else fail "check-docs: la épica run-epic completa falla (salió $rc)"; printf '%s\n' "$out" | grep -v '^  ✓' | sed 's/^/      /'; fi
     # Las fases HECHA de run-epic no necesitan «Revisión» (una sin revisiones ni bloqueantes pasa) ni <FF>-verify.txt.
-    awk_edit $e/phase-01.md '/^\*\*Revisión [0-9]/ && !d { print "- [ ] **B1** bloqueante abierto"; d = 1 } { print }'
-    if grep -q 'B1\*\* bloqueante abierto' $e/phase-01.md; then
+    awk_edit "$e"/phase-01.md '/^\*\*Revisión [0-9]/ && !d { print "- [ ] **B1** bloqueante abierto"; d = 1 } { print }'
+    if grep -q 'B1\*\* bloqueante abierto' "$e"/phase-01.md; then
         out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
         if [ "$rc" = 0 ]; then ok 'check-docs: una fase HECHA de run-epic no exige «Revisión» propia'
         else fail "check-docs: la «Revisión» de una fase run-epic se sigue exigiendo (salió $rc)"; printf '%s\n' "$out" | grep -v '^  ✓' | sed 's/^/      /'; fi
-        echo x > $e/evidence/01-pr.md
+        echo x > "$e"/evidence/01-pr.md
         out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
         if [ "$rc" != 0 ] && printf '%s\n' "$out" | grep -qF 'sin resolver'; then ok 'check-docs: una fase cerrada con /phase (con su 01-pr.md) en una épica run-epic sigue las reglas de siempre'
         else fail "check-docs: una fase con 01-pr.md dejó de exigir su revisión (salió $rc)"; fi
-        rm -f $e/evidence/01-pr.md
-        edit $e/epic-plan.md '/Ejecución/d'
+        rm -f "$e"/evidence/01-pr.md
+        edit "$e"/epic-plan.md '/Ejecución/d'
         out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
         if [ "$rc" != 0 ] && printf '%s\n' "$out" | grep -qF 'sin resolver'; then ok 'check-docs: la misma fase sin run-epic sí falla (el flujo por fases no cambia)'
         else fail "check-docs: sin run-epic, el bloqueante de la fase no falló (salió $rc)"; fi
@@ -1792,11 +1796,11 @@ test_run_epic_contract() {
     d=$(fresh rec-close); cd "$d" || return
     f=.ai/epics/02-paquete/phase-03.md
     erun .ai/epics/02-paquete/epic-plan.md
-    edit $f 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/'
+    edit "$f" 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/'
     edit .ai/STATE.md 's/^| 02-paquete | 03 | LISTA_PARA_EJECUTAR | — |/| 02-paquete | 03 | EN_CURSO | — |/'
-    awk_edit $f '/^### (Qué se hizo|Lo que la siguiente fase necesita saber)/ { print; print ""; print "Texto de prueba."; next } { print }'
+    awk_edit "$f" '/^### (Qué se hizo|Lo que la siguiente fase necesita saber)/ { print; print ""; print "Texto de prueba."; next } { print }'
     CLOSE_DATE=2026-02-03 sh bin/close-phase.sh HECHA --epic-run > "$WORK/rec-close.log" 2>&1
-    if grep -qx '> \*\*Estado:\*\* HECHA' $f && grep -qx '| 02-paquete | 03 | HECHA | 2026-02-03 |' .ai/STATE.md \
+    if grep -qx '> \*\*Estado:\*\* HECHA' "$f" && grep -qx '| 02-paquete | 03 | HECHA | 2026-02-03 |' .ai/STATE.md \
        && [ ! -e .ai/epics/02-paquete/evidence/03-pr.md ] && [ -f .ai/epics/02-paquete/evidence/epic-pr.md ] \
        && grep -q 'épica entera, /run-epic' .ai/epics/02-paquete/evidence/epic-pr.md && grep -q '^\*\*Fase 03\*\*' .ai/epics/02-paquete/evidence/epic-pr.md; then
         ok 'close-phase --epic-run: cierra la última fase sin <FF>-pr.md y deja epic-pr.md con un resumen por fase'
@@ -1823,9 +1827,9 @@ test_run_epic_pilot() {
     HKR=$d; H=$d/bin/hooks; e=.ai/epics/02-paquete
     g_() { git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null "$@"; }
     # Las tres fases, sin empezar y con sus casillas marcadas (el piloto no ejecuta los criterios: prueba el flujo).
-    awk_edit $e/epic-plan.md '/^> \*\*Estado:\*\*/ && !d { print "> **Ejecución:** run-epic"; d = 1 } { print }'
+    awk_edit "$e"/epic-plan.md '/^> \*\*Estado:\*\*/ && !d { print "> **Ejecución:** run-epic"; d = 1 } { print }'
     for f in 01 02 03; do
-        edit $e/phase-$f.md 's/^> \*\*Estado:\*\* .*/> **Estado:** LISTA_PARA_EJECUTAR/; s/^- \[ \]/- [x]/'
+        edit "$e"/phase-"$f".md 's/^> \*\*Estado:\*\* .*/> **Estado:** LISTA_PARA_EJECUTAR/; s/^- \[ \]/- [x]/'
         edit .ai/STATE.md "s/^| 02-paquete | $f | [A-Z_]* | [^|]*|/| 02-paquete | $f | LISTA_PARA_EJECUTAR | — |/"
     done
     edit .ai/STATE.md 's/^- \*\*Fase activa:\*\* .*/- **Fase activa:** 01/; s#^- \*\*Archivo de la fase:\*\* .*#- **Archivo de la fase:** `.ai/epics/02-paquete/phase-01.md`#'
@@ -1842,7 +1846,7 @@ test_run_epic_pilot() {
         n=$((n + 1)); pre "t$n" 'bash bin/verify.sh --fast'; post "t$n"
         CLOSE_DATE=2026-12-02 sh bin/close-phase.sh HECHA --epic-run -m "fase $1" > "$WORK/pilot-close.log" 2>&1 || { fail "piloto run-epic: close-phase de la fase $1"; sed 's/^/      /' "$WORK/pilot-close.log"; }
         if [ "$2" != - ]; then
-            edit $e/phase-$2.md 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/'
+            edit "$e"/phase-"$2".md 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/'
             edit .ai/STATE.md "s/^| 02-paquete | $2 | LISTA_PARA_EJECUTAR | — |/| 02-paquete | $2 | EN_CURSO | — |/"
         fi
         sh bin/check-docs.sh --strict > "$WORK/pilot-docs.log" 2>&1 || { fail "piloto run-epic: check-docs --strict tras cerrar la fase $1"; grep -v '^  ✓' "$WORK/pilot-docs.log" | sed 's/^/      /'; }
@@ -1850,45 +1854,45 @@ test_run_epic_pilot() {
     }
     SID=s1
     g_ switch -q -c epic/02-paquete origin/main 2> /dev/null || g_ switch -q -c epic/02-paquete
-    edit $e/epic-plan.md 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/'
-    edit $e/phase-01.md 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/'
+    edit "$e"/epic-plan.md 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/'
+    edit "$e"/phase-01.md 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/'
     edit .ai/STATE.md 's/^| 02-paquete | 01 | LISTA_PARA_EJECUTAR | — |/| 02-paquete | 01 | EN_CURSO | — |/'
     cm 'chore(epic-02): start'
     fase 01 02
     # La válvula: con EPIC_RELAY_TOOLS=3 y tres llamadas de la sesión, toca relevar (y el evento relay queda en el log).
     gate=$(EPIC_RELAY_TOOLS=3 sh bin/perf-log.sh gate 02-paquete 2>&1)
     case $gate in RELEVO*) ok 'piloto run-epic: tras la fase 01, el gate pide el relevo' ;; *) fail "piloto run-epic: el gate dijo «$gate»" ;; esac
-    printf '\n## Relevo\n\n- **Último revisado:** abc1234\n- **Relevo:** 2026-12-02 — sigue la fase 02; llamadas\n' >> $e/epic-plan.md
+    printf '\n## Relevo\n\n- **Último revisado:** abc1234\n- **Relevo:** 2026-12-02 — sigue la fase 02; llamadas\n' >> "$e"/epic-plan.md
     cm 'chore(epic-02): relay'
     # Sesión nueva: reanuda en la misma rama, sin repetir la fase 01.
     sleep 1; SID=s2
     n=$((n + 1)); pre "t$n" 'sh bin/check-docs.sh --strict'; post "t$n"
-    printf -- '- **Reanudada:** 2026-12-02\n' >> $e/epic-plan.md
+    printf -- '- **Reanudada:** 2026-12-02\n' >> "$e"/epic-plan.md
     cm 'chore(epic-02): resume'
     gate=$(sh bin/perf-log.sh gate 02-paquete 2>&1)
     case $gate in SEGUIR*) ok 'piloto run-epic: en la sesión nueva el gate dice SEGUIR' ;; *) fail "piloto run-epic: el gate de la sesión nueva dijo «$gate»" ;; esac
     fase 02 03
-    awk_edit $e/phase-03.md '/^### (Qué se hizo|Lo que la siguiente fase necesita saber|Ver en staging)/ { print; print ""; print ($0 ~ /staging/ ? "—" : "Texto de prueba."); next } { print }'
+    awk_edit "$e"/phase-03.md '/^### (Qué se hizo|Lo que la siguiente fase necesita saber|Ver en staging)/ { print; print ""; print ($0 ~ /staging/ ? "—" : "Texto de prueba."); next } { print }'
     fase 03 -
     # Cierre único: verify completo, revisión de tramo, criterio de cierre, épica CERRADA, epic-perf.txt.
-    mkdir -p $e/evidence; echo 'bash bin/verify.sh: VERDE' > $e/evidence/epic-verify.txt
-    printf '\n- Verify completo: `.ai/epics/02-paquete/evidence/epic-verify.txt`.\n\n## Revisiones de tramo\n\n**Revisión 1 · 2026-12-02 · `abc1234..def5678`:** 0 bloqueante(s), 0 no bloqueante(s).\n' >> $e/epic-plan.md
-    edit $e/epic-plan.md 's/^> \*\*Estado:\*\* EN_CURSO/> **Estado:** CERRADA/; s/^- \[ \]/- [x]/'
-    sh bin/perf-log.sh report --final 02-paquete > $e/evidence/epic-perf.txt 2>&1
+    mkdir -p "$e"/evidence; echo 'bash bin/verify.sh: VERDE' > "$e"/evidence/epic-verify.txt
+    printf '\n- Verify completo: `.ai/epics/02-paquete/evidence/epic-verify.txt`.\n\n## Revisiones de tramo\n\n**Revisión 1 · 2026-12-02 · `abc1234..def5678`:** 0 bloqueante(s), 0 no bloqueante(s).\n' >> "$e"/epic-plan.md
+    edit "$e"/epic-plan.md 's/^> \*\*Estado:\*\* EN_CURSO/> **Estado:** CERRADA/; s/^- \[ \]/- [x]/'
+    sh bin/perf-log.sh report --final 02-paquete > "$e"/evidence/epic-perf.txt 2>&1
     sh bin/archive-memory.sh > /dev/null 2>&1
     cm 'chore(epic-02): close'
     if [ "$(g_ branch --list | grep -vc ' main$')" = 1 ] && [ "$(g_ branch --show-current)" = epic/02-paquete ]; then ok 'piloto run-epic: una sola rama de trabajo (epic/02-paquete) para las 3 fases'
     else fail 'piloto run-epic: hay más de una rama de trabajo'; g_ branch | sed 's/^/      /'; fi
     [ -z "$(g_ status --porcelain)" ] && ok 'piloto run-epic: git status limpio (el log vive fuera del árbol)' || { fail 'piloto run-epic: git status sucio'; g_ status --short | sed 's/^/      /'; }
-    if [ ! -e $e/evidence/01-pr.md ] && [ ! -e $e/evidence/02-pr.md ] && [ ! -e $e/evidence/03-pr.md ] && [ -f $e/evidence/epic-pr.md ] \
-       && grep -q '^\*\*Fase 01\*\*' $e/evidence/epic-pr.md && grep -q '^\*\*Fase 03\*\*' $e/evidence/epic-pr.md; then ok 'piloto run-epic: sin <FF>-pr.md y un epic-pr.md con las tres fases'
-    else fail 'piloto run-epic: los PR de fase o epic-pr.md no son los esperados'; ls $e/evidence | sed 's/^/      /'; fi
+    if [ ! -e "$e"/evidence/01-pr.md ] && [ ! -e "$e"/evidence/02-pr.md ] && [ ! -e "$e"/evidence/03-pr.md ] && [ -f "$e"/evidence/epic-pr.md ] \
+       && grep -q '^\*\*Fase 01\*\*' "$e"/evidence/epic-pr.md && grep -q '^\*\*Fase 03\*\*' "$e"/evidence/epic-pr.md; then ok 'piloto run-epic: sin <FF>-pr.md y un epic-pr.md con las tres fases'
+    else fail 'piloto run-epic: los PR de fase o epic-pr.md no son los esperados'; ls "$e"/evidence | sed 's/^/      /'; fi
     if [ "$(g_ log --format=%s | grep -c '^chore(phase-02-0[123]): close$')" = 3 ] && [ "$(g_ log --format=%s | grep -c '^chore(epic-02): start$')" = 1 ] \
        && [ "$(g_ log --format=%s | grep -c '^chore(epic-02): resume$')" = 1 ]; then ok 'piloto run-epic: cada fase se cierra una sola vez y la reanudación no repite el arranque'
     else fail 'piloto run-epic: los commits de cierre, arranque y reanudación no son los esperados'; g_ log --format=%s | sed 's/^/      /'; fi
-    if grep -q '^# Desempeño de 02-paquete' $e/evidence/epic-perf.txt && grep -q '02-01' $e/evidence/epic-perf.txt && grep -q '02-03' $e/evidence/epic-perf.txt \
-       && grep -qi 'relay\|relevo' $e/evidence/epic-perf.txt && grep -q 'bin/verify.sh --fast' $e/evidence/epic-perf.txt; then ok 'piloto run-epic: epic-perf.txt con las fases, los scripts y el relevo'
-    else fail 'piloto run-epic: epic-perf.txt incompleto'; sed 's/^/      /' $e/evidence/epic-perf.txt; fi
+    if grep -q '^# Desempeño de 02-paquete' "$e"/evidence/epic-perf.txt && grep -q '02-01' "$e"/evidence/epic-perf.txt && grep -q '02-03' "$e"/evidence/epic-perf.txt \
+       && grep -qi 'relay\|relevo' "$e"/evidence/epic-perf.txt && grep -q 'bin/verify.sh --fast' "$e"/evidence/epic-perf.txt; then ok 'piloto run-epic: epic-perf.txt con las fases, los scripts y el relevo'
+    else fail 'piloto run-epic: epic-perf.txt incompleto'; sed 's/^/      /' "$e"/evidence/epic-perf.txt; fi
     out=$(sh bin/check-docs.sh --strict --all 2>&1); rc=$?
     if [ "$rc" = 0 ]; then ok 'piloto run-epic: la épica CERRADA pasa check-docs --strict (sin <FF>-verify.txt ni «Revisión» por fase)'
     else fail "piloto run-epic: check-docs --strict --all falla al final (salió $rc)"; printf '%s\n' "$out" | grep -v '^  ✓' | sed 's/^/      /'; fi
