@@ -275,4 +275,8 @@ listo`):
 - **Una ruta o un código de error nuevos en el contrato**: Scramble no infiere el 404 de un interruptor, el 429 ni un
   422 con código propio. La fase lista en sus entregables las respuestas (estado y código) que `docs/contract/openapi.json`
   tiene que documentar, y un criterio lo comprueba con `jq -e`.
+- **Pint reescribe un nombre completo a un `use`** (`fully_qualified_strict_types`). Un criterio con `grep` sobre un
+  símbolo busca su nombre corto (`TenantExporter::class`), nunca el espacio de nombres; y un cambio de estilo que la
+  fase prescribe (un `use`, una clase desde la raíz en un test sin `namespace`) se prueba antes con
+  `./vendor/bin/pint --test <archivo>` en una copia.
 
