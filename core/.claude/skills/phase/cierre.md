@@ -115,7 +115,10 @@ completar su evidencia, §Evidencia humana). Mientras una fase no esté `HECHA`,
 
 1. **Comprueba cada casilla del «Criterio de cierre»** del epic-plan igual que las de una fase, con su salida en
    «Verificación» del RESULTADO de esta última fase.
-2. **Marca las que se cumplen.** No reescribas un criterio para que se cumpla: cambiarlo es planificar.
+2. **Marca las que se cumplen.** No reescribas un criterio para que se cumpla: cambiarlo es planificar. Y lista en
+   el reporte las filas de `.ai/BACKLOG.md` con `Destino` = la épica (y las `diferido` cuya condición nombra una fase
+   suya), con su estado: la que una fase hizo se cierra (`cerrado — NN/FF`); la que no, vuelve a `Destino` `—` con
+   una nota, para el triaje de `/plan-epic`. `bin/check-docs.sh` avisa de una abierta que apunta a una épica `CERRADA`.
 3. **Si se cumplen todas**, el epic-plan pasa a `Estado: CERRADA`, `§Últimos movimientos` lo dice en una línea y
    `sh bin/archive-memory.sh` archiva sus decisiones y colapsa su fila del mapa (§Archivo de la memoria). Si la épica
    declaró rama base, di en el reporte que `epic/<NN-slug>` está lista para `main` y que la persona puede lanzar
