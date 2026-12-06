@@ -7,6 +7,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 
 ### Cambiado
 
+- `.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que añade, mueve o sustituye una pieza de una pantalla dice su sitio respecto a vecinos con nombre, qué queda de lo que la rodeaba y de dónde sale cada texto. Cuatro fases de `base-app` dejaron el orden, el layout o un texto a quien ejecutaba (#308, #311, #313).
 - `.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por listo`: los tests que fijan una cifra o un valor que la fase cambia (opciones de un filtro, un recuento de consultas, un código de error de ejemplo, una cifra del glosario) se buscan con `grep` y van en «Modificar» como cambio autorizado, igual que los que afirman una lista completa (#328, #318).
 
 ### Corregido

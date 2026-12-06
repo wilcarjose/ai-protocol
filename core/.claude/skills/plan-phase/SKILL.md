@@ -197,6 +197,9 @@ búsquedas y las mediciones que escriben archivos).
      cruza el dato (un `z.object` descarta en silencio la clave que no conoce).
    - **Un entregable que cambia lo que muestra una página o un componente** comprueba que quien le pasa el dato (la
      página o el layout que lo llama) está en «Archivos» y cuenta en el tope.
+   - **Un entregable que añade, mueve o sustituye una pieza de una pantalla** dice en el §3 su sitio respecto a
+     vecinos con nombre (no «arriba» a secas), qué queda de lo que la rodeaba y en qué orden, y de dónde sale cada
+     texto (si se copian de otro sitio, cuáles faltan allí y quién los escribe).
    - **Un entregable que acepta `null` con significado** (borrar o quitar una clave) nombra también qué hace la
      cadena vacía y lo pide en sus tests.
    - **Un entregable que es un test que recorre estados** (un menú o un diálogo abierto, un error, una pantalla que
