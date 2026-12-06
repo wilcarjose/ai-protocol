@@ -5,7 +5,7 @@
 
 ## Cierre de fase
 
-1. **Revisión**, si la fase va a quedar `HECHA` o `ESPERA_EVIDENCIA`: `/review` (sin skills,
+1. **Revisión**, si la fase va a quedar `HECHA`: `/review` (sin skills,
    `.claude/skills/review/SKILL.md`; reducida si la fase es ligera, de operación o de validación externa), y ningún
    bloqueante sin marcar. Ya la hizo el Paso B, antes de escribir nada y del único `bash bin/verify.sh` completo
    (`.claude/skills/phase/SKILL.md §Paso B — Ejecución`): revisa el diff, no el RESULTADO, y sus arreglos entran antes
@@ -19,8 +19,8 @@
    `.ai/project/README.md §Staging` + ruta, `https://…`) y los pasos y datos para llegar a ella como pasos manuales
    (staging no tiene semilla); para la app móvil, cómo abrirla (build de preview, Expo Go o export web) o que no hay
    forma. Valen tras el merge, que es cuando se despliega: no afirmes que ya salió. Si no se ve, «—». **No añadas
-   casilla `[humano]`** en una fase de código (`bin/check-docs.sh` la rechaza); sólo una de operación o validación
-   externa la lleva («abrir <URL> tras el merge y ver <qué>»). Sin dominio en §Staging es un bloqueo del Paso A. Va
+   casilla `[humano]` ni `[entorno]`** en una fase (`bin/check-docs.sh` las rechaza desde core 3.0.0): probar a mano es
+   `/test-epic <NN-slug>` con la épica cerrada. Sin dominio en §Staging es un bloqueo del Paso A. Va
    también a la sección «Ver en staging» del PR (paso 14).
 3. **Criterios de éxito**: cada casilla se ejecuta tal como está escrita y se marca con su salida en «Verificación»
    (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`). Una salida de más de **40 líneas** va entera a
@@ -29,7 +29,7 @@
    (`<FF>-verify.txt`), sin contar líneas: la del único completo del Paso B, que no se relanza para esto, y
    «Verificación» la resume en una línea («`✅ VERDE`, `tests: 233`»).
    `bin/check-docs.sh` exige que cada evidencia enlazada exista y que una `HECHA` que marca `bin/verify.sh` enlace una
-   (las cerradas desde el 2026-10-23). Una casilla `[humano]` o `[entorno]` no la marca la IA (§Evidencia humana).
+   (las cerradas desde el 2026-10-23).
 4. Decisiones de negocio nuevas a `.ai/DOMAIN.md §Decisiones tomadas`, con fecha y fase.
 5. Hallazgos fuera de alcance a `.ai/BACKLOG.md`, sin arreglarlos (`CLAUDE.md §Alcance`). **Lo que el RESULTADO deja
    para más adelante** («para la siguiente ronda», «si aparece un cuarto») lleva su fila
@@ -54,8 +54,7 @@
 11. **`sh bin/close-phase.sh <ESTADO> -m "<línea de Últimos movimientos>"`**, con el RESULTADO y las casillas escritos
     (pasos 2 a 10) y después del último `bash bin/verify.sh`. Escribe lo derivado: memoria archivada, estado de la fase
     (con «Estado final» y «Fecha») y del mapa con `Cerrada`, puntero, zonas derivadas de `.ai/STATE.md`, la línea de
-    `§Últimos movimientos` y el esqueleto de `evidence/<FF>-pr.md`. `ESPERA_EVIDENCIA` si sólo quedan casillas
-    `[humano]` o `[entorno]` abiertas.
+    `§Últimos movimientos` y el esqueleto de `evidence/<FF>-pr.md`.
 12. **Si la fase queda `HECHA` y era la última sin `HECHA` de su épica**, §Cierre de épica.
 13. **Enviar las fricciones**, siempre y sin preguntar: `sh bin/protocol-feedback.sh` (§Fricciones del protocolo), y
     después `sh bin/check-docs.sh --strict` en verde.
@@ -72,31 +71,6 @@ Una fase con `> **Modo:** ligero` hace los pasos 1 a 3, el 7, el 11 y del 13 al 
 demás, sólo si tienen algo que escribir (una decisión, un hallazgo, una fricción, un paso de despliegue, un traspaso). Los
 encabezados del RESULTADO se quedan, y los que no aplican dicen «—».
 
-## Evidencia humana
-
-Una fase de operación o de validación externa cierra en `ESPERA_EVIDENCIA` cuando todo está hecho salvo sus casillas
-`[humano]`: entregables commiteados, `bin/verify.sh` en verde, las demás casillas marcadas y la revisión sin
-bloqueantes. El puntero la salta (`.claude/skills/phase/SKILL.md §Estado de una fase`) y
-`.ai/STATE.md §Esperando evidencia` la nombra con lo que falta. Cuando la persona aporta la evidencia,
-`/phase <epica> <FF>`:
-
-1. En la rama de la fase si su PR sigue abierto; si ya se integró, en `phase/<NN-slug>/<FF>-evidence`, creada desde
-   la base donde se integró (tras `git fetch`), con su propio PR.
-2. Cada evidencia va a «Verificación» o a su archivo de `evidence/`, con quién la aportó y cuándo, y su casilla se
-   marca. Si no muestra lo que la casilla pide, dilo y para: la fase sigue esperando.
-3. Con todas marcadas, `HECHA` en la fase y en el mapa con la fecha en `Cerrada`, fuera de `§Esperando evidencia`, una
-   línea en `§Últimos movimientos` y, si era la última de su épica, §Cierre de épica.
-4. `bash bin/verify.sh --fast` y `sh bin/check-docs.sh --strict` en verde, commit `chore(phase-<NN>-<FF>): evidence`,
-   y §Entrega entera: el PR de evidencia también lleva la firma (`sh bin/signoff.sh`, sin ella queda BLOCKED) y su
-   cuerpo es `evidence/<FF>-pr.md` (`--body-file`, o `gh pr edit` si el PR ya existe). No es un trámite de documentos.
-   El §Reporte final no dice «listo» sin la URL del PR y su check `verify` en verde (`gh pr checks <N>`).
-
-**Una casilla `[entorno]`** es un criterio que se puede ejecutar tal como está escrito, pero no donde corre la fase
-(Docker en un VPS, un servicio al que no llega). Vale en una fase de cualquier tipo y **no la pone la IA**: la pone la
-persona cuando el Paso A o el cierre descubre el bloqueo y se lo pregunta (`.ai/WORKFLOW.md §Un criterio de éxito no se
-puede cumplir`). La fase cierra `ESPERA_EVIDENCIA`, y la persona (o una sesión en un entorno que sí lo tiene) ejecuta
-el criterio tal como está escrito y pega su salida. Una `[humano]` sigue siendo sólo de operación y validación externa.
-
 ## Archivo de la memoria
 
 La memoria activa sólo guarda lo vigente. Lo cerrado pasa entero, sin reescribirlo, a `.ai/archive/` (lo más reciente
@@ -111,7 +85,7 @@ líneas como mucho. El chequeo «memoria» del guardián falla si queda algo por
 ## Cierre de épica
 
 Lo hace quien deja en `HECHA` la última fase de la épica que no lo estaba, en su mismo commit (al cerrarla o al
-completar su evidencia, §Evidencia humana). Mientras una fase no esté `HECHA`, la épica sigue `EN_CURSO`; una
+marcar una casilla tardía, punto 5). Mientras una fase no esté `HECHA`, la épica sigue `EN_CURSO`; una
 `POSPUESTA` cuenta como no hecha hasta que se reactive y se haga, o la persona la saque de la épica (es planificar).
 
 1. **Comprueba cada casilla del «Criterio de cierre»** del epic-plan igual que las de una fase, con su salida en
@@ -164,7 +138,7 @@ Una orden encadenada no encaja con los permisos de `.claude/settings.json` y, si
    (`.claude/skills/phase/SKILL.md §Commits durante la fase`).
 2. `sh bin/signoff.sh`: corre el verify completo sobre lo empujado y lo publica como el check `verify` del commit.
    En verde sale 0; si no pudo publicarlo, lanzó la CI o imprime la orden que falta para el reporte. En rojo en una
-   `HECHA` o `ESPERA_EVIDENCIA`, para: algo cambió desde el verify del cierre; en `BLOQUEADA` o `VERIFICACION_ROJA`, el
+   `HECHA`, para: algo cambió desde el verify del cierre; en `BLOQUEADA` o `VERIFICACION_ROJA`, el
    rojo es el esperado. **Un status no se publica a mano**: sólo este script, que antes corre el verify.
 3. El PR, si no existe, con el cuerpo que commiteó el paso 14 de §Cierre de fase:
    `gh pr create --base <rama base> --title "<título>" --body-file .ai/epics/<NN-slug>/evidence/<FF>-pr.md`.
@@ -173,7 +147,7 @@ Una orden encadenada no encaja con los permisos de `.claude/settings.json` y, si
    - **El título, en inglés y en Conventional Commits** (`feat(listings): publish listings with photos`), con los
      ámbitos de `.ai/RULES.md §Ámbitos de commit`: con squash es el mensaje del commit.
    - **El cuerpo, en español**: el de `.github/pull_request_template.md`, relleno desde el RESULTADO.
-   - `HECHA` o `ESPERA_EVIDENCIA`, listo para revisar; `BLOQUEADA` o `VERIFICACION_ROJA`, con `--draft` al final.
+   - `HECHA`, listo para revisar; `BLOQUEADA` o `VERIFICACION_ROJA`, con `--draft` al final.
      Si el PR ya existe, el push lo actualiza y el cuerpo se cambia (salvo en una rama con PR que el Tech Lead mandó
      usar, `.claude/skills/phase/SKILL.md §Rama de la fase`, cuyo cuerpo no se toca) con
      `gh pr edit --body-file .ai/epics/<NN-slug>/evidence/<FF>-pr.md`; si falla (con `gh` 2.45, «Projects (classic) is
@@ -219,7 +193,7 @@ Un archivo del kit no se parchea en la fase: el arreglo va al kit y vuelve con `
 
 El RESULTADO es el reporte: el chat no lo repite. Cinco líneas, más la de los tokens:
 
-1. La fase (`NN/FF`) y su estado final; en `ESPERA_EVIDENCIA`, qué evidencia falta y quién la aporta.
+1. La fase (`NN/FF`) y su estado final.
 2. `bash bin/verify.sh`: verde, o el gate que falla.
 3. Los commits: cuántos y el rango (`<arranque>^..HEAD`).
 4. Lo que el Tech Lead tiene que decidir o mirar (preguntas abiertas, decisiones, traspasos, lo que cambia en su

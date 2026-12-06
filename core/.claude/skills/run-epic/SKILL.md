@@ -24,7 +24,7 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
 1. `git fetch`; `sh bin/check-docs.sh --strict`; `sh bin/check-plan.sh <slug>`; `sh bin/phase-context.sh <slug>`. Del epic-plan
    **no lo leas entero**: sólo `## Fases`, `## Relevo` y `## Revisiones de tramo`, con `sed -n '/^## X/,/^## /p'`; y las
    fases pendientes del mapa de `.ai/STATE.md`. Si falla uno, STOP & ASK. **Una épica a medias** (fases ya cerradas con
-   `/phase`) es válida: las `HECHA` y las `ESPERA_EVIDENCIA` no se rehacen ni cuentan para `EPIC_MAX_PHASES`, y empiezas por
+   `/phase`) es válida: las `HECHA` no se rehacen ni cuentan para `EPIC_MAX_PHASES`, y empiezas por
    la primera pendiente. Antes de seguir: una `POSPUESTA` o `SIN_PLANIFICAR` entre las pendientes (`/phase` la reactiva,
    `/plan-phase` la escribe), o una `EN_CURSO`/`BLOQUEADA`/`VERIFICACION_ROJA` empezada con `/phase` (no existe aún
    `epic/<slug>`), es STOP & ASK: no la rehagas por tu cuenta. Las fases cerradas tienen que estar ya en `origin/main`; si la
@@ -89,10 +89,3 @@ modo `arreglo`; tú no tocas código.
 4. `git push -u origin epic/<slug>`, `sh bin/signoff.sh` (suelta; si se deniega, `cierre.md §Entrega` paso 5: lo lanza el
    Tech Lead) y `gh pr create --base main --body-file .ai/epics/<slug>/evidence/epic-pr.md`, título en inglés. Nunca
    mergeas. **Tu última respuesta lleva la URL completa del PR.**
-
-## Cola `[humano]` / `[entorno]`
-
-Las fases con esas casillas (u operación o validación externa) son siempre las últimas (`check-plan`). Haz lo automatizable
-de cada una y ciérrala con `close-phase.sh ESPERA_EVIDENCIA --epic-run`; la épica **no** se cierra (sin `CERRADA`) y el
-PR sale con `--draft`, con «Evidencia pendiente» en `epic-pr.md`. Las casillas se resuelven después con `/phase <epica> <FF>`
-(`cierre.md §Evidencia humana`). El `epic-verify.txt` y la revisión del último tramo se hacen igual, antes de esa cola.

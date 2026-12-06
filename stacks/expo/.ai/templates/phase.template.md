@@ -60,9 +60,8 @@
 ## 5. Criterios de éxito
 
 <!-- Cada uno es un comando, y todos se pueden cumplir a la vez; se ejecutan contra el árbol de hoy al escribirlos.
-     Al cerrar, cada casilla se ejecuta tal como está escrita, su salida va a «Verificación» y se marca. Lo que sólo
-     puede comprobar la persona lleva «[humano]» tras la casilla, y lo que no se puede ejecutar en este entorno,
-     «[entorno]» (lo decide la persona). -->
+     Al cerrar, cada casilla se ejecuta tal como está escrita, su salida va a «Verificación» y se marca. Sin casillas
+     «[humano]» ni «[entorno]»: lo que sólo comprueba la persona va a /test-epic <NN-slug> con la épica cerrada. -->
 
 - [ ] `bash bin/verify.sh` en verde
 - [ ] `npx jest <archivo>` cubre <comportamiento concreto>

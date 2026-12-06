@@ -40,12 +40,13 @@
 
 ## 2. En el dispositivo
 
-Lo que Jest no ve se comprueba en un teléfono o en un emulador, y es una casilla `[humano]` de la fase (o
-`[entorno]` si quien ejecuta la fase no tiene dónde: un servidor sin KVM no corre el emulador de Android):
+Lo que Jest no ve se comprueba en un teléfono o en un emulador, no en una casilla de la fase: se prueba con
+`/test-epic <NN-slug>` cuando la épica cierra (y lo que un servidor sin KVM no puede correr, como el emulador de Android,
+se declara en RESULTADOS como «No verificado aquí: <qué>», con fila de BACKLOG):
 
 - el aspecto en claro y en oscuro, y el cambio de modo en caliente;
 - Android **y** iOS cuando la fase toca algo propio de una plataforma (`Platform.select`, un `.ios.tsx`);
 - VoiceOver o TalkBack, el texto grande del sistema y las áreas táctiles, si la fase toca una pantalla;
 - un enlace universal o de app, si la fase lo crea.
 
-La casilla dice en qué dispositivo y con qué build (Expo Go, un development build o el perfil `preview`).
+`/test-epic` anota en qué dispositivo y con qué build (Expo Go, un development build o el perfil `preview`).

@@ -14,7 +14,7 @@
 #      también los e2e) las épicas de prueba: 01-demo, CERRADA, con dos
 #      fases HECHA; y 02-paquete, creada desde el paquete de tareas
 #      tests/fixtures/stages/E1.md como lo haría /plan-epic: una fase de código
-#      HECHA y revisada, una de operación en ESPERA_EVIDENCIA y una ligera
+#      HECHA y revisada, una de operación HECHA y una ligera
 #      LISTA_PARA_EJECUTAR, con el puntero de STATE.md en ella.
 #   3. Comprueba que `sh bin/check-docs.sh --strict` pasa sobre esa instalación,
 #      que bin/measure-context.sh la mide y que bin/handoff.sh imprime lo que
@@ -34,7 +34,7 @@
 #      fase con las secciones sin número (2n), una evidencia enlazada que no
 #      existe (2e), los campos de la cabecera de una fase y la evidencia humana
 #      (2t, 2h, 2w, 2x, 2l, 2c), su revisión (2r, 2s, 2g, 2q), un id D<n> que no existe
-#      en ningún sitio (3n), §Esperando evidencia desfasada (7e), un paquete de
+#      en ningún sitio (3n), un paquete de
 #      RULES.md sin versión en .ai/project/DECISIONS.md (9n), una cita de
 #      sección por su número (12n), cada tope de la memoria (13a…13e), un
 #      alcance de .ai/PROTOCOL.md que no existe (13k) y un
@@ -1654,7 +1654,8 @@ test_check_plan() {
         bad_case 'P9: una ruta encadenada con «y»' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar»' both "$e"/phase-03.md '- `docs/x.md` y `.ai/project/COMMIT-SCOPES.md`: no cambian' .ai/project/COMMIT-SCOPES.md
         row1 "$e"/phase-03.md 'feat(api): x'
         cp "$e"/phase-03.md "$WORK/p03-$KIT.bak"
-        # Los que se aceptan.
+        # Los que se aceptan. La fase 02 de la fixture está HECHA: aquí es la anterior pendiente.
+        edit "$e"/phase-02.md 's/^> \*\*Estado:\*\* .*/> **Estado:** LISTA_PARA_EJECUTAR/'
         files_add "$e"/phase-02.md Crear app/Nuevo.php; files_add "$e"/phase-03.md Modificar app/Nuevo.php
         run 0 'Modificar de un archivo que crea una fase anterior pendiente' '✓' 02-paquete 03
         cp "$WORK/p03-$KIT.bak" "$e"/phase-03.md; files_add "$e"/phase-03.md Modificar 'bin/verify.sh`, `app/Nuevo.php'
@@ -1715,25 +1716,27 @@ test_run_epic_contract() {
     e=.ai/epics/02-paquete
     for f in 01 02 03; do row1 "$e"/phase-"$f".md 'feat(api): x'; done
     erun "$e"/epic-plan.md
-    # Una épica a medias: la 01 está HECHA y la 02 en ESPERA_EVIDENCIA (cerradas con /phase): no se les exige nada, y
+    # Una épica a medias: la 01 y la 02 están HECHA (cerradas con /phase): no se les exige nada, y
     # sólo la 03 cuenta para el tope.
     out=$(sh bin/check-plan.sh 02-paquete 2>&1); rc=$?
     if [ "$rc" = 0 ] && printf '%s\n' "$out" | grep -qF '✓ epic-plan (run-epic: 1 fase(s), tope 8)'; then
-        ok 'check-plan P10: una épica a medias (01 HECHA, 02 ESPERA_EVIDENCIA) pasa y cuenta sólo lo pendiente'
+        ok 'check-plan P10: una épica a medias (01 y 02 HECHA) pasa y cuenta sólo lo pendiente'
     else fail "check-plan P10: la épica a medias no pasa (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
-    # Los dos mundos conviven (core 2.63.0, docs/plan-test-epic.md §Contrato nuevo): la fase en ESPERA_EVIDENCIA y las
-    # casillas [humano]/[entorno] avisan —con la receta de salida— pero no rompen ni con --strict.
+    # Core 3.0.0 (docs/plan-test-epic.md §Contrato nuevo): una fase en ESPERA_EVIDENCIA es error y dice cómo salir.
+    cp "$e/phase-02.md" "$WORK/p02.bak"; cp .ai/STATE.md "$WORK/state.bak"
+    edit "$e/phase-02.md" 's/^> \*\*Estado:\*\* .*/> **Estado:** ESPERA_EVIDENCIA/'
+    edit .ai/STATE.md 's/^| 02-paquete | 02 | HECHA |/| 02-paquete | 02 | ESPERA_EVIDENCIA |/'
     out=$(sh bin/check-docs.sh --strict 2>&1); rc=$?
-    if [ "$rc" = 0 ] && printf '%s\n' "$out" | grep -qF 'fases con el contrato antiguo' \
-       && printf '%s\n' "$out" | grep -qF 'está en ESPERA_EVIDENCIA, un estado que se retira. Para salir: pasa la fase a HECHA'; then
-        ok 'check-docs: una fase en ESPERA_EVIDENCIA avisa cómo salir (HECHA, casilla de épica o BACKLOG) y no falla con --strict'
-    else fail "check-docs no avisa de la ESPERA_EVIDENCIA o falla con --strict (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
-    cp "$e/phase-02.md" "$WORK/p02.bak"
-    sed 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/' "$e/phase-02.md" > "$WORK/p02.tmp" && cp "$WORK/p02.tmp" "$e/phase-02.md"
-    out=$(sh bin/check-plan.sh 02-paquete 2>&1)
-    if printf '%s\n' "$out" | grep -qF 'phase-02: casilla [humano]/[entorno] de fase; se retira en core 3.0.0'; then
-        ok 'check-plan P10: una casilla [humano]/[entorno] de fase avisa y remite a §Contrato nuevo'
-    else fail 'check-plan P10 no avisa de la casilla [humano]/[entorno]'; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    if [ "$rc" = 1 ] && printf '%s\n' "$out" | grep -qF 'ESPERA_EVIDENCIA, estado que se retiró en core 3.0.0. Para salir: pasa la fase a HECHA'; then
+        ok 'check-docs: una fase en ESPERA_EVIDENCIA es error y dice cómo salir (HECHA, casilla de épica o BACKLOG)'
+    else fail "check-docs no rechaza la ESPERA_EVIDENCIA con la salida (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    cp "$WORK/state.bak" .ai/STATE.md
+    # P10 rechaza las casillas [humano]/[entorno] de fase (una fase abierta; las HECHA no se miran).
+    sed 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/; s/^- \[x\]/- [ ] [humano]/' "$e/phase-02.md" > "$WORK/p02.tmp" && cp "$WORK/p02.tmp" "$e/phase-02.md"
+    out=$(sh bin/check-plan.sh 02-paquete 2>&1); rc=$?
+    if [ "$rc" = 1 ] && printf '%s\n' "$out" | grep -qF 'phase-02: casilla [humano]/[entorno] de fase; dejaron de existir en core 3.0.0'; then
+        ok 'check-plan P10: una casilla [humano]/[entorno] de fase es error y remite a §Contrato nuevo'
+    else fail "check-plan P10 no rechaza la casilla [humano]/[entorno] (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
     cp "$WORK/p02.bak" "$e/phase-02.md"
     out=$(EPIC_MAX_PHASES=0 sh bin/check-plan.sh 02-paquete 2>&1); rc=$?
     [ "$rc" = 0 ] && ok 'check-plan P10: un tope 0 inválido vuelve al de por defecto' || fail "check-plan P10: EPIC_MAX_PHASES=0 (salió $rc)"
@@ -1770,8 +1773,11 @@ test_run_epic_contract() {
     edit "$m"/phase-01.md 's/ --fast//'
     p10 1 'una intermedia sin verify --fast' 'P10 phase-01 (intermedia de run-epic): §5 no lleva' X=1
     cp "$WORK/rec01.bak" "$m"/phase-01.md
+    edit "$m"/phase-01.md 's/^> \*\*Tipo:\*\* .*/> **Tipo:** operación/'
+    p10 1 'una fase de operación con una de código detrás' 'P10 phase-02 es de código y va detrás de la cola' X=1
+    cp "$WORK/rec01.bak" "$m"/phase-01.md
     edit "$m"/phase-01.md 's/^- \[ \] `sh bin\/check-docs.sh` en verde$/- [ ] [humano] algo/'
-    p10 1 'una fase [humano] con una de código detrás' 'P10 phase-02 es de código y va detrás de la cola' X=1
+    p10 1 'una casilla [humano] de fase se rechaza' 'P10 phase-01: casilla [humano]/[entorno] de fase; dejaron de existir en core 3.0.0' X=1
     cp "$WORK/rec01.bak" "$m"/phase-01.md
     edit "$m"/epic-plan.md '/Ejecución/d'
     p10 0 'sin Ejecución: run-epic no se aplica P10' '✓ phase-01' X=1
@@ -1849,7 +1855,7 @@ test_run_epic_contract() {
     edit .ai/STATE.md 's/^- \*\*Fase activa:\*\* .*/- **Fase activa:** 03/'
     edit .ai/epics/02-paquete/phase-03.md 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/'
     edit .ai/STATE.md 's/^| 02-paquete | 03 | LISTA_PARA_EJECUTAR | — |/| 02-paquete | 03 | EN_CURSO | — |/'
-    edit .ai/STATE.md 's/^| 02-paquete | 02 | ESPERA_EVIDENCIA | \(.*\)|$/| 02-paquete | 02 | EN_CURSO | \1|/'
+    edit .ai/STATE.md 's/^| 02-paquete | 02 | HECHA | \(.*\)|$/| 02-paquete | 02 | EN_CURSO | \1|/'
     CLOSE_DATE=2026-02-03 sh bin/close-phase.sh HECHA --epic-run > "$WORK/rec-close.log" 2>&1
     if [ ! -e .ai/epics/02-paquete/evidence/03-pr.md ] && [ ! -e .ai/epics/02-paquete/evidence/epic-pr.md ]; then ok 'close-phase --epic-run: con otra fase de la épica pendiente no hay ni <FF>-pr.md ni epic-pr.md'
     else fail 'close-phase --epic-run generó un PR con fases pendientes'; sed 's/^/      /' "$WORK/rec-close.log"; fi
@@ -2869,7 +2875,7 @@ run_kit() {
     else fail "--out con una ruta no permitida: salidas $rcs (2222)"; fi
     e=$BASE/.ai/epics/02-paquete
     if grep -qx '> \*\*Tarea externa:\*\* E1-01' "$e/phase-01.md" && grep -qx '> \*\*Tipo:\*\* código' "$e/phase-01.md" \
-       && grep -qx '> \*\*Tipo:\*\* operación' "$e/phase-02.md" && grep -qx '> \*\*Estado:\*\* ESPERA_EVIDENCIA' "$e/phase-02.md" \
+       && grep -qx '> \*\*Tipo:\*\* operación' "$e/phase-02.md" && grep -qx '> \*\*Estado:\*\* HECHA' "$e/phase-02.md" \
        && grep -qx '> \*\*Modo:\*\* ligero' "$e/phase-03.md" && ! grep -q 'E1-04' "$e"/phase-*.md; then
         ok 'la épica 02-paquete, desde el paquete E1: una fase de código, una de operación y una ligera, y pasan el guardián'
     else

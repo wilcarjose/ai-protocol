@@ -160,16 +160,15 @@ referencia `NN/FF` o «fase FF» no existe en la tabla de su épica.
 ## Ejecución con run-epic
 
 Opcional: `> **Ejecución:** run-epic` en la cabecera (`.claude/skills/run-epic/SKILL.md`): una rama `epic/<NN-slug>` y un PR para
-toda la épica. **No** declara `Rama base`; ≤ `EPIC_MAX_PHASES` fases (8); las `[humano]`/`[entorno]`/operación, sólo al final;
+toda la épica. **No** declara `Rama base`; ≤ `EPIC_MAX_PHASES` fases (8); las de operación/validación externa, sólo al final;
 sin tope de archivos por fase. `sh bin/check-plan.sh` lo valida (P10). Corre de una vez: un orquestador lanza un `phase-runner` por fase y sólo se para en un STOP & ASK.
 
 **Convertir una épica ya planificada** (lo ofrece `/run-epic` cuando no la declara): pon la línea y corre
-`sh bin/check-plan.sh <slug>`. Si P10 falla por el tope de fases, una fase `[humano]`/`[entorno]`/operación que no va al
-final o una `Rama base` que ya se usó, di cuál y no la conviertas. Si no: fuera las menciones a «sin rama base» del
+`sh bin/check-plan.sh <slug>`. Si P10 falla por el tope de fases, una fase de operación/validación externa que no va al
+final o con casillas `[humano]`/`[entorno]` (retiradas en core 3.0.0) o una `Rama base` que ya se usó, di cuál y no la conviertas. Si no: fuera las menciones a «sin rama base» del
 epic-plan y de `.ai/DOMAIN.md`, `bash bin/verify.sh --fast` y sus tests focalizados en el §5 de cada fase intermedia,
 `check-plan` y `sh bin/check-docs.sh --strict` en verde, y el PR de planificación (§Antes de dar la épica por lista),
-que se fusiona antes de lanzar `/run-epic`. Las casillas `[humano]`/`[entorno]` están en desuso (`docs/plan-test-epic.md §Contrato nuevo`). Con ellas, avisa de que esa fase cerrará en
-`ESPERA_EVIDENCIA` y el PR saldrá en borrador.
+que se fusiona antes de lanzar `/run-epic`.
 
 ## Rama base de la épica
 

@@ -7,7 +7,7 @@
 
 - **Fase:** `<NN-slug>/<FF>` — `.ai/epics/<NN-slug>/phase-<FF>.md`
 - **Tarea externa:** <ID del paquete de `.ai/stages/`, o —>
-- **Estado al cerrar:** <HECHA · ESPERA_EVIDENCIA · BLOQUEADA · VERIFICACION_ROJA>
+- **Estado al cerrar:** <HECHA · BLOQUEADA · VERIFICACION_ROJA>
 - **Base:** <`epic/<NN-slug>` o `main`>
 
 <!-- Qué cambia, en dos o tres líneas, copiado de «Qué se hizo» del RESULTADO. -->
@@ -28,13 +28,6 @@
 - [ ] Ningún archivo del protocolo cambia fuera de un commit `(protocol)` (gate «protocolo»).
 - [ ] Contrato HTTP: <SIN CAMBIOS, o el cambio autorizado y su traspaso en `.ai/BACKLOG.md`>.
 - [ ] Pasos de despliegue en `docs/runbooks/release.md §Pasos por fase`: <los que añade, o ninguno>.
-
-## Evidencia pendiente
-
-<!-- Sólo en ESPERA_EVIDENCIA: las casillas [humano] o [entorno] abiertas y quién aporta cada evidencia. Llega después, con un
-     commit «chore(phase-<NN>-<FF>): evidence» (.claude/skills/phase/cierre.md §Evidencia humana). -->
-
-—
 
 ## Protocolo
 

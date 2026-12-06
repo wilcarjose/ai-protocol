@@ -3,6 +3,44 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.0.0] — 2026-12-07
+
+### ⚠ Cambio rompedor
+
+**Se retiran `ESPERA_EVIDENCIA` y las casillas `[humano]`/`[entorno]` de fase** (`docs/plan-test-epic.md §Contrato nuevo`;
+#350 y #341). Una fase sólo está pendiente, en curso o `HECHA`: nada queda esperando evidencia. La prueba funcional propia se
+hace con `/test-epic <NN-slug>` (core 2.62.0), la evidencia de un tercero es una casilla del «Criterio de cierre» de la
+épica, y lo que este servidor no pudo comprobar se declara en RESULTADOS como «No verificado aquí: <qué>», con fila de BACKLOG.
+
+**Qué falla al subir (y la receta):**
+
+1. Una fase en `ESPERA_EVIDENCIA` (en su cabecera o en el mapa de `.ai/STATE.md`): `bin/check-docs.sh` da error con la salida.
+   Pásala a `HECHA` (cabecera `Estado:` y fila del mapa, con la fecha en `Cerrada`); su evidencia de un tercero va como casilla
+   del «Criterio de cierre» de la épica, y lo que no se pudo comprobar, a «No verificado aquí» en RESULTADOS y a BACKLOG; quita
+   su línea de `.ai/STATE.md §Esperando evidencia` (la sección ya no se regenera: bórrala a mano).
+2. Una fase abierta (no `HECHA`) con casillas `- [ ] [humano]` o `[entorno]` en «Criterios de éxito»: `check-docs` y `check-plan`
+   (P10) dan error. Quita la casilla (o llévala al Criterio de cierre de la épica / a `/test-epic`). Las fases ya `HECHA` no se
+   miran: su historia no se reescribe.
+3. Una épica `run-epic` con una fase `[humano]`/`[entorno]`: P10 la rechaza (las de operación/validación externa siguen yendo
+   sólo al final).
+4. Scripts propios que llamen a `close-phase.sh ESPERA_EVIDENCIA`: el argumento ya no existe.
+
+### Quitado
+
+- `bin/close-phase.sh`: el argumento `ESPERA_EVIDENCIA`, su salto en el puntero, el PR en borrador por evidencia pendiente, la
+  sección «Evidencia pendiente» del cuerpo del PR y la regeneración de `§Esperando evidencia`.
+- `bin/check-docs.sh`: el estado, `§Esperando evidencia` y la validación de las casillas `[humano]`/`[entorno]`.
+- Skills y plantillas: `phase/cierre.md §Evidencia humana` (queda el punto 5 del Cierre de épica, la casilla tardía), la cola
+  `[humano]`/`[entorno]` de `run-epic`, las menciones en `phase`, `close`, `review`, `reviewer`, `plan-phase` y `plan-epic`,
+  `.ai/STATE.md §Esperando evidencia` y la sección «Evidencia pendiente» de `pull_request_template.md`.
+
+### Cambiado
+
+- `bin/check-docs.sh`: una fase en `ESPERA_EVIDENCIA` o con casillas `[humano]`/`[entorno]` pasa de aviso a **error**, con la
+  salida y la remisión a `docs/plan-test-epic.md §Contrato nuevo`. `bin/check-plan.sh` (P10) rechaza las casillas.
+- Tests: se borran los casos de espera (1e, 7e, 2y, 2z y la fixture de `ESPERA_EVIDENCIA`); 2h, 2w, 2x y P10 comprueban el rechazo.
+- Los stacks suben de versión mayor y piden core `>=3.0.0 <4.0.0`.
+
 ## [2.63.0] — 2026-12-06
 
 ### Añadido

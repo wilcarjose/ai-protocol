@@ -107,8 +107,9 @@ el motor o servicio que dice. Su salida (o su evidencia, si no es un comando) va
 RESULTADO, o a un archivo de evidencia si pasa de 40 líneas (`.claude/skills/phase/cierre.md §Cierre de fase`), y
 entonces se marca. Si no se puede ejecutar así (falta un servicio o un dato, el comando está mal escrito, depende de
 algo que la fase no controla) o no se cumple, **te detienes**: corregir el criterio o moverlo lo decide el Tech Lead.
-Si lo que falta es el entorno (Docker en un VPS) y el criterio está bien escrito, puede pasarlo a una casilla
-`[entorno]` (`.claude/skills/phase/cierre.md §Evidencia humana`). Si autoriza cambiar el comando de un criterio, **en la
+Si lo que falta es el entorno (Docker en un VPS) y el criterio está bien escrito, lo declara en
+RESULTADOS como «No verificado aquí: <qué>», con fila de BACKLOG, y `/test-epic` lo prueba.
+Si autoriza cambiar el comando de un criterio, **en la
 misma pregunta** busca ese comando en el «Criterio de cierre» del epic-plan y propón el mismo cambio.
 
 **Excepción: un criterio mal escrito de forma mecánica** (un ancla que no encuentra la forma real del código,

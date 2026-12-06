@@ -80,7 +80,7 @@ make_epic() {
     return 0
 }
 
-# make_phase <slug> <FF> <estado> <depende de>: la fase desde su plantilla; HECHA o ESPERA_EVIDENCIA, con su
+# make_phase <slug> <FF> <estado> <depende de>: la fase desde su plantilla; HECHA, con su
 # RESULTADO, sus casillas marcadas y su revisión.
 make_phase() {
     f=".ai/epics/$1/phase-$2.md"
@@ -88,7 +88,7 @@ make_phase() {
         -e "s/^> \*\*Épica:\*\* .*/> **Épica:** \`$1\` · **Depende de:** $4/" \
         -e "s/^> \*\*Estado:\*\* .*/> **Estado:** $3/" \
         .ai/templates/phase.template.md > "$f"
-    case "$3" in HECHA|ESPERA_EVIDENCIA) ;; *) return 0 ;; esac
+    case "$3" in HECHA) ;; *) return 0 ;; esac
     edit "$f" "s/^- \[ \]/- [x]/; s/^\*\*Fecha:\*\*\$/**Fecha:** $DATE/
         s/^Sin revisar\.\$/**Revisión 1 · $DATE · \`aaaaaaa..bbbbbbb\`:** 0 bloqueantes, 0 no bloqueantes./"
     awk_edit "$f" '{ print } /^### (Qué se hizo|Lo que la siguiente fase necesita saber)$/ { print ""; print "Fase de prueba." } /^### Ver en staging$/ { print ""; print "—" }'
@@ -122,7 +122,7 @@ task() {
 
 # make_test_epics: las dos épicas de prueba, con el mapa y el puntero de STATE.md. 01-demo, CERRADA, con dos fases
 # HECHA; y 02-paquete, desde el paquete de tareas tests/fixtures/stages/E1.md como lo haría /plan-epic: una fase de
-# código HECHA y revisada, una de operación en ESPERA_EVIDENCIA y una ligera LISTA_PARA_EJECUTAR, con el puntero en
+# código HECHA y revisada, una de operación HECHA y una ligera LISTA_PARA_EJECUTAR, con el puntero en
 # ella.
 make_test_epics() {
     make_epic 01-demo CERRADA 01 02
@@ -137,9 +137,9 @@ make_test_epics() {
     p=.ai/epics/02-paquete
     make_phase 02-paquete 01 HECHA '—'
     task $p/phase-01.md E1-01 '- [x]' 'curl -s http://localhost/api/demos'
-    make_phase 02-paquete 02 ESPERA_EVIDENCIA 'fase 01'
+    make_phase 02-paquete 02 HECHA 'fase 01'
     edit $p/phase-02.md 's/^> \*\*Tipo:\*\* .*/> **Tipo:** operación/'
-    task $p/phase-02.md E1-02 '- [ ] [humano]' 'dig +short demo.example'
+    task $p/phase-02.md E1-02 '- [x]' 'dig +short demo.example'
     make_phase 02-paquete 03 LISTA_PARA_EJECUTAR 'fase 01'
     task $p/phase-03.md E1-03 '- [ ]' 'curl -s http://localhost/'
     header $p/phase-03.md '> **Modo:** ligero'
@@ -152,10 +152,8 @@ make_test_epics() {
             print \"| 01-demo | 01 | HECHA | $DATE |\"
             print \"| 01-demo | 02 | HECHA | $DATE |\"
             print \"| 02-paquete | 01 | HECHA | $DATE |\"
-            print \"| 02-paquete | 02 | ESPERA_EVIDENCIA | $DATE |\"
+            print \"| 02-paquete | 02 | HECHA | $DATE |\"
             print \"| 02-paquete | 03 | LISTA_PARA_EJECUTAR | — |\" }"
-    awk_edit .ai/STATE.md '/^## Esperando evidencia/ { w = 1 } /^## (Pospuestas|Bloqueo activo)/ { w = 0 }
-        w && /^\*\*Ninguna\.\*\*$/ { print "- 02-paquete/02 — la evidencia [humano] de E1-02."; next } { print }'
     edit .ai/STATE.md "s/^- \*\*Épica activa:\*\* .*/- **Épica activa:** 02-paquete/
         s/^- \*\*Fase activa:\*\* .*/- **Fase activa:** 03/
         s#^- \*\*Archivo de la fase:\*\* .*#- **Archivo de la fase:** \`.ai/epics/02-paquete/phase-03.md\`#
@@ -173,21 +171,15 @@ estropea() {
         1)  edit .ai/STATE.md 's/^- \*\*Épica activa:\*\* .*/- **Épica activa:** 01-demo/
                 s/^- \*\*Fase activa:\*\* .*/- **Fase activa:** 02/
                 s#^- \*\*Archivo de la fase:\*\* .*#- **Archivo de la fase:** `.ai/epics/01-demo/phase-02.md`#' ;;
-        # El puntero no se queda en una fase que espera la evidencia de la persona.
-        1e) edit .ai/STATE.md 's/^- \*\*Fase activa:\*\* .*/- **Fase activa:** 02/
-                s#^- \*\*Archivo de la fase:\*\* .*#- **Archivo de la fase:** `.ai/epics/02-paquete/phase-02.md`#' ;;
         2)  edit .ai/epics/01-demo/phase-02.md 's/^> \*\*Estado:\*\* HECHA$/> **Estado:** EN_CURSO/' ;;
-        # La cabecera y la evidencia humana (.claude/skills/plan-phase/SKILL.md §Tipos de tarea).
+        # La cabecera y las casillas retiradas (.claude/skills/plan-phase/SKILL.md §Tipos de tarea).
         2t) edit .ai/epics/01-demo/phase-02.md 's/^> \*\*Tipo:\*\* .*/> **Tipo:** otro/' ;;
         2a) edit .ai/epics/01-demo/phase-02.md '/^> \*\*Tipo:\*\*/d' ;;
-        2h) criterion .ai/epics/01-demo/phase-02.md '- [x] [humano] Prueba.' ;;
-        2w) edit .ai/epics/02-paquete/phase-02.md 's/^- \[ \] \[humano\]/- [x] [humano]/' ;;
-        2x) awk_edit .ai/epics/02-paquete/phase-02.md '!d && /^- \[x\]/ { sub(/\[x\]/, "[ ]"); d = 1 } { print }' ;;
-        # Una casilla [entorno] vale en una fase de código, que espera su evidencia (2y); marcada, ya no hay nada que
-        # esperar (2z).
-        2y|2z) edit .ai/epics/02-paquete/phase-02.md 's/^> \*\*Tipo:\*\* .*/> **Tipo:** código/; s/\[humano\]/[entorno]/; s/ · reducida:\*\*/:**/'
-            [ "$1" = 2z ] && edit .ai/epics/02-paquete/phase-02.md 's/^- \[ \] \[entorno\]/- [x] [entorno]/'
-            true ;;
+        # [humano] y [entorno] de una fase abierta son error (core 3.0.0); una fase en ESPERA_EVIDENCIA, también.
+        2h) criterion .ai/epics/02-paquete/phase-03.md '- [ ] [humano] Prueba.' ;;
+        2w) criterion .ai/epics/02-paquete/phase-03.md '- [ ] [entorno] Prueba.' ;;
+        2x) edit .ai/epics/02-paquete/phase-02.md 's/^> \*\*Estado:\*\* .*/> **Estado:** ESPERA_EVIDENCIA/'
+            edit .ai/STATE.md 's/^| 02-paquete | 02 | HECHA |/| 02-paquete | 02 | ESPERA_EVIDENCIA |/' ;;
         2l) awk_edit .ai/epics/02-paquete/phase-03.md '{ print } /^2\.$/ { print "3. Otro." }' ;;
         2c) edit .ai/epics/02-paquete/phase-03.md 's/^> \*\*Contrato HTTP:\*\* SIN CAMBIOS$/> **Contrato HTTP:** CAMBIO AUTORIZADO (prueba)/' ;;
         # La revisión: un bloqueante abierto (2r) o resuelto (2v), y una fase cerrada sin revisar (2s).
@@ -220,7 +212,6 @@ estropea() {
             printf '| 1 | %s | %s | — | — | **Cambio:** prueba. **Origen:** fase 01/02. | 01/02 | cerrado — 01/02 |\n' \
                 "$DATE" "$SIBLING" >> .ai/archive/BACKLOG.md ;;
         7)  edit .ai/STATE.md 's/^- \*\*Decisiones abiertas:\*\* 0 (0/- **Decisiones abiertas:** 1 (0/' ;;
-        7e) edit .ai/STATE.md 's/^- 02-paquete\/02 — .*/**Ninguna.**/' ;;
         8)  printf '| 1 | %s | api | interno | 99 | Prueba. | — | abierto |\n' "$DATE" >> .ai/BACKLOG.md ;;
         9)  awk_edit .ai/project/DECISIONS.md 'BEGIN { FS = OFS = "|" } /^## Stack/ { s = 1 }
                 s && !d && /^\| `/ { $3 = " 0.0.0 "; d = 1 } { print }' ;;
@@ -265,7 +256,7 @@ estropea() {
         13b) printf '| 2 | %s | fase 01/01 | Prueba. | núcleo | aplicada — kit v2.3 |\n' "$DATE" >> .ai/PROTOCOL.md ;;
         # Una fila planificada para una fase HECHA (13r) sobra; para una que no lo está (13q), no.
         13r) printf '| 1 | %s | api | interno | — | Prueba. | — | planificado — 01/02 |\n' "$DATE" >> .ai/BACKLOG.md ;;
-        13q) printf '| 1 | %s | api | interno | — | Prueba. | — | planificado — 02/02 |\n' "$DATE" >> .ai/BACKLOG.md ;;
+        13q) printf '| 1 | %s | api | interno | — | Prueba. | — | planificado — 02/03 |\n' "$DATE" >> .ai/BACKLOG.md ;;
         # Las fricciones del cierre (.claude/skills/phase/cierre.md §Fricciones del protocolo): una fila de la persona, filas en
         # cada estado abierto (13s), un alcance que no existe (13k) y la tabla de antes, sin «Alcance» (13v).
         # Una fila diferida es memoria vigente: se queda en BACKLOG.md y el guardián la acepta.
@@ -417,15 +408,12 @@ guardian_cases() {
     TOTAL=16
     provoke 0  'instalación: un {{RELLENAR}} sin completar'          'marcador(es) {{RELLENAR}}'
     provoke 1  'puntero: «Fase activa» en una fase HECHA'            'la cabecera apunta a'
-    provoke 1e 'puntero: «Fase activa» en una ESPERA_EVIDENCIA'      'la cabecera apunta a'
     provoke 2  'fases: una HECHA pasa a EN_CURSO sin tocar el mapa'  'dice EN_CURSO y el mapa dice HECHA'
     provoke 2t 'fases: un «Tipo:» que no existe'                     '«Tipo:» es «otro»'
     accept  2a 'fases: una fase sin «Tipo:» (código, como las de antes)'
-    provoke 2h 'fases: una casilla [humano] en una fase de código'  'tiene casillas [humano] y es de tipo código'
-    provoke 2w 'fases: ESPERA_EVIDENCIA sin casilla [humano] abierta' 'no tiene ninguna casilla [humano] ni [entorno] abierta'
-    provoke 2x 'fases: ESPERA_EVIDENCIA con una casilla sin [humano] abierta' 'casilla(s) sin [humano] ni [entorno] sin marcar'
-    accept  2y 'fases: una de código en ESPERA_EVIDENCIA con una casilla [entorno] abierta'
-    provoke 2z 'fases: ESPERA_EVIDENCIA con su casilla [entorno] ya marcada' 'no tiene ninguna casilla [humano] ni [entorno] abierta'
+    provoke 2h 'fases: una casilla [humano] en una fase abierta es error' 'casilla(s) [humano]/[entorno] de fase; dejaron de existir en core 3.0.0'
+    provoke 2w 'fases: una casilla [entorno] en una fase abierta es error' 'casilla(s) [humano]/[entorno] de fase; dejaron de existir en core 3.0.0'
+    provoke 2x 'fases: una fase en ESPERA_EVIDENCIA es error y dice cómo salir' 'ESPERA_EVIDENCIA, estado que se retiró en core 3.0.0. Para salir: pasa la fase a HECHA'
     provoke 2l 'fases: una ligera con tres entregables'              'es ligera y tiene 3 entregable(s)'
     provoke 2c 'fases: una ligera que cambia el contrato'            'es ligera y cambia el contrato'
     provoke 2r 'fases: una HECHA con un bloqueante abierto'          '1 hallazgo(s) bloqueante(s) de «Revisión» sin resolver'
@@ -468,7 +456,6 @@ guardian_cases() {
     provoke 6  'traspaso: CAMBIO AUTORIZADO sin traspaso'            'cambia el contrato y nada lo traspasa'
     accept  6a 'traspaso: la fila del traspaso, cerrada y archivada'
     provoke 7  'contadores: «Decisiones abiertas» sube sin DOMAIN'   'la cabecera dice «Decisiones abiertas: 1'
-    provoke 7e 'contadores: §Esperando evidencia no nombra la que espera' 'STATE.md §Esperando evidencia nombra'
     accept  po 'pospuestas: una fase pospuesta, con su línea, el mapa, §Pospuestas y el puntero al día'
     provoke 1p 'pospuestas: el puntero sigue en la pospuesta'        'la cabecera apunta a'
     provoke 2o 'pospuestas: POSPUESTA sin su línea «Pospuesta:»'     'la cabecera no tiene «> **Pospuesta:**'

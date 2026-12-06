@@ -8,8 +8,7 @@ disable-model-invocation: true
 # /phase — ejecutar una fase
 
 Argumentos: `$ARGUMENTS`. Sin argumentos, la fase activa de `.ai/STATE.md`. Con argumentos, `<epica>` (el slug de su
-carpeta, `01-auth`) y `<FF>` (`01`, o `03b` si es una fase insertada): la activa o una en `ESPERA_EVIDENCIA`; si
-no, dilo y para.
+carpeta, `01-auth`) y `<FF>` (`01`, o `03b` si es una fase insertada): la activa; si no, dilo y para.
 El archivo de la fase es `.ai/epics/<epica>/phase-<FF>.md`.
 
 Una sesión por fase: rama → orientación → ejecución → revisión y verificación → cierre. Una fase sin cerrar no ha
@@ -101,7 +100,6 @@ la fase. Una pregunta en el Paso A no cambia el estado.
 | `LISTA_PARA_EJECUTAR` | Desde el Paso A. Si su «Depende de» no está `HECHA` en el mapa, dilo y para. |
 | `EN_CURSO` | Otra sesión la dejó a medias. Si estás en la rama de la fase, **reanúdala** como una `BLOQUEADA`, sin preguntar. Remite a `/close` sólo si la persona lo pide o si no estás en su rama. |
 | `BLOQUEADA` o `VERIFICACION_ROJA` | Si el motivo es una pregunta suya sin respuesta en `.ai/DOMAIN.md`, muéstrala y para. Si no, **reanúdala**. |
-| `ESPERA_EVIDENCIA` | Con argumentos: `.claude/skills/phase/cierre.md §Evidencia humana`. |
 | `POSPUESTA` | Con argumentos, la persona la reactiva (§Estado de una fase). Sin ellos el puntero ya la saltó. |
 | `HECHA` | El puntero no avanzó al cerrarla: STOP & ASK. |
 | `—` | Nada listo: di qué épica sigue en el mapa y que hay que planificarla (`/plan-epic`). |
@@ -137,8 +135,8 @@ Para crear la rama o cambiar a ella, el árbol tiene que estar limpio. Se empuja
 
 ## Estado de una fase
 
-`SIN_PLANIFICAR` · `LISTA_PARA_EJECUTAR` · `EN_CURSO` · `BLOQUEADA` · `VERIFICACION_ROJA` · `ESPERA_EVIDENCIA` ·
-`POSPUESTA` · `HECHA`. Vive en la cabecera `> **Estado:**` de la fase y en su fila de `.ai/STATE.md §Mapa de fases`, que se
+`SIN_PLANIFICAR` · `LISTA_PARA_EJECUTAR` · `EN_CURSO` · `BLOQUEADA` · `VERIFICACION_ROJA` · `POSPUESTA` ·
+`HECHA`. Vive en la cabecera `> **Estado:**` de la fase y en su fila de `.ai/STATE.md §Mapa de fases`, que se
 escriben siempre juntas.
 
 - **Al iniciar:** `EN_CURSO` y la fecha en `Última actualización`. Con la primera fase de la épica, su epic-plan
@@ -146,7 +144,7 @@ escriben siempre juntas.
 - **Al bloquear** (desde `EN_CURSO`): `BLOQUEADA` sólo si la pregunta queda sin respuesta al terminar el turno;
   con la respuesta, vuelve a `EN_CURSO`. La que se responde en el acto (`AskUserQuestion`) no cambia el estado: la
   pregunta y la respuesta van a las «Preguntas abiertas» de la fase.
-- **Al cerrar:** `HECHA`, `ESPERA_EVIDENCIA` (sólo quedan casillas `[humano]` o `[entorno]`), `BLOQUEADA` o
+- **Al cerrar:** `HECHA`, `BLOQUEADA` o
   `VERIFICACION_ROJA`, con la fecha en `Cerrada`.
 - **Al posponer** (sólo desde `LISTA_PARA_EJECUTAR`, si la persona decide no hacerla todavía): `POSPUESTA`, la línea
   `> **Pospuesta:** AAAA-MM-DD — <motivo>` tras `Estado:`, su fila del mapa y `§Pospuestas`, el puntero a la siguiente
@@ -154,8 +152,8 @@ escriben siempre juntas.
   «Depende de», dilo: su Paso A parará mientras siga pospuesta.
 - **Al reactivar** (`/phase <epica> <FF>`, si ninguna otra está `EN_CURSO`): `LISTA_PARA_EJECUTAR`, sin la línea
   `Pospuesta:` ni su entrada, y el puntero a la primera pendiente. Sigue por el Paso A.
-- **El puntero** (`Épica activa`, `Fase activa`, `Archivo de la fase`) es la **primera fila sin `HECHA`,
-  `ESPERA_EVIDENCIA` ni `POSPUESTA` del mapa**, aunque sea de otra épica. Si está `SIN_PLANIFICAR`, las dos últimas quedan en `—`;
+- **El puntero** (`Épica activa`, `Fase activa`, `Archivo de la fase`) es la **primera fila sin `HECHA`
+  ni `POSPUESTA` del mapa**, aunque sea de otra épica. Si está `SIN_PLANIFICAR`, las dos últimas quedan en `—`;
   sin filas pendientes, las tres.
 - **La épica** pasa a `CERRADA` sólo por `.claude/skills/phase/cierre.md §Cierre de épica`.
 
@@ -173,8 +171,6 @@ Antes de trabajar, y antes de responder algo que dependa del estado, regenera es
   hay que planificar.
 - **`Pendientes en otros repos: N (M condicionan el despliegue)` y su sección.** Las filas abiertas de
   `.ai/BACKLOG.md` cuya Área es un repo hermano; `M`, las que llevan `**Despliegue:**`.
-- **`§Esperando evidencia`.** Las fases `ESPERA_EVIDENCIA`, con `NN-slug/FF` y lo que falta; si no hay,
-  `**Ninguna.**`
 - **`§Pospuestas`.** Las fases `POSPUESTA`, con `NN-slug/FF`, desde cuándo y por qué; si no hay, `**Ninguna.**`
   Un proyecto anterior no tiene la sección: se añade con la primera fase que se pospone.
 

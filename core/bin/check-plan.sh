@@ -15,10 +15,11 @@
 #   P9  ### Crear / Modificar / Borrar: la ruta cae en «No tocar» (su ruta líder o las encadenadas)  error
 #   P10 épica `> **Ejecución:** run-epic` (.claude/skills/run-epic/SKILL.md): no declara `Rama base`; ≤ EPIC_MAX_PHASES
 #       fases; las intermedias llevan en §5 `bin/verify.sh --fast` y al menos un test focalizado; el «Criterio de cierre»
-#       lleva el `bin/verify.sh` completo; las fases [humano]/[entorno]/operación/validación externa sólo van al final,
-#       sin fases de código detrás; las fases HECHA o ESPERA_EVIDENCIA (cerradas con /phase) no cuentan ni se miran   error
+#       lleva el `bin/verify.sh` completo; las fases de operación/validación externa sólo van al final, sin fases de
+#       código detrás; ninguna fase lleva casillas [humano]/[entorno] (retiradas en core 3.0.0: docs/plan-test-epic.md
+#       §Contrato nuevo); las fases HECHA (cerradas con /phase) no cuentan ni se miran                                error
 #   P3, P4 y P5 se saltan en una fase que ya empezó (HECHA, EN_CURSO, BLOQUEADA,
-#   VERIFICACION_ROJA, ESPERA_EVIDENCIA). Un archivo que crea (P4) o borra (P3) una fase
+#   VERIFICACION_ROJA). Un archivo que crea (P4) o borra (P3) una fase
 #   anterior de la épica que aún no está HECHA se da por bueno: las fases se redactan por
 #   adelantado.
 #   De cada viñeta de ### Crear, ### Modificar y ### Borrar se toma el primer token
@@ -178,7 +179,7 @@ printf '◆ check-plan: %s%s\n' "$E" "${FF:+/$FF}"
 # P10: la elegibilidad de una épica /run-epic (sólo la lee de su epic-plan.md, como bin/hooks/lib.sh in_epic_run).
 EP=$AI/epics/$E/epic-plan.md
 if [ -f "$EP" ] && head -n 40 "$EP" | grep -q '^> \*\*Ejecución:\*\* run-epic'; then
-    E_ERR=''; E_WARN=''
+    E_ERR=''
     grep -q '^> \*\*Rama base:\*\*' "$EP" \
         && E_ERR="$E_ERR  P10 épica run-epic con «Rama base»: la rama es epic/$E y no cabe además una rama base (quita una de las dos)$NL"
     cfgn() { # VAR DEFECTO: el entorno gana; si no, .ai/project/verify.conf («VAR=n» o «VAR=${VAR:-n}»)
@@ -186,37 +187,36 @@ if [ -f "$EP" ] && head -n 40 "$EP" | grep -q '^> \*\*Ejecución:\*\* run-epic';
             [ ! -f "$AI/project/verify.conf" ] || _v=$(awk -v k="$1" 'index($0, k "=") == 1 { v = substr($0, length(k) + 2); sub(/^\$\{[A-Za-z_]+:-/, "", v); sub(/[}# \t].*$/, "", v); if (v ~ /^[0-9]+$/) r = v } END { print r }' "$AI/project/verify.conf") ;; esac
         case $_v in ''|*[!0-9]*|0) _v=$2 ;; esac; printf '%s' "$_v"; }
     MAXP=$(cfgn EPIC_MAX_PHASES 8)
-    # Una épica a medias (fases ya cerradas con /phase) cuenta sólo lo que le queda por ejecutar: las HECHA y las
-    # ESPERA_EVIDENCIA no cuentan ni se les exige nada (ya se hicieron, con otro flujo).
+    # Una épica a medias (fases ya cerradas con /phase) cuenta sólo lo que le queda por ejecutar: las HECHA no
+    # cuentan ni se les exige nada (ya se hicieron, con otro flujo).
     NPH=0
     # shellcheck disable=SC2013  # números de fase de dos cifras: una palabra por fila
     for _r in $(awk '/^## Fases/ { f = 1; next } f && /^## / { exit } f && /^\| *[0-9][0-9]/ { split($0, c, "|"); gsub(/ /, "", c[2]); print c[2] }' "$EP"); do
-        case $(phase_state "$AI/epics/$E/phase-$_r.md" 2> /dev/null) in HECHA|ESPERA_EVIDENCIA) ;; *) NPH=$((NPH + 1)) ;; esac
+        case $(phase_state "$AI/epics/$E/phase-$_r.md" 2> /dev/null) in HECHA) ;; *) NPH=$((NPH + 1)) ;; esac
     done
     [ "$NPH" -le "$MAXP" ] || E_ERR="$E_ERR  P10 épica run-epic con $NPH fases por ejecutar: EPIC_MAX_PHASES es $MAXP (pártela o súbelo en .ai/project/verify.conf)$NL"
     awk '/^## Criterio de cierre/ { f = 1; next } f && /^## / { exit } f' "$EP" | grep -q 'bash bin/verify\.sh' \
         || E_ERR="$E_ERR  P10 épica run-epic: su «Criterio de cierre» no lleva la casilla de \`bash bin/verify.sh\` completo$NL"
-    # Las fases en orden: las intermedias llevan el verify --fast y tests focalizados; la cola [humano]/[entorno] es final.
+    # Las fases en orden: las intermedias llevan el verify --fast y tests focalizados; la cola de operación/validación externa es final.
     LAST=''; TAIL=''
     for ph in "$AI/epics/$E"/phase-*.md; do
         [ -f "$ph" ] || continue
-        case $(phase_state "$ph") in HECHA|ESPERA_EVIDENCIA) ;; *) LAST=$ph ;; esac
+        case $(phase_state "$ph") in HECHA) ;; *) LAST=$ph ;; esac
     done
     for ph in "$AI/epics/$E"/phase-*.md; do
         [ -f "$ph" ] || continue
         f=${ph##*/}; f=${f#phase-}; f=${f%.md}
-        case $(phase_state "$ph") in HECHA|ESPERA_EVIDENCIA) continue ;; esac
+        case $(phase_state "$ph") in HECHA) continue ;; esac
         crit=$(awk '/^## .*Criterios de éxito/ { s = 1; next } s && /^(## |---)/ { exit } s && /^[ \t]*- \[[ xX]\]/' "$ph")
         tipo=$(sed -n 's/^> \*\*Tipo:\*\* *\([^ ·]*\( externa\)\{0,1\}\).*/\1/p' "$ph" | head -n 1)
         cola=''
         case $tipo in operación|'validación externa') cola=1 ;; esac
-        printf '%s\n' "$crit" | grep -qE '^[[:space:]]*- \[[ xX]\] \[(humano|entorno)\]' && cola=1
         if printf '%s\n' "$crit" | grep -qE '^[[:space:]]*- \[[ xX]\] \[(humano|entorno)\]'; then
-            E_WARN="$E_WARN  P10 phase-$f: casilla [humano]/[entorno] de fase; se retira en core 3.0.0 (docs/plan-test-epic.md §Contrato nuevo: /test-epic, casilla del Criterio de cierre de la épica o «No verificado aquí»)$NL"
+            E_ERR="$E_ERR  P10 phase-$f: casilla [humano]/[entorno] de fase; dejaron de existir en core 3.0.0 (docs/plan-test-epic.md §Contrato nuevo: /test-epic, casilla del Criterio de cierre de la épica o «No verificado aquí»)$NL"
         fi
         if [ -n "$cola" ]; then TAIL=$TAIL$f' '
         elif [ -n "$TAIL" ]; then
-            E_ERR="$E_ERR  P10 phase-$f es de código y va detrás de la cola [humano]/[entorno]/operación (fase(s) ${TAIL% }): esas sólo van al final$NL"
+            E_ERR="$E_ERR  P10 phase-$f es de código y va detrás de la cola de operación/validación externa (fase(s) ${TAIL% }): esas sólo van al final$NL"
         fi
         if [ "$ph" != "$LAST" ] && [ -z "$cola" ]; then
             printf '%s\n' "$crit" | grep -q 'bash bin/verify\.sh --fast' \
@@ -229,9 +229,6 @@ if [ -f "$EP" ] && head -n 40 "$EP" | grep -q '^> \*\*Ejecución:\*\* run-epic';
         printf '  ✗ epic-plan (run-epic)\n'; printf '%s' "$E_ERR" | sed 's/^/    /'
         ERRS=$((ERRS + $(printf '%s' "$E_ERR" | wc -l)))
     else printf '  ✓ epic-plan (run-epic: %s fase(s), tope %s)\n' "$NPH" "$MAXP"; fi
-    if [ -n "$E_WARN" ]; then
-        printf '  ⚠ epic-plan (run-epic): contrato antiguo (aviso sin coste hasta core 3.0.0: no cuenta con --strict)\n'; printf '%s' "$E_WARN" | sed 's/^/    /'
-    fi
 fi
 for ph in "$AI/epics/$E"/phase-*.md; do
     [ -f "$ph" ] || continue
@@ -240,7 +237,7 @@ for ph in "$AI/epics/$E"/phase-*.md; do
     extract "$ph" > "$TMPD/rec"
     if [ -z "$FF" ] || [ "$f" = "$FF" ]; then
         started=''
-        case $st in HECHA|EN_CURSO|BLOQUEADA|VERIFICACION_ROJA|ESPERA_EVIDENCIA) started=1 ;; esac
+        case $st in HECHA|EN_CURSO|BLOQUEADA|VERIFICACION_ROJA) started=1 ;; esac
         P_ERR=''; P_WARN=''
         MODS=$NL; row1=''; NT=$NL
         while IFS="$TAB" read -r kind a b c; do

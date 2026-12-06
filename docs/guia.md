@@ -133,8 +133,7 @@ vez con `docs/vps/bootstrap.sh` ([`docs/modos.md` §VPS](modos.md#vps)); el mism
 4. **Revisión y fusión.** Lees el RESULTADO y el diff, y fusionas tú.
 5. **Siguiente fase.** Con el PR fusionado, `/sync-main` (o `sh bin/sync-main.sh`) te deja en `main`, al día y sin
    la rama de la fase; con `--wait`, espera a que lo fusiones. `main` ya apunta a la siguiente: otra sesión nueva y
-   `/phase`. Una fase de operación que espera algo que sólo tú puedes comprobar cierra en `ESPERA_EVIDENCIA`, y el
-   puntero la salta; cuando tengas la evidencia, `/phase <epica> <FF>` y pégala. Si decides no hacer una fase todavía, pídele
+   `/phase`. Para probar a mano lo que se construyó, con la épica cerrada, `/test-epic <NN-slug>` te guía paso a paso. Si decides no hacer una fase todavía, pídele
    que la pospongas (`POSPUESTA`): el puntero pasa a la siguiente y, cuando quieras hacerla, `/phase <epica> <FF>`.
 6. **Cierre de la épica.** Lo hace la fase que deja `HECHA` la última de la épica, en su mismo cierre: comprueba el
    criterio de cierre de su epic-plan y la marca `CERRADA`. Después, la siguiente épica, desde el paso 1.
@@ -178,12 +177,12 @@ proyecto de verdad.
 2. **La épica.** *«/plan-epic .ai/stages/E1.md»* crea `.ai/epics/02-paquete/epic-plan.md` y una fase por tarea
    de este repo, con su criterio copiado literal. E1-04 no entra.
    - `.ai/epics/02-paquete/phase-01.md`: de código.
-   - `.ai/epics/02-paquete/phase-02.md`: de operación, con una casilla `[humano]`: `dig +short demo.example`.
+   - `.ai/epics/02-paquete/phase-02.md`: de operación, con su criterio ejecutable: `dig +short demo.example`.
    - `.ai/epics/02-paquete/phase-03.md`: ligera, con uno o dos entregables.
 3. **Fase 01.** `/phase`: rama `phase/02-paquete/01`, sus viñetas, los commits y el PR. La
    fusionas, y queda `HECHA`.
-4. **Fase 02.** El agente deja versionados los scripts y el runbook del dominio, pero no puede comprobar el DNS:
-   cierra en `ESPERA_EVIDENCIA`, con su PR, que también fusionas, y `.ai/STATE.md` apunta a la 03.
+4. **Fase 02.** El agente deja versionados los scripts y el runbook del dominio; el DNS lo pruebas tú después con `/test-epic`:
+   cierra `HECHA` con su PR, que también fusionas, y `.ai/STATE.md` apunta a la 03.
 5. **Fase 03.** Ligera: la revisión y el cierre son reducidos. `sh bin/handoff.sh 02-paquete 01` le dice lo
    que dejó la 01.
 6. **La evidencia.** Cuando el dominio resuelve, `/phase 02-paquete 02` con la salida de `dig`. La 02 queda `HECHA`

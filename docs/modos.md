@@ -20,9 +20,8 @@ Corra donde corra, una fase acaba en el mismo sitio (`.claude/skills/phase/cierr
    máquina que firma sale ahí. Repetir el verify en cada push gastaba la mayor parte de los minutos de Actions.
 6. La persona revisa y fusiona. La fase nunca fusiona su PR.
 
-Una fase que espera evidencia (`ESPERA_EVIDENCIA`) también termina en su PR. Si la evidencia llega cuando ese PR ya
-se fusionó, va en una rama nueva, `phase/<NN-slug>/<FF>-evidence`, con su propio PR
-(`.claude/skills/phase/cierre.md §Evidencia humana`).
+La prueba a mano de una épica cerrada (`/test-epic <NN-slug>`) también termina en su PR, en una rama
+`phase/<NN-slug>/test-<fecha>`.
 
 ### Proteger `main` en GitHub
 
