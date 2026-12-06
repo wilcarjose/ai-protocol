@@ -18,17 +18,44 @@ HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
 # shellcheck source=lib.sh disable=SC1091  # shellcheck corre sin -x
 . "$HERE/lib.sh" 2> /dev/null || exit 0
 
-# Los subagentes tienen su propio maxTurns y su propio contexto: no cuentan.
-[ -z "$(json_str agent_id)" ] || exit 0
+# Los subagentes tienen su propio maxTurns y su propio contexto: no cuentan. Salvo el ejecutor de run-epic (phase-runner,
+# con o sin espacio de nombres), de quien sólo se cierra el t0 de sus scripts y commits (perf_close_t0), sin contar ni medir.
+RUNNER=0
+if [ -n "$(json_str agent_id)" ]; then
+    case $(json_str agent_type) in phase-runner|*:phase-runner|*/phase-runner) RUNNER=1 ;; *) exit 0 ;; esac
+fi
 CWD=$(json_str cwd)
 repo_info "${CWD:-.}" || exit 0
 # Sólo las ramas de trabajo: main y las demás salen sin pagar ni el session_id.
 case $R_BR in phase/*/*|epic/?*) ;; *) exit 0 ;; esac
 
+# perf_close_t0: cierra el t0 que dejó guard-bash (script o commit) con su evento; usa SID.
+perf_close_t0() {
+    tool_use_id
+    if [ -n "$TID" ] && [ -f "$R_RT/t0-$TID" ]; then
+        _k=''; _n=''
+        IFS='	' read -r _k _n < "$R_RT/t0-$TID" 2> /dev/null || true
+        if [ "$_k" = script ]; then _t0=$(stat -c %Y "$R_RT/t0-$TID" 2> /dev/null) || _t0=''; fi
+        rm -f "$R_RT/t0-$TID" 2> /dev/null
+        case $HOOK_IN in *'"hook_event_name":"PostToolUseFailure"'*|*'"hook_event_name": "PostToolUseFailure"'*) RC=1 ;; *) RC=0 ;; esac
+        if [ "$_k" = commit ]; then perf_emit commit "$SID" "$_n" - "$RC"
+        elif [ "$_k" = script ]; then
+            NOW=$(date +%s 2> /dev/null) || NOW=''
+            case $_t0 in ''|*[!0-9]*) _d='?' ;; *) _d=$((NOW - _t0)) ;; esac
+            [ -z "$NOW" ] || perf_emit script "$SID" "$_n" "$_d" "$RC"
+        fi
+    fi
+}
+
 SID=$(json_str session_id)
 [ -n "$SID" ] || SID=${CLAUDE_CODE_SESSION_ID:-}
 [ -n "$SID" ] || SID=nosesion
 case $SID in *[!A-Za-z0-9_-]*) SID=$(printf '%s' "$SID" | tr -c 'A-Za-z0-9_-' _) ;; esac
+
+if [ "$RUNNER" = 1 ]; then
+    in_work && perf_on && perf_close_t0
+    exit 0
+fi
 
 ST=$R_RT/budget-$SID
 B=''; N=0; TOPE=0; CTXN=0; EX=0; LTOK=''; PF=''
@@ -98,20 +125,7 @@ fi
 
 # Log de desempeño: cierra el t0 de guard-bash (script o commit), y registra ask y los avisos de tope.
 if [ "$PF" = 1 ]; then
-    tool_use_id
-    if [ -n "$TID" ] && [ -f "$R_RT/t0-$TID" ]; then
-        _k=''; _n=''
-        IFS='	' read -r _k _n < "$R_RT/t0-$TID" 2> /dev/null || true
-        if [ "$_k" = script ]; then _t0=$(stat -c %Y "$R_RT/t0-$TID" 2> /dev/null) || _t0=''; fi
-        rm -f "$R_RT/t0-$TID" 2> /dev/null
-        case $HOOK_IN in *'"hook_event_name":"PostToolUseFailure"'*|*'"hook_event_name": "PostToolUseFailure"'*) RC=1 ;; *) RC=0 ;; esac
-        if [ "$_k" = commit ]; then perf_emit commit "$SID" "$_n" - "$RC"
-        elif [ "$_k" = script ]; then
-            NOW=$(date +%s 2> /dev/null) || NOW=''
-            case $_t0 in ''|*[!0-9]*) _d='?' ;; *) _d=$((NOW - _t0)) ;; esac
-            [ -z "$NOW" ] || perf_emit script "$SID" "$_n" "$_d" "$RC"
-        fi
-    fi
+    perf_close_t0
     case $HOOK_IN in *'"tool_name":"AskUserQuestion"'*|*'"tool_name": "AskUserQuestion"'*) perf_emit ask "$SID" ;; esac
     if [ -n "$MSG" ]; then
         if [ -n "$EVB" ]; then perf_emit budget "$SID" "$N/$TOPE" 75; else perf_emit budget "$SID" "$N/$TOPE" tope; fi

@@ -3,6 +3,37 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.60.0] — 2026-12-06
+
+Mediciones fiables para `/run-epic` (PR A de `docs/plan-run-epic-2.md`): el log de desempeño deja de mezclar épicas y de
+anotar órdenes que no lo son, mide al ejecutor por fase, y `session-tokens.sh` suma todas las sesiones de la épica.
+`bin/verify-lib.sh` aprende `--related <rev>` (lo usan los `verify.sh` de los stacks).
+
+### Añadido
+
+- `bin/session-tokens.sh --epic <NN-slug>`: todas las sesiones del log de desempeño de la épica (con sus subagentes) en un
+  informe: total sumado y desglose, por modelo, por tipo de origen (sesión, `phase-runner`, `reviewer`, otros) y las horas
+  de cada sesión; después, el bloque de cada una. Sin log, usa la sesión actual y lo avisa. Compatible con `--out` y
+  `--summary`.
+- `bin/verify-lib.sh`: `verify_init` acepta `--related <rev>` (implica `--fast`; deja `RELATED`). Un `<rev>` que no existe, o sin
+  valor, sale 2 con el uso.
+- `bin/hooks/budget-tracker.sh`: el `PostToolUse` de un `phase-runner` (con o sin espacio de nombres) cierra el t0 de sus
+  scripts y commits, sin contar llamadas ni medir contexto.
+
+### Cambiado
+
+- `bin/hooks/guard-bash.sh`: el t0 de un script se anota después de quitar los cuerpos de heredoc y sólo si `sh|bash bin/<x>.sh`
+  está en posición de orden (al inicio, o tras `;`, `&&`, `||`, `|`, `(`, `$(`, un salto de línea, `timeout <n>` o `cd <dir> &&`);
+  los argumentos se cortan en comillas, `\`, `;`, `&`, `|`, `>` o un salto de línea (`bin/verify.sh --fast 2>&1` registra
+  `bin/verify.sh --fast`). Un subagente deja t0 sólo si es `phase-runner`.
+- `bin/hooks/subagent-stop.sh`: el evento `agent` pasa a `dur/out/ctx` (`ctx` es el mayor input + cache_read + cache_creation
+  de una `usage`) y no anota nada sin `agent_type` (agentes internos de Claude Code: eran las filas «?»).
+- `bin/perf-log.sh report`: sólo la épica (commits desde el merge-base con `origin/main`, o `main`); una fase es el commit
+  exacto `chore(phase-NN-FF): close` de la épica (un `close fix` no cuenta); la columna Δcontexto pasa a `ejecutor`
+  (duración/salida/ctx máx del `phase-runner` de la fase); «Agentes» agrupa por tipo y modelo con `ctx máx`; «Eventos»
+  añade el contexto del mayor ejecutor.
+
+
 ## [2.59.1] — 2026-12-06
 
 Deja en verde el check `kit` de `main`. Sólo cambian los scripts del núcleo por dentro (sin cambio de comportamiento).

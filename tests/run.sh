@@ -1190,11 +1190,35 @@ test_signoff() {
 
 # ── bin/verify.sh sin node_modules/: falla al empezar, no se queda esperando a un «npx» que pregunta ─────
 test_verify_deps() {
-    case "$KIT" in nextjs|expo) ;; *) return 0 ;; esac
-    printf '  ◆ bin/verify.sh sin node_modules/\n'
+    printf '  ◆ bin/verify.sh: --related y sin node_modules/\n'
     d=$(fresh nodeps) || { fail 'verify sin node_modules: no pude preparar el proyecto'; return; }
-    rm -rf "$d/node_modules"
+    # --related <rev>: un <rev> que no existe, o sin valor, sale 2 con el uso antes de hacer nada (la parte que corre los tests
+    # relacionados —«nada que probar» con --related HEAD— necesita node_modules/ o vendor/: la CI de los e2e).
     t=''; command -v timeout > /dev/null 2>&1 && t='timeout 30'
+    # shellcheck disable=SC2086  # $t es vacío o «timeout 30»
+    out=$(cd "$d" && $t sh bin/verify.sh --related no-existe-ni-de-broma < /dev/null 2>&1); rc=$?
+    # shellcheck disable=SC2086
+    out2=$(cd "$d" && $t sh bin/verify.sh --related < /dev/null 2>&1); rc2=$?
+    if [ "$rc" -eq 2 ] && [ "$rc2" -eq 2 ] && printf '%s\n' "$out" | grep -qF 'uso: bash bin/verify.sh'; then
+        ok 'verify.sh --related con una revisión que no existe (o sin ella) sale 2 con el uso'
+    else fail "verify.sh --related no-existe: salida $rc/$rc2: $out"; fi
+    case "$KIT" in nextjs|expo) ;; *) return 0 ;; esac
+    # related_gate (la función, extraída tal cual) con un npx de mentira: sin cambios, «nada que probar»; con un .ts, lo pasa a la herramienta.
+    rg=$WORK/$KIT-related; mkdir -p "$rg" && cd "$rg" && git init -q -b main . \
+        && git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false commit -q --allow-empty -m base \
+        && sed -n '/^related_gate() {/,/^}/p' "$d/bin/verify.sh" > rg.sh
+    npx() { printf 'npx %s\n' "$*"; }
+    RELATED=HEAD; . ./rg.sh
+    o1=$(related_gate)
+    mkdir -p src && printf 'x\n' > src/a.ts && printf 'x\n' > README.md && git add -A \
+        && git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false commit -q -m 'feat: a'
+    RELATED=HEAD~1; o2=$(related_gate)
+    unset -f npx; cd "$ROOT" || true
+    if [ "$o1" = 'sin archivos de código: nada que probar' ] && printf '%s\n' "$o2" | grep -qE '^npx (--no-install jest --ci --passWithNoTests --findRelatedTests|vitest related) src/a\.ts( --run --reporter=dot --passWithNoTests)?$' \
+        && ! printf '%s\n' "$o2" | grep -q README; then
+        ok 'verify.sh --related: sin archivos de código, «nada que probar»; con un .ts, sólo ese archivo va a la herramienta de tests relacionados'
+    else fail "verify.sh related_gate: «$o1» / «$o2»"; fi
+    rm -rf "$d/node_modules"
     # shellcheck disable=SC2086  # $t es vacío o «timeout 30»
     out=$(cd "$d" && $t sh bin/verify.sh --fast < /dev/null 2>&1); rc=$?
     if [ "$rc" -eq 1 ] && printf '%s\n' "$out" | grep -qF 'falta node_modules/'; then
@@ -2256,6 +2280,38 @@ EOF
     else fail 'perf-log: evento commit mal formado'; sed 's/^/      /' "$TSV"; fi
     pre toolu_E 'git status --short'
     [ ! -e "$RT/t0-toolu_E" ] && ok 'perf-log: una orden que no es script ni commit no deja t0' || fail 'perf-log: una orden cualquiera dejó t0'
+    tsv_n=$(wc -l < "$TSV")   # lo que A1/A2 añaden al log se quita luego: el test de report cuenta eventos
+    # A1: el t0 de un script sólo con una orden real (posición de orden), tras quitar los heredocs
+    pre_a() { printf '{"session_id":"sp","cwd":"%s","agent_id":"ag1","agent_type":"%s","tool_name":"Bash","tool_use_id":"%s","tool_input":{"command":"%s"}}' "$HKR" "$2" "$1" "$(hk_esc "$3")" | sh "$H/guard-bash.sh" > /dev/null 2>&1; }
+    t0name() { [ -f "$RT/t0-$1" ] && awk -F '\t' '{ print $1 "|" $2 }' "$RT/t0-$1"; }
+    pre toolu_H1 "cat > x.md <<'EOF'
+llama a \`sh bin/contract.sh\` luego
+EOF"
+    pre toolu_H2 "python3 - <<'E'
+print('sh bin/x.sh')
+E"
+    [ ! -e "$RT/t0-toolu_H1" ] && [ ! -e "$RT/t0-toolu_H2" ] && ok 'perf-log: un heredoc con «sh bin/x.sh» dentro no deja t0' || fail 'perf-log: el cuerpo de un heredoc dejó t0'
+    pre toolu_H3 'git commit -m "fix(x): corre sh bin/verify.sh antes"'
+    [ "$(t0name toolu_H3)" = 'commit|fix(x)' ] && ok 'perf-log: un git commit con «sh bin/…» en el mensaje deja t0 de tipo commit' || fail "perf-log: commit con sh bin/ en el mensaje: $(t0name toolu_H3)"
+    pre toolu_H4 'bash bin/verify.sh --fast 2>&1 | tail -5'
+    [ "$(t0name toolu_H4)" = 'script|bin/verify.sh --fast' ] && ok 'perf-log: los argumentos se cortan en la redirección' || fail "perf-log: argumentos con redirección: $(t0name toolu_H4)"
+    pre toolu_H5 'cd x && sh bin/check-docs.sh --strict'
+    [ "$(t0name toolu_H5)" = 'script|bin/check-docs.sh --strict' ] && ok 'perf-log: «cd x && sh bin/…» cuenta como orden' || fail "perf-log: cd && script: $(t0name toolu_H5)"
+    pre toolu_H6 'echo hola sh bin/verify.sh'; pre toolu_H7 'cat x; timeout 30 sh bin/verify.sh --fast'
+    [ ! -e "$RT/t0-toolu_H6" ] && [ "$(t0name toolu_H7)" = 'script|bin/verify.sh --fast' ] && ok 'perf-log: fuera de posición de orden no hay t0; tras «timeout n» sí' || fail 'perf-log: posición de orden mal resuelta'
+    pre_a toolu_H8 phase-runner 'sh bin/verify.sh --fast'; pre_a toolu_H9 reviewer 'sh bin/verify.sh --fast'; pre_a toolu_H10 'kit:phase-runner' 'sh bin/verify.sh --fast'
+    [ -e "$RT/t0-toolu_H8" ] && [ ! -e "$RT/t0-toolu_H9" ] && [ -e "$RT/t0-toolu_H10" ] && ok 'perf-log: phase-runner (también con espacio de nombres) deja t0 y reviewer no' || fail 'perf-log: t0 del subagente mal resuelto'
+    rm -f "$RT"/t0-toolu_H*
+    # A2: el PostToolUse del phase-runner sólo cierra el t0, sin tocar el contador de la sesión
+    post_a() { printf '{"session_id":"sp","cwd":"%s","hook_event_name":"PostToolUse","agent_id":"ag1","agent_type":"%s","tool_name":"Bash","tool_input":{"command":"x"},"tool_response":{"stdout":"x"},"tool_use_id":"%s"}' "$HKR" "$2" "$1" | sh "$H/budget-tracker.sh" > /dev/null 2>&1; }
+    nsc=$(n_ev script); bsum=$(cksum "$RT/budget-sp" 2> /dev/null)
+    pre_a toolu_R1 phase-runner 'sh bin/verify.sh --fast'; sleep 1; post_a toolu_R1 phase-runner
+    pre_a toolu_R2 reviewer 'sh bin/verify.sh --fast'; post_a toolu_R2 reviewer
+    if [ "$(n_ev script)" = "$((nsc + 1))" ] && [ ! -e "$RT/t0-toolu_R1" ] && [ "$(cksum "$RT/budget-sp" 2> /dev/null)" = "$bsum" ] \
+        && [ ! -e "$RT/budget-ag1" ] && awk -F '\t' '$2 == "script" && $4 == "bin/verify.sh --fast" && $5 >= 1 { a = 1 } END { exit !a }' "$TSV"; then
+        ok 'perf-log: el PostToolUse de phase-runner cierra su t0 (evento script con duración) y no toca el contador'
+    else fail 'perf-log: el PostToolUse del phase-runner no cerró bien'; tail -3 "$TSV" | sed 's/^/      /'; fi
+    head -n "$tsv_n" "$TSV" > "$TSV.x" && mv "$TSV.x" "$TSV"
     # ask, budget y ctx
     post toolu_F PostToolUse AskUserQuestion
     [ "$(n_ev ask)" = 1 ] && ok 'perf-log: AskUserQuestion registra un evento ask' || fail 'perf-log: sin evento ask'
@@ -2275,11 +2331,11 @@ EOF
     printf '{"session_id":"sp","cwd":"%s"}' "$HKR" | sh "$H/phase-brief.sh" > /dev/null
     [ "$(n_ev compact)" = 1 ] && ok 'perf-log: PreCompact registra compact (SessionStart no)' || fail "perf-log: eventos compact: $(n_ev compact)"
     # SubagentStop
-    printf '{"timestamp":"2026-12-02T10:00:00.000Z","message":{"model":"claude-sonnet-5-5"}}\n{"timestamp":"2026-12-02T10:01:10.500Z","message":{"usage":{"input_tokens":5,"output_tokens":300}}}\n{"timestamp":"2026-12-02T10:01:11.000Z","message":{"usage":{"input_tokens":5,"output_tokens":120}}}\n' > "$WORK/perf-agent.jsonl"
+    printf '{"timestamp":"2026-12-02T10:00:00.000Z","message":{"model":"claude-sonnet-5-5"}}\n{"timestamp":"2026-12-02T10:01:10.500Z","message":{"usage":{"input_tokens":5,"cache_read_input_tokens":90000,"cache_creation_input_tokens":10,"output_tokens":300}}}\n{"timestamp":"2026-12-02T10:01:11.000Z","message":{"usage":{"input_tokens":5,"output_tokens":120}}}\n' > "$WORK/perf-agent.jsonl"
     printf '{"session_id":"sp","cwd":"%s","agent_type":"reviewer","agent_transcript_path":"%s"}' "$HKR" "$WORK/perf-agent.jsonl" | sh "$H/subagent-stop.sh"; rc=$?
     printf '{"session_id":"sp","cwd":"%s","agent_type":"explorer","agent_transcript_path":"/no/existe"}' "$HKR" | sh "$H/subagent-stop.sh"
-    if [ "$rc" = 0 ] && awk -F '\t' '$2 == "agent" && $4 == "reviewer" && $5 == "claude-sonnet-5-5" && $6 == "71/420" { a = 1 } $2 == "agent" && $4 == "explorer" && $6 == "?/?" { b = 1 } END { exit !(a && b) }' "$TSV"; then
-        ok 'perf-log: SubagentStop anota agent_type, modelo, duración y tokens (con «?» si falta el transcript)'
+    if [ "$rc" = 0 ] && awk -F '\t' '$2 == "agent" && $4 == "reviewer" && $5 == "claude-sonnet-5-5" && $6 == "71/420/90015" { a = 1 } $2 == "agent" && $4 == "explorer" && $6 == "?/?/?" { b = 1 } END { exit !(a && b) }' "$TSV"; then
+        ok 'perf-log: SubagentStop anota agent_type, modelo, duración, tokens y contexto máximo (con «?» si falta el transcript)'
     else fail 'perf-log: evento agent mal formado'; sed 's/^/      /' "$TSV"; fi
     # el árbol sigue limpio (verify.conf lo creó el test)
     [ -z "$(g status --porcelain | grep -v '^?? .ai/project/')" ] && ok 'perf-log: el log vive fuera del árbol (git status limpio)' || fail 'perf-log: ensucia git status'
@@ -2325,11 +2381,27 @@ EOF
     gc $((t - 600)) 'chore(epic-05): start'; gc $((t - 500)) 'feat(billing): totals'; gc $((t - 300)) 'chore(phase-05-01): close'
     gc $((t - 200)) 'chore(epic-05): resume'; gc $((t - 100)) 'chore(phase-05-02): close'
     printf '%s\tctx\tsp\t60000\t5\t-\n%s\tctx\tsp\t90000\t10\t-\n' "$((t - 550))" "$((t - 310))" >> "$TSV"
+    printf '%s\tagent\tsp\tphase-runner\tclaude-sonnet-5-5\t120/5000/150000\n' "$((t - 290))" >> "$TSV"
+    printf '%s\tagent\tsp\treviewer\tm\t10/20\n' "$((t - 280))" >> "$TSV"
     rep=$(sh "$PL" report 05-perf)
-    if printf '%s\n' "$rep" | grep -q '^| 05-01 | .*| 5m00s | 2 | 30000 |$' && printf '%s\n' "$rep" | grep -q '^| 05-02 | .*| 1m40s | 1 |' \
-        && printf '%s\n' "$rep" | grep -q '^| bin/verify.sh --fast | 1 | 0m0[2-5]s | 0m0[2-5]s | 1 |$' && printf '%s\n' "$rep" | grep -q '^| reviewer | 1 | claude-sonnet-5-5 | 1m11s | 420 |$' \
+    if printf '%s\n' "$rep" | grep -q '^| 05-01 | .*| 5m00s | 2 | 2m00s/5000/150000 |$' \
+        && printf '%s\n' "$rep" | grep -q '^| 05-02 .*| 1 | — |$' \
+        && printf '%s\n' "$rep" | grep -q '^| phase-runner | 1 | claude-sonnet-5-5 | 2m00s | 5000 | 150000 |$' \
+        && printf '%s\n' "$rep" | grep -q '^| reviewer | 1 | m | 0m10s | 20 | — |$' \
+        && printf '%s\n' "$rep" | grep -q 'del mayor ejecutor: 150000 tokens' && printf '%s\n' "$rep" | grep -q '^| 05-02 | .*| 1m40s | 1 |' \
+        && printf '%s\n' "$rep" | grep -q '^| bin/verify.sh --fast | 1 | 0m0[2-5]s | 0m0[2-5]s | 1 |$' && printf '%s\n' "$rep" | grep -q '^| reviewer | 1 | claude-sonnet-5-5 | 1m11s | 420 | 90015 |$' \
         && printf '%s\n' "$rep" | grep -q 'relevos: 4'; then ok 'perf-log report: fases entre start/resume y close, scripts, agentes y eventos'
     else fail 'perf-log report: tabla inesperada'; printf '%s\n' "$rep" | sed 's/^/      /'; fi
+    # un «close fix» no es una fase; y otra épica cerrada en main no entra en el reporte de la 02
+    gc $((t - 50)) 'chore(phase-05-02): close fix'
+    rep=$(sh "$PL" report 05-perf)
+    [ "$(printf '%s\n' "$rep" | grep -c '^| 05-0')" = 2 ] && ok 'perf-log report: «close fix» no crea una fila de fase' || { fail 'perf-log report: «close fix» creó una fila'; printf '%s\n' "$rep" | sed 's/^/      /'; }
+    g switch -q main; gc $((t - 5000)) 'chore(epic-01): start'; gc $((t - 4900)) 'chore(phase-01-01): close'; gc $((t - 4800)) 'chore(phase-01-02): close'
+    g switch -q -c epic/02-otra; gc $((t - 400)) 'chore(epic-02): start'; gc $((t - 300)) 'chore(phase-02-01): close'
+    rep=$(sh "$PL" report --final 02-otra)
+    if printf '%s\n' "$rep" | grep -q '^| 02-01 ' && ! printf '%s\n' "$rep" | grep -q '^| 01-0'; then ok 'perf-log report: sólo lista las fases de la épica (no las de otra, cerrada en main)'
+    else fail 'perf-log report: mezcla fases de otra épica'; printf '%s\n' "$rep" | sed 's/^/      /'; fi
+    g switch -q epic/05-perf
     rep=$(sh "$PL" report --tramo 05-perf)
     if printf '%s\n' "$rep" | grep -q ', tramo)' && printf '%s\n' "$rep" | grep -q '^| 05-02 ' && ! printf '%s\n' "$rep" | grep -q '^| 05-01 '; then ok 'perf-log report --tramo: sólo desde el último resume'
     else fail 'perf-log report --tramo: ventana inesperada'; printf '%s\n' "$rep" | sed 's/^/      /'; fi
@@ -2735,6 +2807,32 @@ run_kit() {
         else fail 'bin/session-tokens.sh no buscó CLAUDE_CODE_SESSION_ID en las demás carpetas de proyectos'; fi
     else
         fail 'bin/session-tokens.sh no da 3,195 tokens en el fixture de tests/fixtures/session-tokens/'
+    fi
+    # --epic: todas las sesiones del log de desempeño (suma, tipo de origen, aviso sin log). Sólo con python3 y git.
+    if command -v python3 > /dev/null 2>&1 && command -v git > /dev/null 2>&1; then
+        EP=$WORK/$KIT-epic; ft=$ROOT/tests/fixtures/session-tokens/epic
+        mkdir -p "$EP/bin" "$EP/.ai/epics/03-demo/evidence" "$EP/tr" && cp "$BASE/bin/session-tokens.sh" "$EP/bin/" && cp -R "$ft"/s-a "$ft"/s-b "$ft"/s-a.jsonl "$ft"/s-b.jsonl "$EP/tr/"
+        git -C "$EP" init -q -b main . && RTE=$(git -C "$EP" rev-parse --absolute-git-dir)/phase-runtime && mkdir -p "$RTE"
+        ept() { (cd "$EP" && CLAUDE_PROJECT_DIR_TRANSCRIPTS=$EP/tr CLAUDE_CODE_SESSION_ID=s-b sh bin/session-tokens.sh "$@" 2>&1); }
+        ept --epic 03-demo > "$EP/sin-log.out"
+        printf '1\tscript\ts-a\tbin/x.sh\t1\t0\n2\tctx\ts-b\t5\t5\t-\n3\tctx\ts-a\t5\t5\t-\n4\tctx\tnosesion\t5\t5\t-\n' > "$RTE/perf-epic_03-demo.tsv"
+        eo=$(ept --epic 03-demo); eo_sum=$(ept --epic 03-demo --summary)
+        ept --epic 03-demo --out .ai/epics/03-demo/evidence/epic-tokens.txt > "$EP/out.sum"
+        a=$(cd "$EP" && sh bin/session-tokens.sh tr/s-a.jsonl | head -n 1); b=$(cd "$EP" && sh bin/session-tokens.sh tr/s-b.jsonl | head -n 1)
+        # s-a = 1,130 + 555 (phase-runner); s-b = 10 + 10 (reviewer); total = 1,705
+        if [ "$a" = 'Tokens de la sesión: 1,685' ] && [ "$b" = 'Tokens de la sesión: 20' ] \
+            && printf '%s\n' "$eo" | grep -qx '=== épica 03-demo · 2 sesiones ===' && printf '%s\n' "$eo" | grep -qx 'Tokens de la épica: 1,705' \
+            && printf '%s\n' "$eo" | grep -q '^  phase-runner  *555 ' && printf '%s\n' "$eo" | grep -q '^  reviewer  *10 ' && printf '%s\n' "$eo" | grep -q '^  sesión  *1,140 ' \
+            && printf '%s\n' "$eo" | grep -q '^  s-a · 2026-12-02T10:00:00.000Z → 2026-12-02T10:01:00.000Z · ' && [ "$(printf '%s\n' "$eo" | grep -c '^=== sesión ')" = 2 ] \
+            && printf '%s\n' "$eo_sum" | grep -q '^Tokens de la épica: 1,705 · 2 sesiones · ' \
+            && grep -q '^Tokens de la épica: 1,705 · 2 sesiones' "$EP/out.sum" && grep -q '→ .*epic-tokens\.txt$' "$EP/out.sum" && [ "$(grep -c '^=== ' "$EP/.ai/epics/03-demo/evidence/epic-tokens.txt")" = 3 ]; then
+            ok 'bin/session-tokens.sh --epic: suma las sesiones del log (y sus subagentes), por tipo de origen, con sus horas; --out escribe todo'
+        else fail 'bin/session-tokens.sh --epic no suma las sesiones del log'; printf '%s\n' "$eo" | sed -n 1,16p | sed 's/^/      /'; echo "      a=$a b=$b"; fi
+        if grep -qx 'aviso: sin log de desempeño, sólo la sesión actual' "$EP/sin-log.out" && grep -q '^Tokens de la épica: 20$' "$EP/sin-log.out"; then
+            ok 'bin/session-tokens.sh --epic sin log: usa la sesión actual y avisa'
+        else fail 'bin/session-tokens.sh --epic sin log no avisó'; sed 's/^/      /' "$EP/sin-log.out"; fi
+        sh "$BASE/bin/session-tokens.sh" --epic 'x/../y' > /dev/null 2>&1; rce=$?
+        [ "$rce" = 2 ] && ok 'bin/session-tokens.sh --epic con un slug raro sale 2' || fail "bin/session-tokens.sh --epic raro salió $rce"
     fi
     # --out sólo escribe en el evidence/ de una épica que existe (con o sin python3).
     rcs=''

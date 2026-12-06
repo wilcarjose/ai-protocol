@@ -11,6 +11,11 @@
 #                                 commit de fila
 #                                 (.claude/skills/phase/SKILL.md §Commits
 #                                 durante la fase)
+#   bash bin/verify.sh --related <rev>
+#                                 --fast y además los tests relacionados con
+#                                 lo que cambió desde <rev> (git diff <rev>..HEAD):
+#                                 vitest related.
+#                                 No toca MIN_TESTS. Un <rev> que no existe sale 2.
 #   Sirve igual `sh bin/verify.sh` o un script `"verify": "sh bin/verify.sh"`
 #   en package.json.
 #
@@ -179,6 +184,7 @@ keys_gate() {
 # confundirla con «Test Files»). Sin archivos de test, cuenta 0. Su salida va entera al log del gate.
 # shellcheck disable=SC2329  # se invoca a través de run()
 tests_gate() {
+    [ -z "$RELATED" ] || { related_gate; return; }
     npx vitest run --reporter=dot --passWithNoTests > "$TMPD/vitest.log" 2>&1
     rc=$?
     cat "$TMPD/vitest.log"
@@ -191,6 +197,23 @@ tests_gate() {
     metric MIN_TESTS "$count"
     echo "tests: $count (mínimo $MIN_TESTS)"
     [ "$count" -ge "$MIN_TESTS" ] || { echo "el conteo de tests bajó: $count < $MIN_TESTS"; return 1; }
+}
+
+# Con --related <rev>: sólo los tests relacionados con el código que cambió desde <rev>. No mide MIN_TESTS (eso es del verify completo).
+# shellcheck disable=SC2329  # se invoca a través de run()
+related_gate() {
+    files=$(git diff --name-only --diff-filter=ACMR "$RELATED..HEAD" -- 2> /dev/null | grep -E '\.(tsx?|jsx?|mjs|cjs)$')
+    [ -n "$files" ] || { echo 'sin archivos de código: nada que probar'; return 0; }
+    echo "tests relacionados con $(printf '%s\n' "$files" | wc -l | tr -d ' ') archivos de código cambiados desde $RELATED"
+    set -f
+    OLDIFS=$IFS
+    IFS='
+'
+    # shellcheck disable=SC2086  # una ruta por línea; sin globs
+    set -- $files
+    IFS=$OLDIFS
+    set +f
+    npx vitest related "$@" --run --reporter=dot --passWithNoTests
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -220,8 +243,10 @@ flush
 # Lote 3: el lint, tras «tipos» (eslint.config.mjs es del proyecto y puede leer los tipos), con los tests. De los E2E
 # sólo se comprueba que la configuración y los specs cargan; correrlos necesita el backend (.ai/rules/tests.md).
 run 'estilo'       npx eslint . --max-warnings=0 --cache --cache-location node_modules/.cache/eslint/
-if [ "$FAST" -eq 0 ]; then
+if [ "$FAST" -eq 0 ] || [ -n "$RELATED" ]; then
     run 'tests'    tests_gate
+fi
+if [ "$FAST" -eq 0 ]; then
     run 'e2e'      npx playwright test --list --pass-with-no-tests
 fi
 flush

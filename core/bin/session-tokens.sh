@@ -17,12 +17,18 @@
 #
 # ◆ USO
 #   sh bin/session-tokens.sh [--summary] [--out <ruta>] [transcript.jsonl]
+#   sh bin/session-tokens.sh --epic <NN-slug> [--summary] [--out <ruta>]
 #     --summary     sólo el resumen de dos líneas (el del chat y el del PR)
 #     --out <ruta>  escribe el informe en .ai/epics/<NN-slug>/evidence/<archivo>.txt
 #                   (otra ruta sale 2 sin escribir) e imprime el resumen: no hay
 #                   que releer el archivo. El informe va en un bloque «=== sesión
 #                   <id> · <fecha> ===»: repetirlo en la misma sesión lo
 #                   sustituye y otra sesión (una fase reanudada) añade el suyo.
+#     --epic <slug> todas las sesiones de la épica: las del log de desempeño
+#                   (.git/phase-runtime/perf-epic_<slug>.tsv, columna «sesión»), cada una con sus subagentes. Primero un
+#                   bloque «=== épica <slug> · N sesiones ===» con el total sumado, por modelo, por tipo de origen (sesión,
+#                   phase-runner, reviewer, otros) y las horas de cada sesión; después el bloque de cada una. Con --out
+#                   escribe todo el informe (lo sustituye). Sin log (o vacío) usa la sesión actual y lo avisa.
 #   Sin transcript, el de la sesión de CLAUDE_CODE_SESSION_ID (así no se
 #   confunde con otra sesión abierta en otro worktree): en el directorio del
 #   proyecto, que se puede fijar con CLAUDE_PROJECT_DIR_TRANSCRIPTS, o si no en
@@ -41,18 +47,24 @@
 set -u
 export LC_ALL=C
 
-usage() { echo 'uso: sh bin/session-tokens.sh [--summary] [--out .ai/epics/<NN-slug>/evidence/<archivo>.txt] [transcript.jsonl]' >&2; exit 2; }
+usage() { echo 'uso: sh bin/session-tokens.sh [--summary] [--epic <NN-slug>] [--out .ai/epics/<NN-slug>/evidence/<archivo>.txt] [transcript.jsonl]' >&2; exit 2; }
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-MODE=full; OUT=''; t=''
+MODE=full; OUT=''; t=''; EPIC=''
 while [ $# -gt 0 ]; do
     case $1 in
         --summary) MODE=summary ;;
         --out) [ $# -ge 2 ] || usage; OUT=$2; shift ;;
+        --epic) [ $# -ge 2 ] || usage; EPIC=$2; shift ;;
         -*) usage ;;
         *) [ -z "$t" ] || usage; t=$1 ;;
     esac
     shift
 done
+case $EPIC in
+    '') ;;
+    [0-9][0-9]-*) case $EPIC in *[!A-Za-z0-9._-]*) usage ;; esac; [ -z "$t" ] || usage ;;
+    *) usage ;;
+esac
 # --out sólo escribe en el evidence/ de una épica que existe: el «allow» de esta orden no da permiso para más.
 if [ -n "$OUT" ]; then
     case $OUT in
@@ -67,11 +79,11 @@ if [ -n "$OUT" ]; then
 fi
 
 why='no se encontró el de la sesión'
+base=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+d=${CLAUDE_PROJECT_DIR_TRANSCRIPTS:-$base/projects/$(printf '%s' "$ROOT" | sed 's|[/.]|-|g')}
 if [ -z "$t" ]; then
     # Claude Code guarda los transcripts en <CLAUDE_CONFIG_DIR o ~/.claude>/projects/<proyecto>/, con la ruta del
     # proyecto como nombre, cada «/» y «.» como «-».
-    base=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
-    d=${CLAUDE_PROJECT_DIR_TRANSCRIPTS:-$base/projects/$(printf '%s' "$ROOT" | sed 's|[/.]|-|g')}
     sid=${CLAUDE_CODE_SESSION_ID:-}
     if [ -n "$sid" ] && [ -f "$d/$sid.jsonl" ]; then
         t=$d/$sid.jsonl
@@ -93,135 +105,277 @@ none() {
     [ -z "$OUT" ] || grep -qxF "$m" "$ROOT/$OUT" 2> /dev/null || printf '%s\n' "$m" >> "$ROOT/$OUT"
     exit 0
 }
-[ -n "$t" ] && [ -f "$t" ] || none "$why"
-command -v python3 > /dev/null 2>&1 || none 'falta python3'
+if ! command -v python3 > /dev/null 2>&1; then
+    { [ -n "$EPIC" ] || { [ -n "$t" ] && [ -f "$t" ]; }; } || none "$why"
+    none 'falta python3'
+fi
+# --epic: las sesiones salen del log; sin log, la actual (si tampoco hay transcript, lo dice el script de Python).
+[ -n "$EPIC" ] || { [ -n "$t" ] && [ -f "$t" ] || none "$why"; }
 
-exec python3 -I - "$t" "$MODE" "${OUT:+$ROOT/$OUT}" <<'PY'
-import datetime, glob, json, os, re, sys
+exec python3 -I - "$t" "$MODE" "${OUT:+$ROOT/$OUT}" "$EPIC" "$ROOT" "$base" "$d" <<'PY'
+import datetime, glob, json, os, re, subprocess, sys
 
-main, mode, out = sys.argv[1], sys.argv[2], sys.argv[3]
-base = main[:-6] if main.endswith('.jsonl') else main
-files = [('sesión', main)] + [
-    (os.path.basename(p)[:-6], p) for p in sorted(glob.glob(os.path.join(base, 'subagents', 'agent-*.jsonl')))
-]
+main, mode, out, epic, root, cfgbase, projdir = sys.argv[1:8]
 KEYS = ('input_tokens', 'output_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens')
 NAMES = ('input', 'output', 'cache_creation', 'cache_read')
+TYPES = ('sesión', 'phase-runner', 'reviewer', 'otros')
 
-msgs = {}    # id -> (origen, modelo, usage, herramientas)
-calls = {}   # cada tool_use una vez (por su id, o por su mensaje y su contenido) -> herramienta
-for origin, path in files:
-    try:
-        fh = open(path, encoding='utf-8', errors='replace')
-    except OSError:
-        continue
-    with fh:
-        for line in fh:
-            try:
-                m = json.loads(line).get('message')
-            except ValueError:
-                continue
-            if not isinstance(m, dict) or m.get('role') != 'assistant' or not m.get('id'):
-                continue
-            u = m.get('usage')
-            if not isinstance(u, dict):
-                continue
-            uses = [c for c in m.get('content') or [] if isinstance(c, dict) and c.get('type') == 'tool_use']
-            for c in uses:
-                calls[c.get('id') or (m['id'], json.dumps(c, sort_keys=True))] = c.get('name', '?')
-            tools = [c.get('name', '?') for c in uses]
-            prev = msgs.get(m['id'])
-            # Un mismo mensaje se repite por bloque de contenido: la última copia trae el usage final.
-            msgs[m['id']] = (origin, m.get('model') or '?', u, tools + (prev[3] if prev else []))
 
 def vec(u):
     return [int(u.get(k) or 0) for k in KEYS]
+
 
 def add(acc, v):
     for i, x in enumerate(v):
         acc[i] += x
 
+
 def num(n):
     return format(n, ',')
 
-total = [0] * 4
-by_model, by_origin, by_tool = {}, {}, {}
-turns = []
-for mid, (origin, model, u, tools) in msgs.items():
-    v = vec(u)
-    add(total, v)
-    add(by_model.setdefault(model, [0] * 4), v)
-    add(by_origin.setdefault(origin, [0] * 4), v)
-    turns.append((sum(v), origin, model, sorted(set(tools)), v))
-for name in calls.values():
-    by_tool[name] = by_tool.get(name, 0) + 1
-
-read = total[0] + total[2] + total[3]
-ratio = '%.1f %%' % (100.0 * total[3] / read) if read else '—'
-peak = max([t[4][0] + t[4][2] + t[4][3] for t in turns] or [0])
-main_turns = sum(1 for t in turns if t[1] == 'sesión')
-tools_sorted = sorted(by_tool.items(), key=lambda kv: (-kv[1], kv[0]))
-worst = sorted(turns, key=lambda t: -t[0])
 
 def fmt(v):
     return '%s  (%s)' % (num(sum(v)), ', '.join('%s %s' % (n, num(x)) for n, x in zip(NAMES, v)))
 
-summary = ['Tokens de la sesión: %s · lectura de caché %s · contexto máximo por turno %s' % (num(sum(total)), ratio, num(peak))]
-line = '  herramientas: %s' % (' · '.join('%s %d' % kv for kv in tools_sorted[:4]) or 'ninguna')
-if worst:
-    tot, origin, model, tools, v = worst[0]
-    line += ' · turno más caro: %s (%s · %s · %s)' % (num(tot), origin, model, ', '.join(tools) or 'sin herramienta')
-summary.append(line)
 
-rep = ['Tokens de la sesión: %s' % num(sum(total)),
-       '  mensajes únicos: %d · orígenes: %d (sesión + %d subagentes)' % (len(msgs), len(files), len(files) - 1),
-       '  ' + fmt(total),
-       '  lectura de caché: %s · contexto máximo por turno: %s · turnos: %d de la sesión, %d de subagentes'
-       % (ratio, num(peak), main_turns, len(turns) - main_turns),
-       '', 'Por modelo:']
-rep += ['  %-28s %s' % (k, fmt(v)) for k, v in sorted(by_model.items(), key=lambda kv: -sum(kv[1]))]
-rep += ['', 'Por origen:']
-rep += ['  %-28s %s' % (k, fmt(v)) for k, v in sorted(by_origin.items(), key=lambda kv: -sum(kv[1]))]
-rep += ['', 'Llamadas por herramienta:', '  ' + (' · '.join('%s %d' % kv for kv in tools_sorted) or 'ninguna')]
-rep += ['', 'Los 5 turnos más caros:']
-for tot, origin, model, tools, v in worst[:5]:
-    rep.append('  %s  %s · %s · %s' % (num(tot), origin, model, ', '.join(tools) or 'sin herramienta'))
-    rep.append('      ' + fmt(v))
+def agent_kind(path):
+    """Tipo de origen de un subagente: su .meta.json, o la primera línea de su transcript; si no, «otros»."""
+    t = ''
+    try:
+        with open(path[:-6] + '.meta.json', encoding='utf-8') as fh:
+            m = json.load(fh)
+        t = m.get('agentType') or m.get('agent_type') or ''
+    except (OSError, ValueError, AttributeError):
+        pass
+    if not t:
+        try:
+            with open(path, encoding='utf-8', errors='replace') as fh:
+                m = json.loads(fh.readline())
+            t = m.get('agentType') or m.get('agent_type') or ''
+        except (OSError, ValueError, AttributeError):
+            pass
+    t = str(t).split(':')[-1].split('/')[-1]
+    return t if t in TYPES else 'otros'
 
-if not out:
-    print('\n'.join(summary if mode == 'summary' else rep))
+
+def build(main):
+    """Analiza una sesión: su transcript y los de sus subagentes."""
+    base = main[:-6] if main.endswith('.jsonl') else main
+    files = [('sesión', main, 'sesión')] + [
+        (os.path.basename(p)[:-6], p, agent_kind(p)) for p in sorted(glob.glob(os.path.join(base, 'subagents', 'agent-*.jsonl')))
+    ]
+    kind = {o: k for o, _, k in files}
+    msgs = {}    # id -> (origen, modelo, usage, herramientas)
+    calls = {}   # cada tool_use una vez (por su id, o por su mensaje y su contenido) -> herramienta
+    stamps = []
+    for origin, path, _ in files:
+        try:
+            fh = open(path, encoding='utf-8', errors='replace')
+        except OSError:
+            continue
+        with fh:
+            for line in fh:
+                try:
+                    j = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(j, dict):
+                    continue
+                if origin == 'sesión' and isinstance(j.get('timestamp'), str):
+                    stamps.append(j['timestamp'])
+                m = j.get('message')
+                if not isinstance(m, dict) or m.get('role') != 'assistant' or not m.get('id'):
+                    continue
+                u = m.get('usage')
+                if not isinstance(u, dict):
+                    continue
+                uses = [c for c in m.get('content') or [] if isinstance(c, dict) and c.get('type') == 'tool_use']
+                for c in uses:
+                    calls[c.get('id') or (m['id'], json.dumps(c, sort_keys=True))] = c.get('name', '?')
+                tools = [c.get('name', '?') for c in uses]
+                prev = msgs.get(m['id'])
+                # Un mismo mensaje se repite por bloque de contenido: la última copia trae el usage final.
+                msgs[m['id']] = (origin, m.get('model') or '?', u, tools + (prev[3] if prev else []))
+    r = {'files': files, 'msgs': msgs, 'total': [0] * 4, 'model': {}, 'origin': {}, 'kind': {}, 'tool': {}, 'turns': [],
+         'span': (min(stamps), max(stamps)) if stamps else ('?', '?')}
+    for mid, (origin, model, u, tools) in msgs.items():
+        v = vec(u)
+        add(r['total'], v)
+        add(r['model'].setdefault(model, [0] * 4), v)
+        add(r['origin'].setdefault(origin, [0] * 4), v)
+        add(r['kind'].setdefault(kind[origin], [0] * 4), v)
+        r['turns'].append((sum(v), origin, model, sorted(set(tools)), v))
+    for name in calls.values():
+        r['tool'][name] = r['tool'].get(name, 0) + 1
+    return r
+
+
+def report(r):
+    total, turns, files, msgs = r['total'], r['turns'], r['files'], r['msgs']
+    read = total[0] + total[2] + total[3]
+    ratio = '%.1f %%' % (100.0 * total[3] / read) if read else '—'
+    peak = max([t[4][0] + t[4][2] + t[4][3] for t in turns] or [0])
+    main_turns = sum(1 for t in turns if t[1] == 'sesión')
+    tools_sorted = sorted(r['tool'].items(), key=lambda kv: (-kv[1], kv[0]))
+    worst = sorted(turns, key=lambda t: -t[0])
+    summary = ['Tokens de la sesión: %s · lectura de caché %s · contexto máximo por turno %s' % (num(sum(total)), ratio, num(peak))]
+    line = '  herramientas: %s' % (' · '.join('%s %d' % kv for kv in tools_sorted[:4]) or 'ninguna')
+    if worst:
+        tot, origin, model, tools, v = worst[0]
+        line += ' · turno más caro: %s (%s · %s · %s)' % (num(tot), origin, model, ', '.join(tools) or 'sin herramienta')
+    summary.append(line)
+    rep = ['Tokens de la sesión: %s' % num(sum(total)),
+           '  mensajes únicos: %d · orígenes: %d (sesión + %d subagentes)' % (len(msgs), len(files), len(files) - 1),
+           '  ' + fmt(total),
+           '  lectura de caché: %s · contexto máximo por turno: %s · turnos: %d de la sesión, %d de subagentes'
+           % (ratio, num(peak), main_turns, len(turns) - main_turns),
+           '', 'Por modelo:']
+    rep += ['  %-28s %s' % (k, fmt(v)) for k, v in sorted(r['model'].items(), key=lambda kv: -sum(kv[1]))]
+    rep += ['', 'Por origen:']
+    rep += ['  %-28s %s' % (k, fmt(v)) for k, v in sorted(r['origin'].items(), key=lambda kv: -sum(kv[1]))]
+    rep += ['', 'Llamadas por herramienta:', '  ' + (' · '.join('%s %d' % kv for kv in tools_sorted) or 'ninguna')]
+    rep += ['', 'Los 5 turnos más caros:']
+    for tot, origin, model, tools, v in worst[:5]:
+        rep.append('  %s  %s · %s · %s' % (num(tot), origin, model, ', '.join(tools) or 'sin herramienta'))
+        rep.append('      ' + fmt(v))
+    return summary, rep, ratio
+
+
+def write_session_block(out, mine, sid):
+    """--out: un bloque por sesión; el de esta sesión se sustituye y el de otra se queda."""
+    try:
+        old = open(out, encoding='utf-8').read().splitlines()
+    except OSError:
+        old = []
+    blocks, cur = [], []
+    for l in old:
+        if l.startswith('=== sesión ') and cur:
+            blocks.append(cur)
+            cur = []
+        cur.append(l)
+    if cur:
+        blocks.append(cur)
+    new, done = [], False
+    for b in blocks:
+        if b[0].startswith('=== sesión %s ' % sid):
+            if not done:
+                new.append(mine)
+                done = True
+            continue
+        while b and not b[-1].strip():
+            b = b[:-1]
+        if b:
+            new.append(b)
+    if not done:
+        new.append(mine)
+    with open(out, 'w', encoding='utf-8') as fh:
+        fh.write('\n\n'.join('\n'.join(b) for b in new) + '\n')
+
+
+def find_transcript(sid):
+    p = os.path.join(projdir, sid + '.jsonl')
+    if os.path.isfile(p):
+        return p
+    g = sorted(glob.glob(os.path.join(cfgbase, 'projects', '*', sid + '.jsonl')))
+    return g[0] if g else ''
+
+
+def epic_sids(slug):
+    """Las sesiones únicas (columna 3) del log de desempeño de la épica, como perf_emit lo nombra."""
+    try:
+        gd = subprocess.run(['git', '-C', root, 'rev-parse', '--git-dir'], capture_output=True, text=True, timeout=20).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if not gd:
+        return []
+    if not os.path.isabs(gd):
+        gd = os.path.join(root, gd)
+    sids = []
+    try:
+        with open(os.path.join(gd, 'phase-runtime', 'perf-epic_%s.tsv' % slug), encoding='utf-8', errors='replace') as fh:
+            for line in fh:
+                f = line.rstrip('\n').split('\t')
+                if len(f) > 2 and re.fullmatch(r'[A-Za-z0-9_-]+', f[2]) and f[2] != 'nosesion' and f[2] not in sids:
+                    sids.append(f[2])
+    except OSError:
+        pass
+    return sids
+
+
+def sid_of(path):
+    return os.path.basename(path[:-6] if path.endswith('.jsonl') else path)
+
+
+if not epic:
+    r = build(main)
+    summary, rep, _ = report(r)
+    if not out:
+        print('\n'.join(summary if mode == 'summary' else rep))
+        sys.exit(0)
+    head = '=== sesión %s · %s ===' % (sid_of(main), datetime.date.today().isoformat())
+    write_session_block(out, [head] + rep, sid_of(main))
+    print('\n'.join(summary))
+    print('  → %s' % os.path.relpath(out))
     sys.exit(0)
 
-# --out: un bloque por sesión; el de esta sesión se sustituye, el de otra se queda.
-sid = os.path.basename(base)
-head = '=== sesión %s · %s ===' % (sid, datetime.date.today().isoformat())
-try:
-    old = open(out, encoding='utf-8').read().splitlines()
-except OSError:
-    old = []
-blocks, cur = [], []
-for l in old:
-    if l.startswith('=== sesión ') and cur:
-        blocks.append(cur)
-        cur = []
-    cur.append(l)
-if cur:
-    blocks.append(cur)
-mine = [head] + rep
-new, done = [], False
-for b in blocks:
-    if b[0].startswith('=== sesión %s ' % sid):
-        if not done:
-            new.append(mine)
-            done = True
-        continue
-    while b and not b[-1].strip():
-        b = b[:-1]
-    if b:
-        new.append(b)
-if not done:
-    new.append(mine)
+# ── --epic: todas las sesiones de la épica ──
+warn = ''
+paths, missing = [], []
+sids = epic_sids(epic)
+for sid in sids:
+    tp = find_transcript(sid)
+    if tp:
+        paths.append((sid, tp))
+    else:
+        missing.append(sid)
+if not sids:
+    warn = 'aviso: sin log de desempeño, sólo la sesión actual'
+    if main and os.path.isfile(main):
+        paths = [(sid_of(main), main)]
+if not paths:
+    m = 'sin transcript: %s; no hay total de tokens.' % (
+        'ninguna sesión de la épica %s tiene transcript' % epic if sids else 'no hay log de desempeño ni sesión actual')
+    print(m)
+    if warn:
+        print(warn)
+    if out:
+        with open(out, 'w', encoding='utf-8') as fh:
+            fh.write(m + '\n' + (warn + '\n' if warn else ''))
+    sys.exit(0)
+parts = [(sid, build(tp)) for sid, tp in paths]
+total = [0] * 4
+by_model, by_kind = {}, {}
+for sid, r in parts:
+    add(total, r['total'])
+    for k, v in r['model'].items():
+        add(by_model.setdefault(k, [0] * 4), v)
+    for k, v in r['kind'].items():
+        add(by_kind.setdefault(k, [0] * 4), v)
+read = total[0] + total[2] + total[3]
+ratio = '%.1f %%' % (100.0 * total[3] / read) if read else '—'
+head = ['=== épica %s · %d sesiones ===' % (epic, len(parts)), 'Tokens de la épica: %s' % num(sum(total)), '  ' + fmt(total),
+        '  lectura de caché: %s' % ratio, '', 'Por modelo:']
+head += ['  %-28s %s' % (k, fmt(v)) for k, v in sorted(by_model.items(), key=lambda kv: -sum(kv[1]))]
+head += ['', 'Por tipo de origen:']
+head += ['  %-28s %s' % (k, fmt(by_kind[k])) for k in TYPES if k in by_kind]
+head += ['', 'Sesiones:']
+for sid, r in parts:
+    head.append('  %s · %s → %s · %s' % (sid, r['span'][0], r['span'][1], num(sum(r['total']))))
+for sid in missing:
+    head.append('  %s · sin transcript' % sid)
+if warn:
+    head += ['', warn]
+summary = ['Tokens de la épica: %s · %d sesiones · lectura de caché %s' % (num(sum(total)), len(parts), ratio)]
+if warn:
+    summary.append(warn)
+blocks = [head]
+for sid, r in parts:
+    blocks.append(['=== sesión %s · %s ===' % (sid, datetime.date.today().isoformat())] + report(r)[1])
+if not out:
+    print('\n'.join(summary) if mode == 'summary' else '\n\n'.join('\n'.join(b) for b in blocks))
+    sys.exit(0)
 with open(out, 'w', encoding='utf-8') as fh:
-    fh.write('\n\n'.join('\n'.join(b) for b in new) + '\n')
+    fh.write('\n\n'.join('\n'.join(b) for b in blocks) + '\n')
 print('\n'.join(summary))
 print('  → %s' % os.path.relpath(out))
 PY

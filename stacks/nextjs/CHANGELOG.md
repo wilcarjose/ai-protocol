@@ -2,6 +2,15 @@
 
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
+## [5.4.0] — 2026-12-06
+
+Compatible con el núcleo `>=2.60.0 <3.0.0`. `bin/verify.sh --related <rev>`.
+
+### Añadido
+
+- `bin/verify.sh --related <rev>`: además de los gates baratos, corre `vitest related` sobre los archivos de código cambiados desde `<rev>`; sin ellos, «nada que probar». Implica `--fast`, no toca `MIN_TESTS` y un `<rev>` que no existe sale 2.
+
+
 ## [5.3.0] — 2026-12-02
 
 Compatible con el núcleo `>=2.58.0 <3.0.0` (trae la skill `/run-epic` y su contrato).

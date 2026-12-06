@@ -1,0 +1,2 @@
+{"type":"user","timestamp":"2026-12-02T12:00:00.000Z","message":{"role":"user","content":"hola"}}
+{"type":"assistant","timestamp":"2026-12-02T12:05:00.000Z","message":{"id":"msg_B1","role":"assistant","model":"claude-haiku-5-5","content":[{"type":"text","text":"x"}],"usage":{"input_tokens":1,"output_tokens":2,"cache_creation_input_tokens":3,"cache_read_input_tokens":4}}}

@@ -24,20 +24,40 @@ AT=$(json_str agent_type)
 # pasa por aquí lo que lleva «bin/*.sh» o «git commit»: lo demás no paga ni un proceso. Sin procesos extra: lee .git/HEAD con el shell (fast_repo_info).
 perf_t0() {
     tool_use_id; [ -n "$TID" ] || return 0
-    case $HOOK_IN in *'"agent_id"'*) [ -z "$(json_str agent_id)" ] || return 0 ;; esac
+    # Un subagente no deja t0 (quedaría huérfano), salvo el ejecutor de run-epic (phase-runner, con o sin espacio de nombres).
+    case $HOOK_IN in *'"agent_id"'*) [ -z "$(json_str agent_id)" ] || case $AT in phase-runner|*:phase-runner|*/phase-runner) ;; *) return 0 ;; esac ;; esac
     case $CMD in
         *'git commit'*)
-            _k=commit; _n=${CMD#*-m }
+            _k=commit; _n=${ORIG#*-m }
             _n=${_n#[\"\']}
             # shellcheck disable=SC2016  # las comillas simples llevan texto literal (Markdown, «$(» como patrón, JSX), no expansiones
             case $_n in '$('*) _n=${_n#*"$NL"} ;; esac
             _n=${_n%%:*}
             case $_n in ''|*[!a-z0-9\(\)!-]*) _n='?' ;; esac ;;
         *)
-            _k=script; _n=${CMD#*sh bin/}; _a=${_n#"${_n%%[!A-Za-z0-9._-]*}"}
-            _n=${_n%%[!A-Za-z0-9._-]*}
+            # «sh|bash bin/<x>.sh» sólo cuenta en posición de orden: al inicio o tras ; & | ( $( salto de línea,
+            # «timeout <n> » o «cd <dir> && ». CMD ya no lleva cuerpos de heredoc.
+            _k=script; _rest=$CMD; _pre=''; _n=''
+            while :; do
+                case $_rest in *'sh bin/'*) ;; *) return 0 ;; esac
+                _b=${_rest%%sh bin/*}; _rest=${_rest#*sh bin/}
+                _pre=$_pre$_b
+                _q=$_pre; case $_q in *ba) _q=${_q%ba} ;; esac
+                _q=${_q%"${_q##*[!	 ]}"}
+                _ok=0
+                case $_q in
+                    ''|*';'|*'&'|*'|'|*'('|*"$NL") _ok=1 ;;
+                    *timeout*) _w=${_q##*[	 ]}; _q=${_q%"$_w"}; _q=${_q%"${_q##*[!	 ]}"}
+                        case $_q in timeout|*[!A-Za-z0-9_]timeout) _ok=1 ;; esac ;;
+                esac
+                _pre=${_pre}sh\ bin/
+                [ "$_ok" = 1 ] || continue
+                _n=${_rest%%[!A-Za-z0-9._-]*}; _a=${_rest#"$_n"}
+                break
+            done
             case $_n in perf-log.sh|'') return 0 ;; esac
-            _a=${_a%%[;&|]*}; _a=${_a%%"$NL"*}
+            _a=${_a%%[\`\"\'\;\&\|]*}; _a=${_a%%"$NL"*}; _a=${_a%%" 2>"*}; _a=${_a%%" >"*}
+            _a=${_a%"${_a##*[!	 ]}"}
             case $_a in *[[:cntrl:]]*) _a='' ;; ????????????????????????????????????????*) _a=${_a%"${_a#????????????????????????????????????????}"} ;; esac
             _n="bin/$_n$_a" ;;
     esac
@@ -48,7 +68,7 @@ perf_t0() {
     # El t0 es la fecha de modificación del archivo (budget-tracker la lee con stat): sin date en PreToolUse.
     printf '%s\t%s\n' "$_k" "$_n" > "$R_RT/t0-$TID" 2> /dev/null || true
 }
-case $CMD in *'git commit'*|*'sh bin/'*.sh*) perf_t0 ;; esac
+ORIG=$CMD
 
 # Los cuerpos de heredoc (<<'EOF' … EOF) son texto que se escribe en un archivo, no órdenes.
 case $CMD in
@@ -67,6 +87,8 @@ case $CMD in
                 }
             }') ;;
 esac
+
+case $CMD in *'git commit'*|*'sh bin/'*.sh*) perf_t0 ;; esac
 
 # quoted MODO: awk sobre CMD con los literales entre comillas enmascarados (misma longitud).
 #   sep → imprime 1 si hay un separador de shell fuera de comillas (; && || | $( ` salto de línea).
