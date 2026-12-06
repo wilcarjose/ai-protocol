@@ -37,6 +37,8 @@ Una sola app para Android e iOS, sin destino web. Los paquetes que el stack da p
 
 **Versiones exactas:** `npx expo install <paquete>` elige la del SDK, pero escribe `~`; se fija después con
 `npm i --save-exact <paquete>@<esa versión>`. El gate «dependencias» falla con un rango y con una versión ajena al SDK.
+Tras `npx expo install --fix`, igual con cada paquete que subió, y el lock se sincroniza con
+`npm i --package-lock-only --ignore-scripts`, que no instala nada.
 
 > **Antes de usar una API de cualquiera de estas librerías, lee `docs/vendor/INDEX.md`** (§7). Tu memoria de
 > entrenamiento corresponde probablemente a otra versión: Expo cambia en cada SDK.
