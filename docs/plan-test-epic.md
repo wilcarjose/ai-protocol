@@ -12,7 +12,7 @@
 | 0 | Diseño: contrato de las fases `[humano]` y forma de `/test-epic` (decisiones de abajo) | **hecho** (6 dic 2026) |
 | 1a | PR A: la skill `/test-epic` (aditivo) | **hecho** (6 dic 2026, core 2.62.0) |
 | 1b-i | PR B-i: prepara la retirada, aditivo (core 2.63.0): avisos, receta de salida y plantilla de runbook | **hecho** (7 dic 2026, #360) |
-| 1b-ii | PR B-ii: la retirada en sí (core 3.0.0; `plan-*`, `cierre.md`, scripts, tests, stacks) | hecho (PR abierto; al fusionar, comentar y cerrar #350 y #341) |
+| 1b-ii | PR B-ii: la retirada en sí (core 3.0.0; `plan-*`, `cierre.md`, scripts, tests, stacks) | **hecho** (7 dic 2026, #361, core 3.0.0; #350 y #341 cerrados) |
 
 ## Lo que piden los issues
 
@@ -188,3 +188,4 @@ Al cerrar 1b se comentan y cierran #350 y #341.
   Línea base: ejecutor laravel 54542 (−0,9 %), nextjs 56510, expo 59043; cualquiera 5038: dentro del 3 %, no se actualiza.
   Verificado en local: `structure.sh` y una copia limitada de `run.sh` (laravel: guardián, check-plan, run-epic contract,
   close, archive, phase-context, incremental); la suite entera y los e2e, a la CI.
+- (7 de diciembre de 2026) #361 fusionado; #350 y #341 comentados y cerrados. Plan completo. Los stacks (expo 2.0.0, laravel 4.0.0, nextjs 6.0.0) los actualiza el Tech Lead en los proyectos instalados.
