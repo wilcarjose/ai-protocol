@@ -59,7 +59,7 @@
 13. **Enviar las fricciones**, siempre y sin preguntar: `sh bin/protocol-feedback.sh` (§Fricciones del protocolo), y
     después `sh bin/check-docs.sh --strict` en verde.
 14. **El cuerpo del PR**: completa «Para el Tech Lead» y «Protocolo» (los issues del paso 13) del esqueleto, y commit
-    `chore(phase-<NN>-<FF>): close` con él, el RESULTADO, la evidencia, la revisión, la memoria,
+    `chore(phase-<NN>-<FF>): close` con él, el RESULTADO, la evidencia (también `<FF>-tokens.txt`, §Reporte final), la revisión, la memoria,
     `.ai/PROTOCOL.md` y, si cambiaron, el manifiesto de despliegue, el epic-plan y la baseline de
     `.ai/project/verify.conf`. `git status` limpio.
 15. §Entrega.

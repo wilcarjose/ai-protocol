@@ -7,6 +7,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 
 ### Cambiado
 
+- `.claude/skills/phase/cierre.md §Cierre de fase`, paso 14: el commit de cierre nombra `<FF>-tokens.txt`, que se generaba en §Reporte final, después de ese commit en el orden de lectura (#340).
 - `.claude/skills/review/SKILL.md`, paso 7: un no bloqueante aplazado a una fase posterior de la misma épica lleva `Destino` = la épica y se cita en «Lo que la siguiente fase necesita saber» (#342).
 - `.claude/skills/phase/cierre.md §Cierre de épica`, paso 2: lista las filas del backlog con `Destino` = la épica; las que hizo una fase se cierran y las demás vuelven a `Destino` `—` con una nota, para el triaje de `/plan-epic` (#303).
 - `.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que añade, mueve o sustituye una pieza de una pantalla dice su sitio respecto a vecinos con nombre, qué queda de lo que la rodeaba y de dónde sale cada texto. Cuatro fases de `base-app` dejaron el orden, el layout o un texto a quien ejecutaba (#308, #311, #313).
