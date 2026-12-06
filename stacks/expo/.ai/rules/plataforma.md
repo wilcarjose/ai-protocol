@@ -12,6 +12,9 @@
   en la cabecera. Una pantalla nueva es un archivo de `src/app/` que sólo compone; los proveedores (sesión, tema,
   idioma, consultas, *safe area*, avisos y el `PortalHost` de los diálogos) van en el layout raíz, una vez.
 - **Cada ruta exporta su `ErrorBoundary`**, que pinta el error con un texto traducido y un reintento.
+- **Una hoja (`presentation: "formSheet"`) que es la única ruta de su carpeta** forma su propia pila: abierta de
+  entrada (un enlace, un test) se pinta como tarjeta y Expo Router avisa; con la pantalla que la abre debajo, el uso
+  normal, es una hoja. El `unstable_settings.anchor` que pide el aviso sólo vale si esa pila tiene la de debajo.
 - **Lo nativo de cada plataforma se respeta:** el gesto de volver atrás funciona en toda pila; el contenido respeta
   las *safe areas*; el teclado no tapa el campo activo (`KeyboardAvoidingView` o el *inset* del teclado) y se cierra
   al pulsar fuera; lo que se refresca, con *pull to refresh*; los hápticos (`expo-haptics`) sólo donde aportan

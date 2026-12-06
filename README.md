@@ -95,8 +95,8 @@ AGENTS.md                 Redirección a CLAUDE.md para Cursor, Codex, aider… 
   project/verify.conf     La baseline de bin/verify.sh y lo que el stack necesita saber del proyecto. [stack · semilla]
   protocol.lock           Lo que instaló install.sh: versiones, suma y «kit» o «project» por archivo. [install.sh]
 .claude/
-  skills/                 /phase, /close, /plan-epic, /plan-phase, /review, /protocol-upgrade y     [núcleo · kit]
-                          /sync-main.
+  skills/                 /phase, /close, /plan-epic, /plan-phase, /run-epic, /review,             [núcleo · kit]
+                          /review-epic, /protocol-upgrade, /end-session y /sync-main.
   agents/reviewer.md      El revisor IA: subagente de solo lectura que compara el diff con la fase.  [núcleo · kit]
   settings.json           Permisos del agente: qué ejecuta sin preguntar y qué nunca (push a main…). [stack · kit]
 .github/

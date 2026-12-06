@@ -69,9 +69,15 @@
 # sube ~105 (la línea de bin/check-plan.sh en el Paso A y la frase de RULES.md §Reglas por tema). Se actualizan las
 # líneas a lo medido.
 #
+# 2026-12-06 (core 2.59.0, lote #301-#351): el ejecutor sube a 54775 (laravel, +2,6 %), 56743 (nextjs) y 59276 (expo):
+# phase/SKILL.md (rama con PR, lectura acotada del Paso A, el tope con el verify en verde, el ámbito antes del commit),
+# WORKFLOW §4 (auditoría de dependencias ya roja) y, en laravel, `composer audit` en RULES.md; en expo, Platform.OS en el
+# punto 10 de RULES.md. plan-fase sube a 71979 (dos viñetas de plan-phase, #308 y #328) y el revisor a 41052. Todo dentro
+# del 3 %; las líneas se actualizan a lo medido para que el margen siga siendo real.
+#
 laravel cualquiera 4893
-laravel ejecutor 53404
-nextjs ejecutor 55612
-expo ejecutor 57930
-laravel plan-fase 70931
-laravel revisor 40534
+laravel ejecutor 54775
+nextjs ejecutor 56743
+expo ejecutor 59276
+laravel plan-fase 71979
+laravel revisor 41052

@@ -3,6 +3,17 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.25.0] — 2026-12-06
+
+Compatible con el núcleo `>=2.58.0 <3.0.0`. Lo que una fase de Laravel no ve hasta que ejecuta (§7 Al planificar) y `composer audit` en rojo en la base.
+
+### Cambiado
+
+- `.ai/RULES.md §Verificación del stack`: `composer audit` rojo en la base se arregla con `composer update <paquete>` sin `-w` ni `-W` (#334; la opción `--no-update-with-dependencies` del issue no existe en `composer update`).
+- `.ai/rules/arquitectura.md §7 Al planificar`: una consulta más en un camino existente busca los tests que fijan su recuento (`DB::listen`, `getQueryLog`), y la pantalla del panel se busca por el campo que pinta (#318).
+- `.ai/rules/arquitectura.md §7 Al planificar`: una ruta o un código de error nuevos listan las respuestas que el OpenAPI tiene que documentar, comprobadas con `jq -e` (Scramble no infiere el 404 de un interruptor, el 429 ni un 422 con código propio) (#343).
+- `.ai/rules/arquitectura.md §7 Al planificar`: Pint pasa los nombres completos a `use`, así que un `grep` de un criterio busca el nombre corto y un cambio de estilo se prueba antes con `pint --test` en una copia (#333, #304).
+
 ## [3.24.0] — 2026-12-02
 
 Compatible con el núcleo `>=2.58.0 <3.0.0` (trae la skill `/run-epic` y su contrato).

@@ -21,9 +21,10 @@
 #   VERIFICACION_ROJA, ESPERA_EVIDENCIA). Un archivo que crea (P4) o borra (P3) una fase
 #   anterior de la épica que aún no está HECHA se da por bueno: las fases se redactan por
 #   adelantado.
-#   De cada viñeta de ### Crear, ### Modificar y ### Borrar se toma sólo el primer
-#   token entre comillas invertidas; se descartan los comodines (* ? [ { <), los que
-#   llevan espacios y los que no tienen ni «/» ni «.».
+#   De cada viñeta de ### Crear, ### Modificar y ### Borrar se toma el primer token
+#   entre comillas invertidas y los encadenados a él con «, », « y », « o » o « e »;
+#   se descartan los comodines (* ? [ { <), los que llevan espacios y los que no
+#   tienen ni «/» ni «.».
 #
 # ◆ USO
 #   sh bin/check-plan.sh [--strict] [<NN-slug> [<FF>]]
@@ -95,7 +96,7 @@ json_esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk '{ printf "%s
 # La cabecera «Estado» de una fase.
 phase_state() { sed -n '/^> \*\*Estado:\*\*/{s/^> \*\*Estado:\*\* *\([A-Z_]*\).*/\1/;p;q;}' "$1"; }
 
-# extract <fase.md>: «C|M|D<TAB>ruta», «K|B|W<TAB>texto» (span de un criterio, span con doble backtick o línea de bloque
+# extract <fase.md>: «C|M|D<TAB>ruta» (la primera de la viñeta y las encadenadas), «K|B|W<TAB>texto» (span de un criterio, span con doble backtick o línea de bloque
 # con backtick), «N<TAB>ruta» (la ruta líder de una viñeta de «No tocar» y las encadenadas) y «S<TAB>n<TAB>ámbitos<TAB>fila» (§9), «X<TAB>fila» (una fila de §9 sin tipo(ámbito):).
 extract() {
     awk '
@@ -120,10 +121,14 @@ extract() {
             next }
         sec == "A" && ks != "" && line ~ /^[ \t]*[-*] / {
             a = index(line, "`"); if (a == 0) next
-            r = substr(line, a + 1); b = index(r, "`"); if (b == 0) next
-            tok = substr(r, 1, b - 1)
-            if (tok ~ /[*?[{<]/ || tok ~ /[ \t]/ || (index(tok, "/") == 0 && index(tok, ".") == 0)) next
-            sub(/^\.\//, "", tok); print ks "\t" tok; next }
+            line = substr(line, a)
+            while (substr(line, 1, 1) == "`") {
+                line = substr(line, 2); b = index(line, "`"); if (b == 0) break
+                tok = substr(line, 1, b - 1); line = substr(line, b + 1)
+                if (tok !~ /[*?[{<]/ && tok !~ /[ \t]/ && (index(tok, "/") || index(tok, "."))) { sub(/^\.\//, "", tok); print ks "\t" tok }
+                if (match(line, /^(,[ \t]+|[ \t]+[yoe][ \t]+)`/)) line = substr(line, RLENGTH); else break
+            }
+            next }
         sec == "K" && line ~ /^[ \t]*(```|~~~)/ { fence = !fence; next }
         sec == "K" && fence { if (index(line, "`")) print "W\t" line; next }
         sec == "K" && line ~ /^[ \t]*- \[[ xX]\]/ {

@@ -163,6 +163,14 @@ Opcional: `> **Ejecución:** run-epic` en la cabecera (`.claude/skills/run-epic/
 toda la épica. **No** declara `Rama base`; ≤ `EPIC_MAX_PHASES` fases (8); las `[humano]`/`[entorno]`/operación, sólo al final;
 sin tope de archivos por fase. `sh bin/check-plan.sh` lo valida (P10).
 
+**Convertir una épica ya planificada** (lo ofrece `/run-epic` cuando no la declara): pon la línea y corre
+`sh bin/check-plan.sh <slug>`. Si P10 falla por el tope de fases, una fase `[humano]`/`[entorno]`/operación que no va al
+final o una `Rama base` que ya se usó, di cuál y no la conviertas. Si no: fuera las menciones a «sin rama base» del
+epic-plan y de `.ai/DOMAIN.md`, `bash bin/verify.sh --fast` y sus tests focalizados en el §5 de cada fase intermedia,
+`check-plan` y `sh bin/check-docs.sh --strict` en verde, y el PR de planificación (§Antes de dar la épica por lista),
+que se fusiona antes de lanzar `/run-epic`. Con casillas `[humano]`, avisa de que esa fase cerrará en
+`ESPERA_EVIDENCIA` y el PR saldrá en borrador.
+
 ## Rama base de la épica
 
 Opcional. Una épica puede declarar una **rama base propia** con el campo ``> **Rama base:** `epic/<NN-slug>` `` de su

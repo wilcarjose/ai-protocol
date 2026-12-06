@@ -8,7 +8,8 @@ disable-model-invocation: true
 # /run-epic — una épica, una rama, un PR
 
 Argumentos: `$ARGUMENTS` (el slug de la épica). Sólo vale si su `epic-plan.md` dice `> **Ejecución:** run-epic`
-(sin `Rama base`: `sh bin/check-plan.sh <slug>` lo comprueba, P10). Si no, usa `/phase`. Sin subagente ejecutor: las fases
+(sin `Rama base`: `sh bin/check-plan.sh <slug>` lo comprueba, P10). Si no lo dice, pregunta (`AskUserQuestion`) entre
+convertirla en una sesión de planificación (`.claude/skills/plan-epic/SKILL.md §Ejecución con run-epic`) y usar `/phase`. Sin subagente ejecutor: las fases
 las haces tú, en esta sesión. Valen las mismas reglas que en `/phase` (`.claude/skills/phase/SKILL.md §Commits durante
 la fase`, `§Verificación`; `.ai/WORKFLOW.md §STOP & ASK`, que sigue vigente: `AskUserQuestion`, y el estado queda en el
 archivo de la fase). Cada orden, suelta (`.claude/skills/phase/cierre.md §Entrega`).
@@ -42,6 +43,8 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
 3. Con las filas hechas, **cada casilla de §5 literal** (`.ai/WORKFLOW.md §Un criterio de éxito no se puede
    cumplir`); salida de más de 40 líneas, a `.ai/epics/<slug>/evidence/<FF>-<nombre>.txt`. Marca las casillas y escribe el RESULTADO
    (`cierre.md §Cierre de fase`, pasos 2 y 4 a 9). Una fase de run-epic no lleva «Revisión» ni `<FF>-verify.txt`.
+   Antes de marcarlas, corre también los tests de las carpetas de las features que la fase tocó, no sólo los de §5:
+   el verify completo no llega hasta la última fase. Si cae un test que la fase no tocaba, es suyo: `fix(<ámbito>)`.
 4. (En la última fase, antes de este paso van el `/review` y el verify completo del paso 6.) `sh bin/close-phase.sh HECHA --epic-run -m "<línea>"` (no genera `<FF>-pr.md`), la siguiente fase a `EN_CURSO` en
    el mismo commit, `sh bin/check-docs.sh --strict` y `chore(phase-<NN>-<FF>): close`.
 5. **Válvula de relevo.** `sh bin/perf-log.sh gate <slug>`: lee la primera palabra de lo que imprime.

@@ -90,7 +90,7 @@ uno o dos entregables, el contrato sin cambios y, si la plantilla lo pide, «Mig
   que la épica no registró (una fase suelta), lista `.ai/project/COMMIT-SCOPES.md` en «Modificar» y su registro va en
   la **primera** fila del Plan de commits (`bin/check-protocol.sh` falla en el primer commit que lo usa; las fases
   siguientes lo dan por registrado, P6). Una fase que instala una dependencia lista `.ai/project/DECISIONS.md` en «Modificar»
-  (`.ai/WORKFLOW.md §Dependencia nueva`). **Cada ámbito del «Plan de commits»**, también el de `docs(backlog): …`, es
+  (`.ai/WORKFLOW.md §Dependencia nueva`). **Cada ámbito del «Plan de commits»**, también el de un `docs(<ámbito>): …` (`backlog` no es un ámbito), es
   un transversal de `.ai/RULES.md §Ámbitos de commit`, `phase-<NN>-<FF>`, uno de `.ai/project/COMMIT-SCOPES.md` o
   uno que la primera fila registra (P6 de `bin/check-plan.sh`).
 - **Tests donde puedan ejecutarse.** Cada test va en la suite que puede ejecutarlo (`.ai/rules/tests.md`). Nunca
@@ -188,13 +188,18 @@ búsquedas y las mediciones que escriben archivos).
      (`.ai/WORKFLOW.md §Un test existente tendría que cambiar`) y se le pregunta ahora, no en el Paso A: el §7 cita
      qué test cambia y cómo, y el §4 lo lista en «Modificar». Qué aserciones cambian se mide **aplicando el cambio y
      corriendo esos tests**, no leyéndolos. Lo mismo con los tests que **afirman el contenido completo** de una
-     lista, una tabla, un orden o un selector por rol que la fase amplía: se buscan con `grep`, y el §4 los nombra
+     lista, una tabla, un orden o un selector por rol que la fase amplía, y con los que **fijan una cifra o un valor
+     que la fase cambia** (las opciones de un filtro, un recuento de consultas, un código de error usado de ejemplo,
+     una cifra del glosario): se buscan con `grep`, y el §4 los nombra
      como cambio autorizado, con su aserción nueva y la fila del plan de commits en que cambia.
    - **Un entregable que compone un componente compartido, o pasa un dato nuevo por `src/shared/`,** se contrasta
      con lo que ese código admite: las props del componente (¿hay ranura para el contenido?) y el esquema por el que
      cruza el dato (un `z.object` descarta en silencio la clave que no conoce).
    - **Un entregable que cambia lo que muestra una página o un componente** comprueba que quien le pasa el dato (la
      página o el layout que lo llama) está en «Archivos» y cuenta en el tope.
+   - **Un entregable que añade, mueve o sustituye una pieza de una pantalla** dice en el §3 su sitio respecto a
+     vecinos con nombre (no «arriba» a secas), qué queda de lo que la rodeaba y en qué orden, y de dónde sale cada
+     texto (si se copian de otro sitio, cuáles faltan allí y quién los escribe).
    - **Un entregable que acepta `null` con significado** (borrar o quitar una clave) nombra también qué hace la
      cadena vacía y lo pide en sus tests.
    - **Un entregable que es un test que recorre estados** (un menú o un diálogo abierto, un error, una pantalla que

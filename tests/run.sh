@@ -988,6 +988,8 @@ test_upgrade() {
     # evidencia vale desde hoy), y uno que ya la tenía no lo recibe.
     if ! grep -q '^EVIDENCE_FROM=' "$d/.ai/project/verify.conf"; then ok 'un proyecto que ya traía core 2.22.0 no recibe EVIDENCE_FROM'
     else fail 'un proyecto que ya traía core 2.22.0 recibió EVIDENCE_FROM'; fi
+    if ! grep -q '^CLOSE_FROM=' "$d/.ai/project/verify.conf"; then ok 'un proyecto que ya traía core 2.59.0 no recibe CLOSE_FROM'
+    else fail 'un proyecto que ya traía core 2.59.0 recibió CLOSE_FROM'; fi
     d=$(up_project evidence) || return
     edit "$d/.ai/protocol.lock" 's/^package core .*/package core 2.21.0/'; up_git "$d" commit -qam old-core; up_git "$d" push -q
     : > "$WORK/$KIT-upgh.log"
@@ -996,6 +998,9 @@ test_upgrade() {
        && printf '%s\n' "$out" | grep -qF 'EVIDENCE_FROM='; then
         ok 'desde antes de core 2.22.0: el upgrade fija EVIDENCE_FROM en .ai/project/verify.conf'
     else fail "el upgrade no fijó EVIDENCE_FROM en un proyecto anterior a core 2.22.0 (salida $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    if grep -q "^CLOSE_FROM=$(date +%Y-%m-%d)\$" "$d/.ai/project/verify.conf" && printf '%s\n' "$out" | grep -qF 'CLOSE_FROM='; then
+        ok 'desde antes de core 2.59.0: el upgrade fija CLOSE_FROM en .ai/project/verify.conf'
+    else fail 'el upgrade no fijó CLOSE_FROM en un proyecto anterior a core 2.59.0'; fi
 
     # Una versión mayor: el PR queda para la persona.
     d=$(up_project major) || return
@@ -1160,6 +1165,7 @@ test_signoff() {
     umbral 'MAX_X=3'                   0 'bajar un MAX_* hasta lo sellado no invalida el sello'
     umbral 'MAX_X=2'                   1 'un MAX_* por debajo de lo sellado invalida el sello'
     umbral 'CONTRACT_SPEC=otro.json'   1 'cambiar una línea de verify.conf que no es un umbral invalida el sello'
+    umbral 'PEST_PARALLEL=1'           1 'activar PEST_PARALLEL en verify.conf invalida el sello: la suite corre otra vez'
     umbral 'MIN_TESTS=${Y:-5}'         1 'un umbral que no es un número literal invalida el sello'
     if [ "$(seal metrics)" = 'MIN_TESTS=5 MAX_X=3' ]; then ok 'metrics imprime las métricas del sello'
     else fail "metrics no imprime las métricas del sello: $(seal metrics)"; fi
@@ -1612,6 +1618,7 @@ test_check_plan() {
         bad_case 'P2: doble backtick en un criterio' 'P2' crit_raw $e/phase-03.md '- [ ] ``grep -c `x` y``'
         bad_case 'P3: Crear de un archivo que existe' 'P3 ### Crear: bin/verify.sh ya existe' files_add $e/phase-03.md Crear bin/verify.sh
         bad_case 'P4: Modificar de un archivo que no existe' 'P4 ### Modificar: app/Nope.php no existe' files_add $e/phase-03.md Modificar app/Nope.php
+        bad_case 'P4: la segunda ruta de una viñeta («`a` y `b`»)' 'P4 ### Modificar: app/Nope.php no existe' files_add $e/phase-03.md Modificar 'bin/verify.sh` y `app/Nope.php'
         bad_case 'P5: Borrar un archivo que un documento de .ai/ cita' 'P5 ### Borrar: bin/verify.sh sigue citado' files_add $e/phase-03.md Borrar bin/verify.sh
         bad_case 'P6: un ámbito sin registrar' 'P6 §9 fila 1: el ámbito «zzz»' row1 $e/phase-03.md 'feat(zzz): x'
         bad_case 'P9: la misma ruta en Modificar y en No tocar' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar»' both $e/phase-03.md '- `.ai/project/COMMIT-SCOPES.md`: no cambia' .ai/project/COMMIT-SCOPES.md
@@ -1622,6 +1629,8 @@ test_check_plan() {
         # Los que se aceptan.
         files_add $e/phase-02.md Crear app/Nuevo.php; files_add $e/phase-03.md Modificar app/Nuevo.php
         run 0 'Modificar de un archivo que crea una fase anterior pendiente' '✓' 02-paquete 03
+        cp "$WORK/p03-$KIT.bak" $e/phase-03.md; files_add $e/phase-03.md Modificar 'bin/verify.sh`, `app/Nuevo.php'
+        run 0 'la segunda ruta de una viñeta la crea una fase anterior pendiente' '✓' 02-paquete 03
         files_add $e/phase-01.md Crear bin/verify.sh
         run 0 'una fase HECHA con Crear existente' '✓ phase-01' 02-paquete 01
         cp "$WORK/p03-$KIT.bak" $e/phase-03.md
@@ -2711,9 +2720,15 @@ run_kit() {
         # La sesión de CLAUDE_CODE_SESSION_ID, aunque haya otro transcript más reciente (otra sesión, otro worktree).
         mkdir -p "$WORK/tr" && cp "$tk" "$WORK/tr/s1.jsonl" && touch -t 202001010000 "$WORK/tr/s1.jsonl" && : > "$WORK/tr/s2.jsonl"
         if CLAUDE_PROJECT_DIR_TRANSCRIPTS=$WORK/tr CLAUDE_CODE_SESSION_ID=s1 sh "$BASE/bin/session-tokens.sh" | grep -qx 'Tokens de la sesión: 3,185' \
-           && CLAUDE_PROJECT_DIR_TRANSCRIPTS=$WORK/tr sh "$BASE/bin/session-tokens.sh" | grep -qx 'Tokens de la sesión: 0'; then
+           && CLAUDE_CODE_SESSION_ID='' CLAUDE_PROJECT_DIR_TRANSCRIPTS=$WORK/tr sh "$BASE/bin/session-tokens.sh" | grep -qx 'Tokens de la sesión: 0'; then
             ok 'sin argumento, el transcript de CLAUDE_CODE_SESSION_ID; sin ella, el más reciente'
         else fail 'bin/session-tokens.sh no eligió el transcript de CLAUDE_CODE_SESSION_ID'; fi
+        # Fuera del directorio del proyecto (otra ruta, otro nombre de carpeta): se busca por el id en todos; sin él, dice dónde.
+        mkdir -p "$WORK/cfg/projects/otra-ruta" && cp "$tk" "$WORK/cfg/projects/otra-ruta/s3.jsonl"
+        if CLAUDE_CONFIG_DIR=$WORK/cfg CLAUDE_PROJECT_DIR_TRANSCRIPTS=$WORK/tr CLAUDE_CODE_SESSION_ID=s3 sh "$BASE/bin/session-tokens.sh" | grep -qx 'Tokens de la sesión: 3,185' \
+           && CLAUDE_CONFIG_DIR=$WORK/cfg CLAUDE_PROJECT_DIR_TRANSCRIPTS=$WORK/tr CLAUDE_CODE_SESSION_ID=s9 sh "$BASE/bin/session-tokens.sh" | grep -q '^sin transcript: .*s9\.jsonl'; then
+            ok 'el transcript de CLAUDE_CODE_SESSION_ID en otra carpeta de proyectos; sin él, dice dónde buscó'
+        else fail 'bin/session-tokens.sh no buscó CLAUDE_CODE_SESSION_ID en las demás carpetas de proyectos'; fi
     else
         fail 'bin/session-tokens.sh no da 3,195 tokens en el fixture de tests/fixtures/session-tokens/'
     fi

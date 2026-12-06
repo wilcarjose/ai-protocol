@@ -3,6 +3,43 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.59.0] — 2026-12-06
+
+El lote de fricciones #301-#351: avisos de cierre en `bin/check-docs.sh` (desde `CLOSE_FROM`), P3-P5 de
+`bin/check-plan.sh` con todas las rutas de una viñeta, `bin/session-tokens.sh` que encuentra el transcript por su id, y
+reglas de `/phase`, `/plan-phase`, `/review`, `/run-epic` y `/plan-epic`. Sin cambios: #344, #335 y #332 ya estaban
+resueltos (2.56.0 y 2.52.0); #339 se descarta; #350, #341 y #315 quedan para otro lote.
+
+### Añadido
+
+- `.claude/skills/plan-epic/SKILL.md §Ejecución con run-epic`: convertir una épica ya planificada a run-epic (requisitos de P10, cambios y PR de planificación), y `/run-epic` lo ofrece en vez de mandar sólo a `/phase` (#349).
+- `.claude/skills/phase/SKILL.md §Rama de la fase` y `cierre.md §Entrega`: si el Tech Lead manda ejecutar la fase en una rama que ya tiene PR, se queda en ella, el arranque no crea rama y la entrega no toca el cuerpo del PR (#330).
+- `bin/check-docs.sh`, avisos de cierre (fallan con `--strict`, así que en `bin/verify.sh`), para lo cerrado desde `CLOSE_FROM`: una fila de `.ai/BACKLOG.md` abierta o diferida con `Destino` en una épica `CERRADA` (#337); una fase `HECHA` sin `evidence/<FF>-tokens.txt`, salvo en `/run-epic` (#340); y una viñeta de «Hallazgos fuera de alcance» que no cita su fila (`#NN`) ni dice «descartado» (#317). `CLOSE_FROM=AAAA-MM-DD` en `.ai/project/verify.conf`; por defecto, 2026-12-06.
+
+### Cambiado
+
+- `.claude/skills/run-epic/SKILL.md §Bucle de fases`, paso 3: antes de cerrar una fase intermedia, los tests de las carpetas de las features que tocó, no sólo los de su §5; lo que rompa es suyo (#351).
+- `.ai/WORKFLOW.md §Cuando un gate se pone rojo por algo ajeno a la fase`: un aviso de dependencias ya rojo en la base va a una fase o un PR propios, antes de las demás, que suben sólo los paquetes afectados (#334).
+- `.claude/skills/phase/SKILL.md §Commits durante la fase`: comprobar el ámbito antes del primer commit que lo usa, porque el gate `protocolo` lo rechaza con el commit ya hecho (#327). Sin hook: sacar el ámbito de un `git commit` con heredoc, `-F` o varios `-m` es frágil, y un falso positivo pararía todas las fases.
+- `.claude/skills/phase/SKILL.md §Tope de la fase` y el aviso de `bin/hooks/budget-tracker.sh`: si el tope llega con todas las filas commiteadas y el verify completo en verde, el cierre se termina en la misma sesión (#336). El tope de 185k (2.56.0) ya cubre #335.
+- `.claude/skills/phase/SKILL.md §Paso A`: con `phase-context.sh`, el §2 de la fase y los archivos de su §4 basta para empezar; el resto se lee cuando la escritura lo pide (#309).
+- `.claude/skills/phase/cierre.md §Cierre de fase`, paso 14: el commit de cierre nombra `<FF>-tokens.txt`, que se generaba en §Reporte final, después de ese commit en el orden de lectura (#340).
+- `.claude/skills/review/SKILL.md`, paso 7: un no bloqueante aplazado a una fase posterior de la misma épica lleva `Destino` = la épica y se cita en «Lo que la siguiente fase necesita saber» (#342).
+- `.claude/skills/phase/cierre.md §Cierre de épica`, paso 2: lista las filas del backlog con `Destino` = la épica; las que hizo una fase se cierran y las demás vuelven a `Destino` `—` con una nota, para el triaje de `/plan-epic` (#303).
+- `.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por listo`: un entregable que añade, mueve o sustituye una pieza de una pantalla dice su sitio respecto a vecinos con nombre, qué queda de lo que la rodeaba y de dónde sale cada texto. Cuatro fases de `base-app` dejaron el orden, el layout o un texto a quien ejecutaba (#308, #311, #313).
+- `.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por listo`: los tests que fijan una cifra o un valor que la fase cambia (opciones de un filtro, un recuento de consultas, un código de error de ejemplo, una cifra del glosario) se buscan con `grep` y van en «Modificar» como cambio autorizado, igual que los que afirman una lista completa (#328, #318).
+
+### Corregido
+
+- `.claude/skills/phase/cierre.md §Cierre de fase`, paso 7, y §Archivo de la memoria: tras cerrar filas del backlog a mano, `sh bin/archive-memory.sh` antes de repetir un `bash bin/verify.sh`, o el gate `docs` sale rojo (#301).
+- `bin/session-tokens.sh`: si la carpeta del proyecto no tiene el transcript de `CLAUDE_CODE_SESSION_ID`, lo busca en todas las de `<CLAUDE_CONFIG_DIR o ~/.claude>/projects/`; sin él, «sin transcript» dice dónde buscó, y `cierre.md §Reporte final` pide citarlo en la «Calibración» con el cliente y el modelo. Con la variable y sin transcript ya no toma el `.jsonl` más reciente, que sería otra sesión (#338).
+- `bin/check-plan.sh` P3, P4 y P5: leen también las rutas encadenadas a la primera de una viñeta de «Crear», «Modificar» o «Borrar» (`` `a`, `b` ``, `` `a` y `b` ``), como ya hacía «No tocar». Antes, un archivo que crea una fase anterior y que otra cita en segundo lugar no se veía. P6 ya aceptaba el ámbito de una fase anterior pendiente desde 2.56.0 (#331).
+- `.claude/skills/plan-phase/SKILL.md §Coherencia interna`: el ejemplo de ámbito de un commit de documentación es `docs(<ámbito>)`; `docs(backlog)` se leía como un ámbito registrado y el gate `protocolo` lo rechazaba (#329).
+
+### Al actualizar un proyecto
+
+- `bin/protocol-upgrade.sh` escribe `CLOSE_FROM=<hoy>` en `.ai/project/verify.conf` al cruzar core 2.59.0: lo cerrado antes no se mira. Las filas de `.ai/BACKLOG.md` que ya apuntan a una épica cerrada conviene revisarlas a mano (cerrarlas o pasarlas a `Destino` `—`).
+
 ## [2.58.1] — 2026-12-02
 
 `/run-epic` sobre una épica a medias (fases ya cerradas con `/phase`).

@@ -3,6 +3,23 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [1.18.0] — 2026-12-06
+
+Compatible con el núcleo `>=2.58.0 <3.0.0`. Las trampas de RN Reusables, TanStack Query, Expo Router y Jest que encontró `base-app`, una sección «Al planificar» y el permiso para sincronizar el lock.
+
+### Añadido
+
+- `.ai/rules/arquitectura.md §6 Al planificar` (nueva): el scroll es de la pantalla, y una sección que era la pantalla entera va en «Modificar» cuando se le añade otra al lado (#323).
+- `.ai/rules/arquitectura.md §6 Al planificar`: un parámetro que se valida con Zod lleva en la fase su forma exacta y si acepta mayúsculas (#312).
+- `.ai/rules/arquitectura.md §Estilos y tema`: `AlertDialogAction` y `AlertDialogCancel` cierran el diálogo antes de su `onPress`; un diálogo que muestra un fallo o no se cierra mientras envía usa `Button` y lleva su `open` (#326).
+- `.ai/rules/arquitectura.md §Estado`: una consulta de datos de la persona lleva `enabled: status === "signedIn"`, porque tras `signOut` una consulta montada se vuelve a pedir con el token muerto (#324).
+- `.ai/rules/arquitectura.md §Estado`: un componente que observa la consulta de la pantalla se monta con ella, o recibe el dato como prop: con `staleTime` 0 un observador nuevo la vuelve a pedir (#310).
+- `.ai/rules/plataforma.md §Navegación y pantallas`: una hoja que es la única ruta de su carpeta se ve como tarjeta si se abre de entrada (#314).
+- `.ai/rules/tests.md §Tests`: una petición simulada colgada se resuelve al final del test y el `QueryClient` se vacía, o Jest no sale (#307).
+- `.ai/rules/tests.md §Tests`: el estado de un módulo simulado va en la fábrica de `jest.mock` y se alcanza con `jest.requireMock` (#306).
+- `.ai/RULES.md §Principios rectores` (10) y `.ai/rules/tests.md §Tests`: Jest corre como iOS, así que lo que se prueba en los dos sistemas lee `Platform.OS` (#305).
+- `.claude/settings.json`: permite `npm i --package-lock-only --ignore-scripts` (sólo reescribe `package-lock.json`; el `deny` de `npm install*` anularía la forma larga), y `.ai/RULES.md §Stack y versiones exactas` dice cuándo usarlo tras `npx expo install --fix` (#302).
+
 ## [1.17.0] — 2026-12-02
 
 Compatible con el núcleo `>=2.58.0 <3.0.0` (trae la skill `/run-epic` y su contrato).

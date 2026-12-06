@@ -39,7 +39,8 @@
 6. **Fricciones del protocolo**: lo anotado en «Qué mejorarías del protocolo» pasa a filas de `.ai/PROTOCOL.md`
    (§Fricciones del protocolo).
 7. **Las filas del BACKLOG `planificado` para esta fase** se cierran a mano (`cerrado — NN/FF`, con su «Cerrado por»),
-   aunque las hiciera una fase anterior de la épica: el paso 11 las archiva.
+   aunque las hiciera una fase anterior de la épica: el paso 11 las archiva. Si antes vuelves a correr
+   `bash bin/verify.sh`, lanza primero `sh bin/archive-memory.sh`: el gate `docs` no admite una fila cerrada sin archivar.
 8. **Si la fase añade algo que hacer en producción al desplegarla** (una migración, un comando, una variable, un
    cambio de cron o de colas, una restricción de orden), una fila por paso en `docs/runbooks/release.md §Pasos por
    fase`. **Si cambia `.env.example`**, «Entorno local» del RESULTADO dice, una línea por variable, qué cambia la
@@ -59,7 +60,7 @@
 13. **Enviar las fricciones**, siempre y sin preguntar: `sh bin/protocol-feedback.sh` (§Fricciones del protocolo), y
     después `sh bin/check-docs.sh --strict` en verde.
 14. **El cuerpo del PR**: completa «Para el Tech Lead» y «Protocolo» (los issues del paso 13) del esqueleto, y commit
-    `chore(phase-<NN>-<FF>): close` con él, el RESULTADO, la evidencia, la revisión, la memoria,
+    `chore(phase-<NN>-<FF>): close` con él, el RESULTADO, la evidencia (también `<FF>-tokens.txt`, §Reporte final), la revisión, la memoria,
     `.ai/PROTOCOL.md` y, si cambiaron, el manifiesto de despliegue, el epic-plan y la baseline de
     `.ai/project/verify.conf`. `git status` limpio.
 15. §Entrega.
@@ -99,8 +100,8 @@ el criterio tal como está escrito y pega su salida. Una `[humano]` sigue siendo
 ## Archivo de la memoria
 
 La memoria activa sólo guarda lo vigente. Lo cerrado pasa entero, sin reescribirlo, a `.ai/archive/` (lo más reciente
-arriba). **Lo mueve `sh bin/archive-memory.sh`, no la IA**: lo lanza `bin/close-phase.sh` y, tras cerrar una épica, a
-mano (idempotente). Mueve las filas `cerrado`/`descartado` de `.ai/BACKLOG.md` (sus `#` no se reutilizan), las
+arriba). **Lo mueve `sh bin/archive-memory.sh`, no la IA**: lo lanza `bin/close-phase.sh` y, tras cerrar una épica o
+una fila antes de repetir un verify (§Cierre de fase, paso 7), a mano (idempotente). Mueve las filas `cerrado`/`descartado` de `.ai/BACKLOG.md` (sus `#` no se reutilizan), las
 decisiones `Reemplazada por` y las de épicas `CERRADA` de `.ai/DOMAIN.md` (queda su línea en §Decisiones archivadas; el
 guardián busca los ids también en el archivo), el mapa de una épica `CERRADA` (queda en una fila `| épica | 01 02 |
 CERRADA | fecha |`) y el contrato, que vive en `.ai/project/CONTRACT.md`. Las filas `aplicada` y `descartada` de
@@ -115,7 +116,10 @@ completar su evidencia, §Evidencia humana). Mientras una fase no esté `HECHA`,
 
 1. **Comprueba cada casilla del «Criterio de cierre»** del epic-plan igual que las de una fase, con su salida en
    «Verificación» del RESULTADO de esta última fase.
-2. **Marca las que se cumplen.** No reescribas un criterio para que se cumpla: cambiarlo es planificar.
+2. **Marca las que se cumplen.** No reescribas un criterio para que se cumpla: cambiarlo es planificar. Y lista en
+   el reporte las filas de `.ai/BACKLOG.md` con `Destino` = la épica (y las `diferido` cuya condición nombra una fase
+   suya), con su estado: la que una fase hizo se cierra (`cerrado — NN/FF`); la que no, vuelve a `Destino` `—` con
+   una nota, para el triaje de `/plan-epic`. `bin/check-docs.sh` avisa de una abierta que apunta a una épica `CERRADA`.
 3. **Si se cumplen todas**, el epic-plan pasa a `Estado: CERRADA`, `§Últimos movimientos` lo dice en una línea y
    `sh bin/archive-memory.sh` archiva sus decisiones y colapsa su fila del mapa (§Archivo de la memoria). Si la épica
    declaró rama base, di en el reporte que `epic/<NN-slug>` está lista para `main` y que la persona puede lanzar
@@ -170,7 +174,8 @@ Una orden encadenada no encaja con los permisos de `.claude/settings.json` y, si
      ámbitos de `.ai/RULES.md §Ámbitos de commit`: con squash es el mensaje del commit.
    - **El cuerpo, en español**: el de `.github/pull_request_template.md`, relleno desde el RESULTADO.
    - `HECHA` o `ESPERA_EVIDENCIA`, listo para revisar; `BLOQUEADA` o `VERIFICACION_ROJA`, con `--draft` al final.
-     Si el PR ya existe, el push lo actualiza y el cuerpo se cambia con
+     Si el PR ya existe, el push lo actualiza y el cuerpo se cambia (salvo en una rama con PR que el Tech Lead mandó
+     usar, `.claude/skills/phase/SKILL.md §Rama de la fase`, cuyo cuerpo no se toca) con
      `gh pr edit --body-file .ai/epics/<NN-slug>/evidence/<FF>-pr.md`; si falla (con `gh` 2.45, «Projects (classic) is
      being deprecated», sin cambiar el cuerpo), por la API:
      `gh api -X PATCH repos/<owner>/<repo>/pulls/<N> -F body=@.ai/epics/<NN-slug>/evidence/<FF>-pr.md`.
@@ -227,4 +232,5 @@ El RESULTADO es el reporte: el chat no lo repite. Cinco líneas, más la de los 
 6. **Tokens de la sesión**, una línea con el total y lo que más gastó. El detalle se genera antes del commit de cierre
    (paso 14), suelta: `sh bin/session-tokens.sh --out .ai/epics/<NN-slug>/evidence/<FF>-tokens.txt`; sólo cuenta
    esta sesión. Lo que imprime es el resumen para el chat: el `.txt` no se relee. Sin transcript, el archivo dice
-   «sin transcript» y se sigue.
+   «sin transcript» y dónde lo buscó, y se sigue; la «Calibración» del RESULTADO lo cita con el cliente y el modelo
+   de la sesión.

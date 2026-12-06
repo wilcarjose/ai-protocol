@@ -19,6 +19,10 @@
 - **Lo que es del servidor no se copia a un estado global**: se pide con TanStack Query y se invalida tras la
   mutación que lo cambia. El reintento y el estado sin conexión los lleva su `onlineManager`, conectado a la red, y
   su `focusManager`, a `AppState`.
+- **Una consulta de datos de la persona se apaga al terminar la sesión** (`enabled: status === "signedIn"`):
+  `signOut` vacía la caché, y una consulta aún montada se vuelve a pedir con el token muerto (un 401).
+- **Un componente que observa la consulta que ya observa la pantalla se monta con ella**, no al llegar los datos: con
+  `staleTime` 0, un observador nuevo la vuelve a pedir. Si la pantalla ya tiene el dato, se lo pasa como prop.
 - **Un formulario valida con el mismo esquema Zod** que describe su entrada. Un 422 del backend se pinta por campo con
   `setError` y el `detail` literal (`.ai/rules/contrato.md §Los errores son datos`).
 - **Las preferencias se leen antes del primer render**, con la API síncrona, para que el tema no parpadee.
@@ -78,7 +82,8 @@ mismos nombres y valores:
   Cada retoque se declara en el RESULTADO, porque volver a generarlo lo deshace. El código copiado de otro sitio es
   del proyecto: sus colores pasan a tokens al copiarlo.
 - **Los avisos** son de `sonner-native` y **los diálogos de confirmación**, el `AlertDialog` de RN Reusables, como en
-  la web.
+  la web. Su `AlertDialogAction` y su `AlertDialogCancel` cierran el diálogo antes de su `onPress`: uno que tiene que
+  mostrar un fallo (un 422, un 409) o seguir abierto mientras envía lleva `Button` en el pie y su propio estado `open`.
 
 ---
 
@@ -108,3 +113,15 @@ El nivel exigido es el de `.ai/project/CROSS-CUTTING.md §Accesibilidad`; esto e
 - **Nada pesado en el render**: lo que se calcula de los datos, en el `select` de la consulta o fuera del componente.
 - **El bundle tiene presupuesto**: el gate «build» mide el de cada plataforma frente a `BUNDLE_MAX_KB` de
   `.ai/project/verify.conf`, que sólo se relaja con una decisión en `.ai/DOMAIN.md`.
+
+---
+
+## 6. Al planificar
+
+Lo que una fase de este stack no ve hasta que ejecuta (`.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por
+listo`):
+
+- **El scroll es de la pantalla**, nunca de una sección. Una fase que añade una sección a una pantalla que ya tiene
+  otra comprueba si la existente es la pantalla entera (su propio `ScrollView` o un `KeyboardAvoidingView` con
+  `flex-1`): si lo es, su archivo va en «Modificar».
+- **Un parámetro que se valida con Zod** (un token, un código): la fase dice su forma exacta y si acepta mayúsculas.

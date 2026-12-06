@@ -31,7 +31,9 @@ terminado.
 ## Paso A — Orientación (sin escribir código)
 
 Lectura en frío (`CLAUDE.md §Orden de lectura`), con `sh bin/phase-context.sh <epica> <FF>`: ¿algo abierto afecta
-a esta fase? Sincroniza `.ai/STATE.md` (§Sincronización post-lectura).
+a esta fase? Sincroniza `.ai/STATE.md` (§Sincronización post-lectura). Con eso, lo que cita el §2 de la fase y los
+archivos de su §4 basta para empezar: el resto (`.ai/DOMAIN.md` entero, el glosario, el repo hermano, el historial) se
+lee cuando la escritura lo pide, no antes.
 
 **Revalida la fase**: pudo redactarse antes de que cerrara su predecesora. Contrasta cada supuesto (rutas, nombres,
 comportamiento) con lo que dejó la anterior (está en ese briefing) y con el código actual. Lo
@@ -115,6 +117,8 @@ Cada fase se ejecuta en **`phase/<NN-slug>/<FF>`**, y se resuelve antes del Paso
 código de esa rama.
 
 - **Ya estás en ella:** sigue. **Existe y estás en otra:** pregunta si cambias.
+- **El Tech Lead manda ejecutarla en una rama que ya tiene PR** (el upgrade del kit): te quedas en ella. El arranque
+  no crea rama, y la entrega empuja a esa rama y firma sin tocar el cuerpo del PR (`cierre.md §Entrega`).
 - **Está sacada en otro worktree** (`git worktree list --porcelain`): no la uses ni la fuerces. Crea
   `phase/<NN-slug>/<FF>-<sufijo>` (una palabra: `b`, `cloud`) desde `origin/<rama base>`, dilo en una línea y trabaja
   en ella; o pide que liberen la otra. La entrega la empuja con su nombre (`cierre.md §Entrega`).
@@ -181,6 +185,9 @@ La **única** regla sobre commits; los demás archivos la citan.
 - **La IA commitea sola** mientras avanza: arrancar la fase cubre todos sus commits.
 - **Mensajes:** Conventional Commits **en inglés**, con los ámbitos de `.ai/RULES.md §Ámbitos de commit`. La primera
   línea dice qué cambia; el porqué que no es obvio, en el cuerpo. Termina con la atribución que pida la herramienta.
+  Un ámbito sin registrar lo rechaza el gate `protocolo` con el commit ya hecho, y rehacerlo pide reescribir lo
+  empujado: compruébalo antes del primer commit que lo usa (`.ai/project/COMMIT-SCOPES.md`); si ninguno encaja, STOP &
+  ASK.
 - **Arranque**, `chore(phase-<NN>-<FF>): start`, con `EN_CURSO`, `STATE.md` y lo escrito en el Paso A.
   **Reanudación**, `chore(phase-<NN>-<FF>): resume`. **Cierre**, `chore(phase-<NN>-<FF>): close`
   (`.claude/skills/phase/cierre.md §Cierre de fase`), y `…: evidence` al completar la evidencia humana. Ninguno va
@@ -200,6 +207,8 @@ La **única** regla sobre commits; los demás archivos la citan.
 
 `bin/hooks/budget-tracker.sh` cuenta las llamadas (150; 80 si es `ligero`) y el contexto (185k tokens), y avisa al 75 % y al tope (se afinan en `.ai/project/verify.conf`: `BUDGET_MAX_TOOLS`, `BUDGET_MAX_TOOLS_LIGHT`, `BUDGET_MAX_CONTEXT`).
 Al tope, cierra `BLOQUEADA` (qué filas están hechas, qué falta y dónde quedó) y sigue en sesión nueva; dos veces → `/plan-phase`.
+Salvo si llega con todas las filas commiteadas y el `bash bin/verify.sh` completo en verde: sólo quedan los pasos de
+`cierre.md`, que se terminan en esta sesión, y el RESULTADO lo dice.
 
 ## Verificación
 
