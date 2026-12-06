@@ -10,8 +10,8 @@
 
 | PR | Contenido | Versión | Estado |
 |---|---|---|---|
-| A | Mediciones y tests relacionados: t0 de scripts sólo con órdenes reales (`guard-bash`), t0 del ejecutor (`budget-tracker`), `subagent-stop` sin filas «?» y con `ctx`, `perf-log report` sólo de la épica, `session-tokens --epic`, `verify.sh --related <rev>` | core 2.60.0, expo 1.19.0, laravel 3.26.0, nextjs 5.4.0 | en revisión (rama `feat/run-epic-metrics`) |
-| B | Orquestador y ejecutor por fase: agente `phase-runner`, `run-epic/fase.md`, skill reescrita, checkpoint en lugar del relevo | core 2.61.0, expo 1.20.0, laravel 3.27.0, nextjs 5.5.0 | en revisión (rama `feat/run-epic-orchestrator`) |
+| A | Mediciones y tests relacionados: t0 de scripts sólo con órdenes reales (`guard-bash`), t0 del ejecutor (`budget-tracker`), `subagent-stop` sin filas «?» y con `ctx`, `perf-log report` sólo de la épica, `session-tokens --epic`, `verify.sh --related <rev>` | core 2.60.0, expo 1.19.0, laravel 3.26.0, nextjs 5.4.0 | mergeado (#354) |
+| B | Orquestador y ejecutor por fase: agente `phase-runner`, `run-epic/fase.md`, skill reescrita, checkpoint en lugar del relevo | core 2.61.0, expo 1.20.0, laravel 3.27.0, nextjs 5.5.0 | mergeado (#355) |
 
 ## Decisiones (resumen)
 
@@ -94,3 +94,9 @@
     comportamiento del agente (sin e2e en local). El primer uso real en `base-app` es la verificación de punta a punta del plan.
   - `sh tests/run.sh expo` en verde (0 fallos), 3 min 20 s en total con los grupos en paralelo (como en el PR A: los grupos pesados
     ya pasaban de 2 min antes). Sin shellcheck: `dash -n`/`bash -n` y el resto, a la CI.
+- (6 de diciembre de 2026) **Revisión posterior a los PR A y B, núcleo 2.61.1** — rama `fix/run-epic-bash-timeout`. El PR B se
+  contrastó con el plan y con los datos reales de la épica 09 de base-app (`perf-log report`, `session-tokens --epic`, payloads
+  de `guard-bash`): cumple. Hallazgo: el `timeout` de Bash es de 120 s y un `verify --fast` llegó a 2 min 01 s (el completo,
+  5 min); el `phase-runner` no tiene `Monitor`. Corregido en `fase.md` y `SKILL.md` (`timeout: 600000`). Quedan abiertos: el
+  `maxTurns: 150` sin probar y que el gate casi nunca dirá `RELEVO` (mide la sesión principal, ahora corta); se ven en la primera
+  épica real con `/run-epic`.

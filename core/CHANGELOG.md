@@ -3,6 +3,14 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.61.1] — 2026-12-06
+
+### Corregido
+
+- `/run-epic`: el ejecutor (`phase-runner`) y el orquestador pasan `timeout: 600000` a los verify, tests y builds. El de Bash
+  es de 120 s y un `verify.sh --fast` llegó a 2 min 01 s en base-app: el límite podía cortarlo y dar un `ROJO` falso, y el
+  `phase-runner` no tiene `Monitor` para esperar en segundo plano. `fase.md` (§Órdenes largas) y `SKILL.md` (§Última fase).
+
 ## [2.61.0] — 2026-12-06
 
 `/run-epic` corre de principio a fin (PR B de `docs/plan-run-epic-2.md`): un orquestador lanza un ejecutor por fase y sólo

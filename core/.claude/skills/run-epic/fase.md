@@ -7,6 +7,10 @@ Valen las reglas de `/phase` (`.claude/skills/phase/SKILL.md §Commits durante l
 (`.claude/skills/phase/cierre.md §Entrega`). No lees archivos enteros con `cat`: `Read` con `offset`/`limit`, o
 `sed -n '/^## X/,/^## /p'`.
 
+**Órdenes largas.** El `timeout` por defecto de Bash es de 120 s y un `bash bin/verify.sh --fast` ha llegado a 2 min: pasa
+`timeout: 600000` (el de la herramienta, no `timeout` delante) a cada `bash bin/verify.sh` y a cada test o build. Si el límite
+corta una orden, no es un fallo: es `ROJO` sólo si volviendo a lanzarla con ese `timeout` sigue sin pasar.
+
 ## Modo `fase`
 
 1. `sh bin/phase-context.sh <slug> <FF>` y el archivo de la fase (por secciones, no entero). Del epic-plan, sólo lo que la
