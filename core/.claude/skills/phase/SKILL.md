@@ -31,7 +31,9 @@ terminado.
 ## Paso A — Orientación (sin escribir código)
 
 Lectura en frío (`CLAUDE.md §Orden de lectura`), con `sh bin/phase-context.sh <epica> <FF>`: ¿algo abierto afecta
-a esta fase? Sincroniza `.ai/STATE.md` (§Sincronización post-lectura).
+a esta fase? Sincroniza `.ai/STATE.md` (§Sincronización post-lectura). Con eso, lo que cita el §2 de la fase y los
+archivos de su §4 basta para empezar: el resto (`.ai/DOMAIN.md` entero, el glosario, el repo hermano, el historial) se
+lee cuando la escritura lo pide, no antes.
 
 **Revalida la fase**: pudo redactarse antes de que cerrara su predecesora. Contrasta cada supuesto (rutas, nombres,
 comportamiento) con lo que dejó la anterior (está en ese briefing) y con el código actual. Lo
