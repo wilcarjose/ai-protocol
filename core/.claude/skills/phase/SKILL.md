@@ -185,6 +185,9 @@ La **única** regla sobre commits; los demás archivos la citan.
 - **La IA commitea sola** mientras avanza: arrancar la fase cubre todos sus commits.
 - **Mensajes:** Conventional Commits **en inglés**, con los ámbitos de `.ai/RULES.md §Ámbitos de commit`. La primera
   línea dice qué cambia; el porqué que no es obvio, en el cuerpo. Termina con la atribución que pida la herramienta.
+  Un ámbito sin registrar lo rechaza el gate `protocolo` con el commit ya hecho, y rehacerlo pide reescribir lo
+  empujado: compruébalo antes del primer commit que lo usa (`.ai/project/COMMIT-SCOPES.md`); si ninguno encaja, STOP &
+  ASK.
 - **Arranque**, `chore(phase-<NN>-<FF>): start`, con `EN_CURSO`, `STATE.md` y lo escrito en el Paso A.
   **Reanudación**, `chore(phase-<NN>-<FF>): resume`. **Cierre**, `chore(phase-<NN>-<FF>): close`
   (`.claude/skills/phase/cierre.md §Cierre de fase`), y `…: evidence` al completar la evidencia humana. Ninguno va
