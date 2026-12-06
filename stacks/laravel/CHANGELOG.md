@@ -3,6 +3,12 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Cambiado
+
+- `.ai/rules/arquitectura.md §7 Al planificar`: una consulta más en un camino existente busca los tests que fijan su recuento (`DB::listen`, `getQueryLog`), y la pantalla del panel se busca por el campo que pinta (#318).
+
 ## [3.24.0] — 2026-12-02
 
 Compatible con el núcleo `>=2.58.0 <3.0.0` (trae la skill `/run-epic` y su contrato).

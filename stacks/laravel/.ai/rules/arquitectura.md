@@ -269,4 +269,7 @@ listo`):
 - **Un trait, una interfaz o una clase sin ningún usuario en el código de producción** (su único usuario es un test o
   una fixture): PHPStan puede marcarlo («Trait is used zero times and is not analysed»). Si es el caso, el archivo de
   configuración que lo excluye (`phpstan.neon`) va en «Modificar».
+- **Una consulta más en un camino existente** (un `preload()`, un `with()`): `grep -rn "DB::listen\|getQueryLog" tests`
+  sobre ese camino; el test que fija su recuento va en «Modificar» y en el §7 de la fase. La pantalla del panel que se
+  cita se busca por el campo que pinta (el infolist o el formulario), no por el nombre de la página.
 
