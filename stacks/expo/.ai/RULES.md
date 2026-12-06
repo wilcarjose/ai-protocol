@@ -115,8 +115,8 @@ Cuando dos choquen, gana el de número menor.
 8. **Nada es global e implícito.** Tenant, idioma y usuario viajan explícitos por las firmas y por las claves de
    caché.
 9. **Los errores son datos** (`.ai/rules/contrato.md §Los errores son datos`).
-10. **Una plataforma no se adivina:** lo propio de iOS o de Android va en `Platform.select` o en un archivo
-    `.ios.tsx`/`.android.tsx`, y se prueba en los dos.
+10. **Una plataforma no se adivina:** lo propio de iOS o de Android va en `Platform.select` (`Platform.OS` si Jest
+    tiene que probar las dos ramas) o en un archivo `.ios.tsx`/`.android.tsx`, y se prueba en los dos.
 11. **Todo cambio tiene una verificación ejecutable**: `bash bin/verify.sh`.
 
 ---

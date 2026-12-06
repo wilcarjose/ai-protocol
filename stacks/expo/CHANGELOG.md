@@ -15,6 +15,7 @@ El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.o
 - `.ai/rules/plataforma.md §Navegación y pantallas`: una hoja que es la única ruta de su carpeta se ve como tarjeta si se abre de entrada (#314).
 - `.ai/rules/tests.md §Tests`: una petición simulada colgada se resuelve al final del test y el `QueryClient` se vacía, o Jest no sale (#307).
 - `.ai/rules/tests.md §Tests`: el estado de un módulo simulado va en la fábrica de `jest.mock` y se alcanza con `jest.requireMock` (#306).
+- `.ai/RULES.md §Principios rectores` (10) y `.ai/rules/tests.md §Tests`: Jest corre como iOS, así que lo que se prueba en los dos sistemas lee `Platform.OS` (#305).
 
 ## [1.17.0] — 2026-12-02
 

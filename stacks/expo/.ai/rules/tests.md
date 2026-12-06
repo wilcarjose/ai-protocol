@@ -20,6 +20,8 @@
   `sonner-native`). Un aviso que se cierra solo deja un temporizador vivo: el test usa temporizadores falsos. Igual
   una petición simulada que se deja colgada para ver «cargando»: se resuelve al final del test (dentro de `act`) y el
   `QueryClient` del test se vacía (`clear()`), o Jest no sale.
+- **Jest corre como iOS** (el preset de `jest-expo`): `Platform.select` devuelve siempre la rama `ios`. Lo que tiene
+  que probarse en los dos sistemas lee `Platform.OS`, que el test fija.
 - **`jest.mock` se eleva sobre las `const` del archivo**: el estado que lee un módulo simulado va dentro de su
   fábrica y se alcanza con `jest.requireMock`.
 - **Contrato:** cada snapshot de `tests/contract-snapshots/` se importa en un test tipado con su tipo generado
