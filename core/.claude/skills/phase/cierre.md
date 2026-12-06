@@ -230,4 +230,5 @@ El RESULTADO es el reporte: el chat no lo repite. Cinco líneas, más la de los 
 6. **Tokens de la sesión**, una línea con el total y lo que más gastó. El detalle se genera antes del commit de cierre
    (paso 14), suelta: `sh bin/session-tokens.sh --out .ai/epics/<NN-slug>/evidence/<FF>-tokens.txt`; sólo cuenta
    esta sesión. Lo que imprime es el resumen para el chat: el `.txt` no se relee. Sin transcript, el archivo dice
-   «sin transcript» y se sigue.
+   «sin transcript» y dónde lo buscó, y se sigue; la «Calibración» del RESULTADO lo cita con el cliente y el modelo
+   de la sesión.

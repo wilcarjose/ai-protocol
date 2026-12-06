@@ -2719,9 +2719,15 @@ run_kit() {
         # La sesión de CLAUDE_CODE_SESSION_ID, aunque haya otro transcript más reciente (otra sesión, otro worktree).
         mkdir -p "$WORK/tr" && cp "$tk" "$WORK/tr/s1.jsonl" && touch -t 202001010000 "$WORK/tr/s1.jsonl" && : > "$WORK/tr/s2.jsonl"
         if CLAUDE_PROJECT_DIR_TRANSCRIPTS=$WORK/tr CLAUDE_CODE_SESSION_ID=s1 sh "$BASE/bin/session-tokens.sh" | grep -qx 'Tokens de la sesión: 3,185' \
-           && CLAUDE_PROJECT_DIR_TRANSCRIPTS=$WORK/tr sh "$BASE/bin/session-tokens.sh" | grep -qx 'Tokens de la sesión: 0'; then
+           && CLAUDE_CODE_SESSION_ID='' CLAUDE_PROJECT_DIR_TRANSCRIPTS=$WORK/tr sh "$BASE/bin/session-tokens.sh" | grep -qx 'Tokens de la sesión: 0'; then
             ok 'sin argumento, el transcript de CLAUDE_CODE_SESSION_ID; sin ella, el más reciente'
         else fail 'bin/session-tokens.sh no eligió el transcript de CLAUDE_CODE_SESSION_ID'; fi
+        # Fuera del directorio del proyecto (otra ruta, otro nombre de carpeta): se busca por el id en todos; sin él, dice dónde.
+        mkdir -p "$WORK/cfg/projects/otra-ruta" && cp "$tk" "$WORK/cfg/projects/otra-ruta/s3.jsonl"
+        if CLAUDE_CONFIG_DIR=$WORK/cfg CLAUDE_PROJECT_DIR_TRANSCRIPTS=$WORK/tr CLAUDE_CODE_SESSION_ID=s3 sh "$BASE/bin/session-tokens.sh" | grep -qx 'Tokens de la sesión: 3,185' \
+           && CLAUDE_CONFIG_DIR=$WORK/cfg CLAUDE_PROJECT_DIR_TRANSCRIPTS=$WORK/tr CLAUDE_CODE_SESSION_ID=s9 sh "$BASE/bin/session-tokens.sh" | grep -q '^sin transcript: .*s9\.jsonl'; then
+            ok 'el transcript de CLAUDE_CODE_SESSION_ID en otra carpeta de proyectos; sin él, dice dónde buscó'
+        else fail 'bin/session-tokens.sh no buscó CLAUDE_CODE_SESSION_ID en las demás carpetas de proyectos'; fi
     else
         fail 'bin/session-tokens.sh no da 3,195 tokens en el fixture de tests/fixtures/session-tokens/'
     fi

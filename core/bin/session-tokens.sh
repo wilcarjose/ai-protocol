@@ -23,10 +23,12 @@
 #                   que releer el archivo. El informe va en un bloque «=== sesión
 #                   <id> · <fecha> ===»: repetirlo en la misma sesión lo
 #                   sustituye y otra sesión (una fase reanudada) añade el suyo.
-#   Sin transcript, el de la sesión de CLAUDE_CODE_SESSION_ID si existe (así no
-#   se confunde con otra sesión abierta en otro worktree) o el .jsonl más
-#   reciente del directorio del proyecto, que se puede fijar con
-#   CLAUDE_PROJECT_DIR_TRANSCRIPTS.
+#   Sin transcript, el de la sesión de CLAUDE_CODE_SESSION_ID (así no se
+#   confunde con otra sesión abierta en otro worktree): en el directorio del
+#   proyecto, que se puede fijar con CLAUDE_PROJECT_DIR_TRANSCRIPTS, o si no en
+#   cualquier <CLAUDE_CONFIG_DIR o ~/.claude>/projects/*/. Sin esa variable, el
+#   .jsonl más reciente del directorio del proyecto. Sin ninguno, dice dónde
+#   buscó.
 #   Lo usan el cierre de una fase (<FF>-tokens.txt), /plan-epic
 #   (plan-epic-tokens.txt), /plan-phase (<FF>-plan-tokens.txt) y /review-epic
 #   (review-epic-tokens.txt).
@@ -64,15 +66,25 @@ if [ -n "$OUT" ]; then
     mkdir -p "$ROOT/.ai/epics/$e/evidence" || exit 2
 fi
 
+why='no se encontró el de la sesión'
 if [ -z "$t" ]; then
-    # Claude Code nombra el directorio con la ruta del proyecto, cada «/» y «.» como «-».
-    d=${CLAUDE_PROJECT_DIR_TRANSCRIPTS:-$HOME/.claude/projects/$(printf '%s' "$ROOT" | sed 's|[/.]|-|g')}
-    if [ -n "${CLAUDE_CODE_SESSION_ID:-}" ] && [ -f "$d/$CLAUDE_CODE_SESSION_ID.jsonl" ]; then
-        t=$d/$CLAUDE_CODE_SESSION_ID.jsonl
+    # Claude Code guarda los transcripts en <CLAUDE_CONFIG_DIR o ~/.claude>/projects/<proyecto>/, con la ruta del
+    # proyecto como nombre, cada «/» y «.» como «-».
+    base=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+    d=${CLAUDE_PROJECT_DIR_TRANSCRIPTS:-$base/projects/$(printf '%s' "$ROOT" | sed 's|[/.]|-|g')}
+    sid=${CLAUDE_CODE_SESSION_ID:-}
+    if [ -n "$sid" ] && [ -f "$d/$sid.jsonl" ]; then
+        t=$d/$sid.jsonl
     else
+        # El id de la sesión es único: si la carpeta del proyecto no lo tiene (otra ruta, un worktree, otro nombre de
+        # carpeta), se busca en todas.
+        # shellcheck disable=SC2012  # el primero; los nombres son UUID
+        [ -z "$sid" ] || t=$(ls "$base"/projects/*/"$sid".jsonl 2>/dev/null | head -n 1)
         # shellcheck disable=SC2012  # el más reciente; los nombres son UUID
-        t=$(ls -t "$d"/*.jsonl 2>/dev/null | head -n 1)
+        [ -n "$t" ] || [ -n "$sid" ] || t=$(ls -t "$d"/*.jsonl 2>/dev/null | head -n 1)
     fi
+    if [ -z "$sid" ]; then why="$why (sin CLAUDE_CODE_SESSION_ID: ¿la sesión no es de Claude Code?; ni un .jsonl en $d)"
+    else why="$why (ni $d ni $base/projects/*/ tienen $sid.jsonl)"; fi
 fi
 # none <motivo>: sin total, lo dice (y lo deja en --out, una vez) y sale 0.
 none() {
@@ -81,7 +93,7 @@ none() {
     [ -z "$OUT" ] || grep -qxF "$m" "$ROOT/$OUT" 2> /dev/null || printf '%s\n' "$m" >> "$ROOT/$OUT"
     exit 0
 }
-[ -n "$t" ] && [ -f "$t" ] || none 'no se encontró el de la sesión'
+[ -n "$t" ] && [ -f "$t" ] || none "$why"
 command -v python3 > /dev/null 2>&1 || none 'falta python3'
 
 exec python3 -I - "$t" "$MODE" "${OUT:+$ROOT/$OUT}" <<'PY'
