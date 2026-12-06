@@ -126,6 +126,8 @@ Tocar estas zonas de una forma que la fase no describe con precisión es motivo 
 - **Arquitectura** (`tests/Architecture/`): las capas de `.ai/rules/arquitectura.md`; las del proyecto, en
   `ProjectArchitectureTest.php`.
 - **Contrato y rutas:** sus baselines se regeneran sólo con un cambio de contrato autorizado (§3).
+- **`composer audit` en rojo ya en la base** (`.ai/WORKFLOW.md §Cuando un gate se pone rojo por algo ajeno a la fase`):
+  `composer update <paquete>`, sin `-w` ni `-W`, sube sólo ese paquete; las dependencias, sólo si el resolutor lo pide.
 
 ---
 

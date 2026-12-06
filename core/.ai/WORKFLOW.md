@@ -184,6 +184,9 @@ Si `bash bin/verify.sh` se pone rojo por algo que reproduces en la rama base sin
 - Si es configuración trivial (ignorar un directorio generado, por ejemplo), arréglalo en su propio commit y dilo en
   el RESULTADO.
 - Si no lo es, anótalo en `.ai/BACKLOG.md` y **para y pregunta**. Una fase no se cierra en rojo por ruido ajeno.
+- **Un aviso de dependencias que ya está rojo en la rama base** (una auditoría de seguridad) no se arregla dentro de
+  la fase: propón una fase o un PR propios, antes de las demás, que suba sólo los paquetes afectados sin arrastrar a
+  los que no lo están (§Dependencia nueva).
 
 ---
 

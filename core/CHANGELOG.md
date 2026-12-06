@@ -7,6 +7,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 
 ### Cambiado
 
+- `.ai/WORKFLOW.md §Cuando un gate se pone rojo por algo ajeno a la fase`: un aviso de dependencias ya rojo en la base va a una fase o un PR propios, antes de las demás, que suben sólo los paquetes afectados (#334).
 - `.claude/skills/phase/SKILL.md §Commits durante la fase`: comprobar el ámbito antes del primer commit que lo usa, porque el gate `protocolo` lo rechaza con el commit ya hecho (#327). Sin hook: sacar el ámbito de un `git commit` con heredoc, `-F` o varios `-m` es frágil, y un falso positivo pararía todas las fases.
 - `.claude/skills/phase/SKILL.md §Tope de la fase` y el aviso de `bin/hooks/budget-tracker.sh`: si el tope llega con todas las filas commiteadas y el verify completo en verde, el cierre se termina en la misma sesión (#336). El tope de 185k (2.56.0) ya cubre #335.
 - `.claude/skills/phase/SKILL.md §Paso A`: con `phase-context.sh`, el §2 de la fase y los archivos de su §4 basta para empezar; el resto se lee cuando la escritura lo pide (#309).
