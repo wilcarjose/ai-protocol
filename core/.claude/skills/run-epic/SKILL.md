@@ -68,7 +68,8 @@ modo `arreglo`; tú no tocas código.
 
 1. `/review` del último tramo y sus arreglos (§Revisión).
 2. El único `bash bin/verify.sh` completo, con su salida entera a `.ai/epics/<slug>/evidence/epic-verify.txt` (redirigida, y
-   después `tail -n 3` del archivo, cada orden suelta). Si sale rojo: `phase-runner` en modo `arreglo` con esa ruta y otro verify completo, hasta 3 intentos (`phase/SKILL.md
+   después `tail -n 3` del archivo, cada orden suelta). Tarda ~5 min: lánzalo con `timeout: 600000` (el de la herramienta, el
+   de Bash por defecto es de 120 s) o en segundo plano (`run_in_background`) y espera con `Monitor`. Si sale rojo: `phase-runner` en modo `arreglo` con esa ruta y otro verify completo, hasta 3 intentos (`phase/SKILL.md
    §Verificación`). Al tercer rojo: `sh bin/close-phase.sh VERIFICACION_ROJA --epic-run`, push, PR `--draft` y para: se
    reanuda con `/run-epic <slug>`.
 3. `sh bin/close-phase.sh HECHA --epic-run -m "<línea>"`, `sh bin/check-docs.sh --strict` y `chore(phase-<NN>-<FF>): close`,
