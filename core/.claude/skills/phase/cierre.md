@@ -39,7 +39,8 @@
 6. **Fricciones del protocolo**: lo anotado en «Qué mejorarías del protocolo» pasa a filas de `.ai/PROTOCOL.md`
    (§Fricciones del protocolo).
 7. **Las filas del BACKLOG `planificado` para esta fase** se cierran a mano (`cerrado — NN/FF`, con su «Cerrado por»),
-   aunque las hiciera una fase anterior de la épica: el paso 11 las archiva.
+   aunque las hiciera una fase anterior de la épica: el paso 11 las archiva. Si antes vuelves a correr
+   `bash bin/verify.sh`, lanza primero `sh bin/archive-memory.sh`: el gate `docs` no admite una fila cerrada sin archivar.
 8. **Si la fase añade algo que hacer en producción al desplegarla** (una migración, un comando, una variable, un
    cambio de cron o de colas, una restricción de orden), una fila por paso en `docs/runbooks/release.md §Pasos por
    fase`. **Si cambia `.env.example`**, «Entorno local» del RESULTADO dice, una línea por variable, qué cambia la
@@ -99,8 +100,8 @@ el criterio tal como está escrito y pega su salida. Una `[humano]` sigue siendo
 ## Archivo de la memoria
 
 La memoria activa sólo guarda lo vigente. Lo cerrado pasa entero, sin reescribirlo, a `.ai/archive/` (lo más reciente
-arriba). **Lo mueve `sh bin/archive-memory.sh`, no la IA**: lo lanza `bin/close-phase.sh` y, tras cerrar una épica, a
-mano (idempotente). Mueve las filas `cerrado`/`descartado` de `.ai/BACKLOG.md` (sus `#` no se reutilizan), las
+arriba). **Lo mueve `sh bin/archive-memory.sh`, no la IA**: lo lanza `bin/close-phase.sh` y, tras cerrar una épica o
+una fila antes de repetir un verify (§Cierre de fase, paso 7), a mano (idempotente). Mueve las filas `cerrado`/`descartado` de `.ai/BACKLOG.md` (sus `#` no se reutilizan), las
 decisiones `Reemplazada por` y las de épicas `CERRADA` de `.ai/DOMAIN.md` (queda su línea en §Decisiones archivadas; el
 guardián busca los ids también en el archivo), el mapa de una épica `CERRADA` (queda en una fila `| épica | 01 02 |
 CERRADA | fecha |`) y el contrato, que vive en `.ai/project/CONTRACT.md`. Las filas `aplicada` y `descartada` de

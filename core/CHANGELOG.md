@@ -15,6 +15,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 
 ### Corregido
 
+- `.claude/skills/phase/cierre.md §Cierre de fase`, paso 7, y §Archivo de la memoria: tras cerrar filas del backlog a mano, `sh bin/archive-memory.sh` antes de repetir un `bash bin/verify.sh`, o el gate `docs` sale rojo (#301).
 - `bin/session-tokens.sh`: si la carpeta del proyecto no tiene el transcript de `CLAUDE_CODE_SESSION_ID`, lo busca en todas las de `<CLAUDE_CONFIG_DIR o ~/.claude>/projects/`; sin él, «sin transcript» dice dónde buscó, y `cierre.md §Reporte final` pide citarlo en la «Calibración» con el cliente y el modelo. Con la variable y sin transcript ya no toma el `.jsonl` más reciente, que sería otra sesión (#338).
 - `bin/check-plan.sh` P3, P4 y P5: leen también las rutas encadenadas a la primera de una viñeta de «Crear», «Modificar» o «Borrar» (`` `a`, `b` ``, `` `a` y `b` ``), como ya hacía «No tocar». Antes, un archivo que crea una fase anterior y que otra cita en segundo lugar no se veía. P6 ya aceptaba el ámbito de una fase anterior pendiente desde 2.56.0 (#331).
 - `.claude/skills/plan-phase/SKILL.md §Coherencia interna`: el ejemplo de ámbito de un commit de documentación es `docs(<ámbito>)`; `docs(backlog)` se leía como un ámbito registrado y el gate `protocolo` lo rechazaba (#329).
