@@ -1612,6 +1612,7 @@ test_check_plan() {
         bad_case 'P2: doble backtick en un criterio' 'P2' crit_raw $e/phase-03.md '- [ ] ``grep -c `x` y``'
         bad_case 'P3: Crear de un archivo que existe' 'P3 ### Crear: bin/verify.sh ya existe' files_add $e/phase-03.md Crear bin/verify.sh
         bad_case 'P4: Modificar de un archivo que no existe' 'P4 ### Modificar: app/Nope.php no existe' files_add $e/phase-03.md Modificar app/Nope.php
+        bad_case 'P4: la segunda ruta de una viñeta («`a` y `b`»)' 'P4 ### Modificar: app/Nope.php no existe' files_add $e/phase-03.md Modificar 'bin/verify.sh` y `app/Nope.php'
         bad_case 'P5: Borrar un archivo que un documento de .ai/ cita' 'P5 ### Borrar: bin/verify.sh sigue citado' files_add $e/phase-03.md Borrar bin/verify.sh
         bad_case 'P6: un ámbito sin registrar' 'P6 §9 fila 1: el ámbito «zzz»' row1 $e/phase-03.md 'feat(zzz): x'
         bad_case 'P9: la misma ruta en Modificar y en No tocar' 'P9 ### Modificar: .ai/project/COMMIT-SCOPES.md cae en «No tocar»' both $e/phase-03.md '- `.ai/project/COMMIT-SCOPES.md`: no cambia' .ai/project/COMMIT-SCOPES.md
@@ -1622,6 +1623,8 @@ test_check_plan() {
         # Los que se aceptan.
         files_add $e/phase-02.md Crear app/Nuevo.php; files_add $e/phase-03.md Modificar app/Nuevo.php
         run 0 'Modificar de un archivo que crea una fase anterior pendiente' '✓' 02-paquete 03
+        cp "$WORK/p03-$KIT.bak" $e/phase-03.md; files_add $e/phase-03.md Modificar 'bin/verify.sh`, `app/Nuevo.php'
+        run 0 'la segunda ruta de una viñeta la crea una fase anterior pendiente' '✓' 02-paquete 03
         files_add $e/phase-01.md Crear bin/verify.sh
         run 0 'una fase HECHA con Crear existente' '✓ phase-01' 02-paquete 01
         cp "$WORK/p03-$KIT.bak" $e/phase-03.md
