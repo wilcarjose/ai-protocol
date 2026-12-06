@@ -3,7 +3,18 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
-## Sin publicar
+## [2.59.0] — 2026-12-06
+
+El lote de fricciones #301-#351: avisos de cierre en `bin/check-docs.sh` (desde `CLOSE_FROM`), P3-P5 de
+`bin/check-plan.sh` con todas las rutas de una viñeta, `bin/session-tokens.sh` que encuentra el transcript por su id, y
+reglas de `/phase`, `/plan-phase`, `/review`, `/run-epic` y `/plan-epic`. Sin cambios: #344, #335 y #332 ya estaban
+resueltos (2.56.0 y 2.52.0); #339 se descarta; #350, #341 y #315 quedan para otro lote.
+
+### Añadido
+
+- `.claude/skills/plan-epic/SKILL.md §Ejecución con run-epic`: convertir una épica ya planificada a run-epic (requisitos de P10, cambios y PR de planificación), y `/run-epic` lo ofrece en vez de mandar sólo a `/phase` (#349).
+- `.claude/skills/phase/SKILL.md §Rama de la fase` y `cierre.md §Entrega`: si el Tech Lead manda ejecutar la fase en una rama que ya tiene PR, se queda en ella, el arranque no crea rama y la entrega no toca el cuerpo del PR (#330).
+- `bin/check-docs.sh`, avisos de cierre (fallan con `--strict`, así que en `bin/verify.sh`), para lo cerrado desde `CLOSE_FROM`: una fila de `.ai/BACKLOG.md` abierta o diferida con `Destino` en una épica `CERRADA` (#337); una fase `HECHA` sin `evidence/<FF>-tokens.txt`, salvo en `/run-epic` (#340); y una viñeta de «Hallazgos fuera de alcance» que no cita su fila (`#NN`) ni dice «descartado» (#317). `CLOSE_FROM=AAAA-MM-DD` en `.ai/project/verify.conf`; por defecto, 2026-12-06.
 
 ### Cambiado
 
@@ -24,12 +35,6 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 - `bin/session-tokens.sh`: si la carpeta del proyecto no tiene el transcript de `CLAUDE_CODE_SESSION_ID`, lo busca en todas las de `<CLAUDE_CONFIG_DIR o ~/.claude>/projects/`; sin él, «sin transcript» dice dónde buscó, y `cierre.md §Reporte final` pide citarlo en la «Calibración» con el cliente y el modelo. Con la variable y sin transcript ya no toma el `.jsonl` más reciente, que sería otra sesión (#338).
 - `bin/check-plan.sh` P3, P4 y P5: leen también las rutas encadenadas a la primera de una viñeta de «Crear», «Modificar» o «Borrar» (`` `a`, `b` ``, `` `a` y `b` ``), como ya hacía «No tocar». Antes, un archivo que crea una fase anterior y que otra cita en segundo lugar no se veía. P6 ya aceptaba el ámbito de una fase anterior pendiente desde 2.56.0 (#331).
 - `.claude/skills/plan-phase/SKILL.md §Coherencia interna`: el ejemplo de ámbito de un commit de documentación es `docs(<ámbito>)`; `docs(backlog)` se leía como un ámbito registrado y el gate `protocolo` lo rechazaba (#329).
-
-### Añadido
-
-- `.claude/skills/plan-epic/SKILL.md §Ejecución con run-epic`: convertir una épica ya planificada a run-epic (requisitos de P10, cambios y PR de planificación), y `/run-epic` lo ofrece en vez de mandar sólo a `/phase` (#349).
-- `.claude/skills/phase/SKILL.md §Rama de la fase` y `cierre.md §Entrega`: si el Tech Lead manda ejecutar la fase en una rama que ya tiene PR, se queda en ella, el arranque no crea rama y la entrega no toca el cuerpo del PR (#330).
-- `bin/check-docs.sh`, avisos de cierre (fallan con `--strict`, así que en `bin/verify.sh`), para lo cerrado desde `CLOSE_FROM`: una fila de `.ai/BACKLOG.md` abierta o diferida con `Destino` en una épica `CERRADA` (#337); una fase `HECHA` sin `evidence/<FF>-tokens.txt`, salvo en `/run-epic` (#340); y una viñeta de «Hallazgos fuera de alcance» que no cita su fila (`#NN`) ni dice «descartado» (#317). `CLOSE_FROM=AAAA-MM-DD` en `.ai/project/verify.conf`; por defecto, 2026-12-06.
 
 ### Al actualizar un proyecto
 

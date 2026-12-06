@@ -3,7 +3,9 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
-## Sin publicar
+## [1.18.0] — 2026-12-06
+
+Compatible con el núcleo `>=2.58.0 <3.0.0`. Las trampas de RN Reusables, TanStack Query, Expo Router y Jest que encontró `base-app`, una sección «Al planificar» y el permiso para sincronizar el lock.
 
 ### Añadido
 
