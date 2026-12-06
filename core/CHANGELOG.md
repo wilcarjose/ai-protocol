@@ -3,6 +3,18 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.62.0] — 2026-12-06
+
+### Añadido
+
+- `/test-epic <NN-slug>`: skill nueva, de invocación manual, que guía a la persona por la prueba manual de una épica
+  cerrada (API, web o app) bloque a bloque: lee el Objetivo, los criterios y RESULTADOS de las fases y el runbook si hay;
+  pregunta con `AskUserQuestion` (`n/total`, `1 Ok, 2 Ok, 3 Falla: motivo`); escribe
+  `.ai/epics/<NN-slug>/evidence/test-session-<fecha>.md`, lleva lo que falla a `.ai/BACKLOG.md` y entrega en una rama
+  `phase/<NN-slug>/test-<fecha>` con su PR, sin mergear. No bloquea fases ni el cierre; sólo marca una casilla con un sí expreso.
+  Fila nueva en la tabla de `CLAUDE.md` (+117 caracteres para toda sesión) y comprobaciones en `tests/structure.sh`.
+  Aditivo: los stacks no cambian (su rango de core `>=2.60.0 <3.0.0` ya lo admite). Plan: `docs/plan-test-epic.md`, PR 1a.
+
 ## [2.61.1] — 2026-12-06
 
 ### Corregido

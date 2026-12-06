@@ -10,7 +10,7 @@
 | Paso | Contenido | Estado |
 |---|---|---|
 | 0 | Diseño: contrato de las fases `[humano]` y forma de `/test-epic` (decisiones de abajo) | **hecho** (6 dic 2026) |
-| 1a | PR A: la skill `/test-epic` (aditivo) | pendiente |
+| 1a | PR A: la skill `/test-epic` (aditivo) | **hecho** (6 dic 2026, core 2.62.0) |
 | 1b | PR B: contrato nuevo de las fases `[humano]` (`plan-*`, `cierre.md`, runbook) | pendiente |
 
 ## Lo que piden los issues
@@ -156,3 +156,4 @@ Al cerrar 1b se comentan y cierran #350 y #341.
   contexto medido; reparto en dos PR). Sin código ni cambios en `core/` ni `stacks/`. 
 - (6 de diciembre de 2026) Decisión de la persona: `ESPERA_EVIDENCIA` se suprime del todo. Rediseñados: decisiones 1, 2 y 5,
   contrato, modo único de `/test-epic`, archivos, stacks afectados y 1b rompedor (core 3.0.0).
+- (6 de diciembre de 2026) **Paso 1a hecho:** skill `/test-epic`, fila de `CLAUDE.md`, `core.json`, README, `tests/structure.sh`, línea base y CHANGELOG, core 2.62.0. Los stacks no suben versión: su rango `>=2.60.0 <3.0.0` ya admite 2.62.0 y no cambia ningún archivo suyo (como en core 2.61.1). Línea base: cualquiera 5038 (+3,0 %), ejecutor 55054/57022/59555. `tests/run.sh` y `structure.sh` en verde (la suite completa tarda ~4 min en este VPS, por encima de las 2 min; la CI la corre). Sin tocar `ESPERA_EVIDENCIA` (1b).
