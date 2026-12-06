@@ -60,6 +60,9 @@ la memoria que el cierre ya escribió (o una revisión anterior) no es parte del
    condiciones del paso 8), que se arregla antes del verify completo; con el completo ya en verde, ninguno. **Un
    seguimiento sin bloqueantes cierra la revisión:** lo que quede va al BACKLOG, salvo que el Tech Lead pida otra
    cosa. Si no, cada arreglo abre otra vuelta con hallazgos nuevos y el ciclo no tiene fin.
+   Uno que se deja para una fase posterior de la misma épica lleva `Destino` = la épica (nunca `—`) y se cita en «Lo
+   que la siguiente fase necesita saber»: así lo encuentra el cierre de la épica (`.claude/skills/phase/cierre.md
+   §Cierre de épica`).
 8. **Lo que se cierra está revisado.** Si después de la última revisión entra un commit de código (el arreglo de un
    verify en rojo), el verify completo vuelve a pasar, y además:
    - **Por regla general, un seguimiento:** un arreglo puede introducir lo que ninguna revisión vio. Cuesta poco,
