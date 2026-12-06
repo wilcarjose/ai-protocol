@@ -168,7 +168,7 @@ sin tope de archivos por fase. `sh bin/check-plan.sh` lo valida (P10). Corre de 
 final o una `Rama base` que ya se usó, di cuál y no la conviertas. Si no: fuera las menciones a «sin rama base» del
 epic-plan y de `.ai/DOMAIN.md`, `bash bin/verify.sh --fast` y sus tests focalizados en el §5 de cada fase intermedia,
 `check-plan` y `sh bin/check-docs.sh --strict` en verde, y el PR de planificación (§Antes de dar la épica por lista),
-que se fusiona antes de lanzar `/run-epic`. Con casillas `[humano]`, avisa de que esa fase cerrará en
+que se fusiona antes de lanzar `/run-epic`. Las casillas `[humano]`/`[entorno]` están en desuso (`docs/plan-test-epic.md §Contrato nuevo`). Con ellas, avisa de que esa fase cerrará en
 `ESPERA_EVIDENCIA` y el PR saldrá en borrador.
 
 ## Rama base de la épica

@@ -11,7 +11,8 @@
 |---|---|---|
 | 0 | Diseño: contrato de las fases `[humano]` y forma de `/test-epic` (decisiones de abajo) | **hecho** (6 dic 2026) |
 | 1a | PR A: la skill `/test-epic` (aditivo) | **hecho** (6 dic 2026, core 2.62.0) |
-| 1b | PR B: contrato nuevo de las fases `[humano]` (`plan-*`, `cierre.md`, runbook) | pendiente |
+| 1b-i | PR B-i: prepara la retirada, aditivo (core 2.63.0): avisos, receta de salida y plantilla de runbook | hecho (PR abierto) |
+| 1b-ii | PR B-ii: la retirada en sí (core 3.0.0; `plan-*`, `cierre.md`, scripts, tests, stacks) | pendiente |
 
 ## Lo que piden los issues
 
@@ -157,3 +158,19 @@ Al cerrar 1b se comentan y cierran #350 y #341.
 - (6 de diciembre de 2026) Decisión de la persona: `ESPERA_EVIDENCIA` se suprime del todo. Rediseñados: decisiones 1, 2 y 5,
   contrato, modo único de `/test-epic`, archivos, stacks afectados y 1b rompedor (core 3.0.0).
 - (6 de diciembre de 2026) **Paso 1a hecho:** skill `/test-epic`, fila de `CLAUDE.md`, `core.json`, README, `tests/structure.sh`, línea base y CHANGELOG, core 2.62.0. Los stacks no suben versión: su rango `>=2.60.0 <3.0.0` ya admite 2.62.0 y no cambia ningún archivo suyo (como en core 2.61.1). Línea base: cualquiera 5038 (+3,0 %), ejecutor 55054/57022/59555. `tests/run.sh` y `structure.sh` en verde (la suite completa tarda ~4 min en este VPS, por encima de las 2 min; la CI la corre). Sin tocar `ESPERA_EVIDENCIA` (1b).
+- (6 de diciembre de 2026) **Paso 1b-i hecho (core 2.63.0, aditivo):** corte acordado con el conteo de un explorer (hoy
+  `ESPERA_EVIDENCIA`: check-docs 17, close-phase 10, check-plan 7; el plan decía 21/12/7). Hecho: `check-docs.sh` avisa por
+  cada fase en `ESPERA_EVIDENCIA` o con casillas `[humano]`/`[entorno]` y dice cómo salir; `check-plan.sh` P10 avisa de las
+  casillas; los avisos se imprimen pero **no cuentan con `--strict`** (si contaran, romperían la fixture y las CI de los
+  proyectos antes de 3.0.0); plantilla `docs/runbooks/test-epic.template.md` (en `core.json`, enlazada desde `/test-epic`);
+  `plan-phase` y `plan-epic` marcan las casillas en desuso; CHANGELOG 2.63.0; tests nuevos en `tests/run.sh`
+  (test_run_epic_contract) y `tests/structure.sh`. Stacks sin tocar y sin subir (rango `>=2.60.0 <3.0.0`); sin permisos
+  nuevos. Línea base: plan-fase 72258→72476 (+0,3 %), el resto igual: no se actualiza. Verificado en local: `structure.sh`
+  y, con una copia de `run.sh` limitada, guardian_cases + check_plan + run_epic_contract en laravel (~110 s); la suite
+  completa y los e2e, a la CI.
+  **Queda para 1b-ii (core 3.0.0):** `close-phase.sh` (argumento, puntero, PR borrador, cuerpo «espera»), quitar el estado
+  de `check-docs.sh` y su §Esperando evidencia y pasar los avisos a error, P10 a rechazo, borrar los casos 1e/2w/2x/2y/2z y la
+  fixture de espera (2h y p10 pasan a rechazo), skills (`phase`, `cierre.md`, `run-epic`, `close`, `review`, `reviewer.md`),
+  `STATE.md`, `WORKFLOW.md:111`, `pull_request_template.md`, tres `phase.template.md` y `expo/.ai/rules/tests.md:43-44`
+  (stacks suben versión y rango de core), `README.md`, `docs/guia.md`, `docs/modos.md`, línea base a la baja y cierre de
+  #350 y #341. Nota: el 1a no subió los stacks (el plan preveía expo 1.21.0, etc.); esa fila ya no aplica.

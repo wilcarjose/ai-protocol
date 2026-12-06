@@ -54,7 +54,7 @@ La cabecera dice `> **Tipo:**` (sin la línea, `código`). `bash bin/verify.sh` 
   proveedor, una prueba con usuarios, una medición en producción). Los entregables son lo que se le entrega y cómo
   se registra su respuesta.
 
-En los dos últimos, lo que sólo la persona puede comprobar va en su casilla `- [ ] [humano] <qué evidencia>`:
+En desuso (se retira en core 3.0.0; `docs/plan-test-epic.md §Contrato nuevo`): no planifiques casillas `[humano]`/`[entorno]` nuevas; `/test-epic` y el Criterio de cierre de la épica las sustituyen. Mientras convivan, en los dos últimos, lo que sólo la persona puede comprobar va en su casilla `- [ ] [humano] <qué evidencia>`:
 quién la aporta, qué tiene que mostrar (una salida, una captura, un enlace) y dónde se pega. La IA no la marca: la
 fase cierra en `ESPERA_EVIDENCIA` hasta que la persona la aporta
 (`.claude/skills/phase/cierre.md §Evidencia humana`). En una fase de código, `bin/check-docs.sh` rechaza

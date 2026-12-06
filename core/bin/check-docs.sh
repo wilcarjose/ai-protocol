@@ -1214,6 +1214,26 @@ report fail 'toda fase que cambió .env.example dice qué cambia en el .env loca
 done
 report fail 'toda fase HECHA con «Ver en staging» lo rellena' 'fases HECHAS con «Ver en staging» sin rellenar:'
 
+# ESPERA_EVIDENCIA, «[humano]» y «[entorno]» de fase se retiran (docs/plan-test-epic.md §Contrato nuevo). Mientras convivan
+# los dos mundos no son error —una fase HECHA sin ellos sigue válida—, pero cada fase que aún los usa avisa y dice cómo salir.
+for f in "$AI"/epics/*/phase-*.md; do
+    [ -f "$f" ] || continue
+    fs=$(phase_state "$f"); [ "$fs" != HECHA ] || continue
+    r=$(rel "$f")
+    if [ "$fs" = ESPERA_EVIDENCIA ]; then
+        bad "$r: está en ESPERA_EVIDENCIA, un estado que se retira. Para salir: pasa la fase a HECHA (Estado: y fila del mapa); su evidencia de un tercero va como casilla del «Criterio de cierre» de la épica y lo que este servidor no pudo comprobar, como «No verificado aquí: <qué>» en RESULTADOS con fila de BACKLOG; quita su línea de STATE.md §Esperando evidencia"
+    fi
+    n=$(phase_section "$f" 'Criterios de éxito' 2> /dev/null | strip_comments - | grep -cE '^- \[[ xX]\] \[(humano|entorno)\]' || true)
+    [ "${n:-0}" -eq 0 ] || bad "$r: $n casilla(s) [humano]/[entorno] de fase; dejan de existir: la prueba funcional va a /test-epic, la evidencia de un tercero al «Criterio de cierre» de la épica y lo que no se pudo comprobar aquí a «No verificado aquí» en RESULTADOS (docs/plan-test-epic.md §Contrato nuevo)"
+done
+# El aviso se imprime pero no suma a WARN: con --strict (la CI de los proyectos) el contrato antiguo no puede romper nada
+# hasta core 3.0.0, donde pasa a error.
+if [ -s "$PROBLEMS" ]; then
+    printf '  ⚠ fases con el contrato antiguo (se retira en core 3.0.0; docs/plan-test-epic.md §Contrato nuevo):\n'
+    sort -u "$PROBLEMS" | sed 's/^/      /'
+else ok 'ninguna fase usa ESPERA_EVIDENCIA ni casillas [humano]/[entorno]'; fi
+: > "$PROBLEMS"
+
 # ── Veredicto ───────────────────────────────────────────────────────────────
 printf '\n'
 if [ "$FAIL" -gt 0 ]; then

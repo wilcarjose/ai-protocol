@@ -26,7 +26,7 @@ fases, no una prueba.
 2. De cada fase: los criterios de aceptación y el RESULTADO (lo que dice que hizo). Los «No verificado aquí: <qué>» del
    RESULTADO son pasos de la sesión: lo que el servidor no pudo comprobar.
 3. El runbook, si hay: `docs/runbooks/` (en una app, `release.md §Pasos por fase`). Su lista `n. <qué se hace> → <qué debe
-   verse>` es el guion.
+   verse>` es el guion (plantilla: `docs/runbooks/test-epic.template.md`).
 4. Con `Ejecución: run-epic`, también el PR único de la épica (`gh pr view`).
 5. El commit de `main` (`git fetch` y `git rev-parse --short origin/main`) y, en una app, el perfil de build que se prueba.
 6. `evidence/test-session-*.md`, si ya hay: la sesión anterior y sus fallos.

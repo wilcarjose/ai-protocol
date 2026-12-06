@@ -418,6 +418,15 @@ grep -q 'AskUserQuestion' "$te" || bad "$te no pregunta con AskUserQuestion"
 grep -q 'evidence/test-session-' "$te" || bad "$te no escribe evidence/test-session-<fecha>.md"
 grep -q 'phase/<NN-slug>/test-' "$te" || bad "$te no usa una rama phase/ (un chore/ no está permitido)"
 
+# Plantilla de runbook de /test-epic: la entrega el núcleo y trae el formato de paso, el entorno y «Error observado».
+rb=core/docs/runbooks/test-epic.template.md
+[ -f "$rb" ] || bad "$rb no existe"
+grep -q '"docs/runbooks/test-epic\.template\.md"' core/core.json || bad 'core/core.json no entrega docs/runbooks/test-epic.template.md'
+grep -q '^## Entorno' "$rb" || bad "$rb no tiene «## Entorno»"
+grep -q '^1\. <qué se hace> → <qué debe verse>' "$rb" || bad "$rb no trae el formato «n. <qué se hace> → <qué debe verse>»"
+grep -q 'Error observado' "$rb" || bad "$rb no deja el hueco «Error observado» por paso"
+grep -q 'test-epic\.template\.md' core/.claude/skills/test-epic/SKILL.md || bad 'core/.claude/skills/test-epic/SKILL.md no remite a la plantilla de runbook'
+
 # phase-runner: el ejecutor de /run-epic (maxTurns, sin Agent ni AskUserQuestion), su procedimiento y el orquestador sin corte de sesión.
 pr=core/.claude/agents/phase-runner.md
 [ -f "$pr" ] || bad "$pr no existe"

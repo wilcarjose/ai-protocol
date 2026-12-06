@@ -178,7 +178,7 @@ printf '◆ check-plan: %s%s\n' "$E" "${FF:+/$FF}"
 # P10: la elegibilidad de una épica /run-epic (sólo la lee de su epic-plan.md, como bin/hooks/lib.sh in_epic_run).
 EP=$AI/epics/$E/epic-plan.md
 if [ -f "$EP" ] && head -n 40 "$EP" | grep -q '^> \*\*Ejecución:\*\* run-epic'; then
-    E_ERR=''
+    E_ERR=''; E_WARN=''
     grep -q '^> \*\*Rama base:\*\*' "$EP" \
         && E_ERR="$E_ERR  P10 épica run-epic con «Rama base»: la rama es epic/$E y no cabe además una rama base (quita una de las dos)$NL"
     cfgn() { # VAR DEFECTO: el entorno gana; si no, .ai/project/verify.conf («VAR=n» o «VAR=${VAR:-n}»)
@@ -211,6 +211,9 @@ if [ -f "$EP" ] && head -n 40 "$EP" | grep -q '^> \*\*Ejecución:\*\* run-epic';
         cola=''
         case $tipo in operación|'validación externa') cola=1 ;; esac
         printf '%s\n' "$crit" | grep -qE '^[[:space:]]*- \[[ xX]\] \[(humano|entorno)\]' && cola=1
+        if printf '%s\n' "$crit" | grep -qE '^[[:space:]]*- \[[ xX]\] \[(humano|entorno)\]'; then
+            E_WARN="$E_WARN  P10 phase-$f: casilla [humano]/[entorno] de fase; se retira en core 3.0.0 (docs/plan-test-epic.md §Contrato nuevo: /test-epic, casilla del Criterio de cierre de la épica o «No verificado aquí»)$NL"
+        fi
         if [ -n "$cola" ]; then TAIL=$TAIL$f' '
         elif [ -n "$TAIL" ]; then
             E_ERR="$E_ERR  P10 phase-$f es de código y va detrás de la cola [humano]/[entorno]/operación (fase(s) ${TAIL% }): esas sólo van al final$NL"
@@ -226,6 +229,9 @@ if [ -f "$EP" ] && head -n 40 "$EP" | grep -q '^> \*\*Ejecución:\*\* run-epic';
         printf '  ✗ epic-plan (run-epic)\n'; printf '%s' "$E_ERR" | sed 's/^/    /'
         ERRS=$((ERRS + $(printf '%s' "$E_ERR" | wc -l)))
     else printf '  ✓ epic-plan (run-epic: %s fase(s), tope %s)\n' "$NPH" "$MAXP"; fi
+    if [ -n "$E_WARN" ]; then
+        printf '  ⚠ epic-plan (run-epic): contrato antiguo (aviso sin coste hasta core 3.0.0: no cuenta con --strict)\n'; printf '%s' "$E_WARN" | sed 's/^/    /'
+    fi
 fi
 for ph in "$AI/epics/$E"/phase-*.md; do
     [ -f "$ph" ] || continue

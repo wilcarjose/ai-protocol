@@ -3,6 +3,25 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.63.0] — 2026-12-06
+
+### Añadido
+
+- Plantilla de runbook de prueba, `docs/runbooks/test-epic.template.md`: `n. <qué se hace> → <qué debe verse>`, sección
+  «Entorno» y hueco «Error observado» por paso. Es el guion que `/test-epic` lee (la skill ya la nombra).
+
+### Cambiado
+
+- **Preparación de la retirada de `ESPERA_EVIDENCIA` y de `[humano]`/`[entorno]` de fase (core 3.0.0).** Aditivo: los dos
+  mundos conviven y nada pasa a fallar. `bin/check-docs.sh` avisa, por cada fase en `ESPERA_EVIDENCIA` o con casillas
+  `[humano]`/`[entorno]`, de que el contrato se retira, remite a `docs/plan-test-epic.md §Contrato nuevo` y dice cómo salir
+  (pasar la fase a `HECHA`; la evidencia de un tercero, a casilla del «Criterio de cierre» de la épica; lo que no se pudo
+  comprobar aquí, a «No verificado aquí» en RESULTADOS con fila de BACKLOG). `bin/check-plan.sh` (P10) avisa de lo mismo.
+  Los avisos se imprimen pero no cuentan con `--strict`: hasta 3.0.0 no rompen ninguna CI. Una fase `HECHA` sin
+  `ESPERA_EVIDENCIA` sigue siendo válida. `plan-phase` y `plan-epic` marcan las casillas como en desuso.
+- Los stacks no cambian (su rango de core `>=2.60.0 <3.0.0` admite 2.63.0). Línea base de contexto: plan-fase +218
+  caracteres (+0,3 %); el resto igual. Plan: `docs/plan-test-epic.md`, PR 1b-i.
+
 ## [2.62.0] — 2026-12-06
 
 ### Añadido
