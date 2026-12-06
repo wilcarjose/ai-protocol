@@ -1,6 +1,6 @@
 {
   "name": "core",
-  "version": "2.62.0",
+  "version": "2.63.0",
   "files": [
     ".ai/WORKFLOW.md",
     ".ai/handoffs/README.md",
@@ -69,6 +69,7 @@
     ".ai/project/GLOSSARY.md",
     ".ai/project/README.md",
     ".ai/project/SENSITIVE-ZONES.md",
-    "docs/runbooks/release.md"
+    "docs/runbooks/release.md",
+    "docs/runbooks/test-epic.template.md"
   ]
 }

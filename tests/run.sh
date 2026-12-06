@@ -1721,6 +1721,20 @@ test_run_epic_contract() {
     if [ "$rc" = 0 ] && printf '%s\n' "$out" | grep -qF '✓ epic-plan (run-epic: 1 fase(s), tope 8)'; then
         ok 'check-plan P10: una épica a medias (01 HECHA, 02 ESPERA_EVIDENCIA) pasa y cuenta sólo lo pendiente'
     else fail "check-plan P10: la épica a medias no pasa (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    # Los dos mundos conviven (core 2.63.0, docs/plan-test-epic.md §Contrato nuevo): la fase en ESPERA_EVIDENCIA y las
+    # casillas [humano]/[entorno] avisan —con la receta de salida— pero no rompen ni con --strict.
+    out=$(sh bin/check-docs.sh --strict 2>&1); rc=$?
+    if [ "$rc" = 0 ] && printf '%s\n' "$out" | grep -qF 'fases con el contrato antiguo' \
+       && printf '%s\n' "$out" | grep -qF 'está en ESPERA_EVIDENCIA, un estado que se retira. Para salir: pasa la fase a HECHA'; then
+        ok 'check-docs: una fase en ESPERA_EVIDENCIA avisa cómo salir (HECHA, casilla de épica o BACKLOG) y no falla con --strict'
+    else fail "check-docs no avisa de la ESPERA_EVIDENCIA o falla con --strict (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    cp "$e/phase-02.md" "$WORK/p02.bak"
+    sed 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/' "$e/phase-02.md" > "$WORK/p02.tmp" && cp "$WORK/p02.tmp" "$e/phase-02.md"
+    out=$(sh bin/check-plan.sh 02-paquete 2>&1)
+    if printf '%s\n' "$out" | grep -qF 'phase-02: casilla [humano]/[entorno] de fase; se retira en core 3.0.0'; then
+        ok 'check-plan P10: una casilla [humano]/[entorno] de fase avisa y remite a §Contrato nuevo'
+    else fail 'check-plan P10 no avisa de la casilla [humano]/[entorno]'; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    cp "$WORK/p02.bak" "$e/phase-02.md"
     out=$(EPIC_MAX_PHASES=0 sh bin/check-plan.sh 02-paquete 2>&1); rc=$?
     [ "$rc" = 0 ] && ok 'check-plan P10: un tope 0 inválido vuelve al de por defecto' || fail "check-plan P10: EPIC_MAX_PHASES=0 (salió $rc)"
     for f in 01 02; do edit "$e"/phase-"$f".md 's/^> \*\*Estado:\*\* .*/> **Estado:** LISTA_PARA_EJECUTAR/'; done
