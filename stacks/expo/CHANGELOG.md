@@ -10,6 +10,7 @@ El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.o
 - `.ai/rules/arquitectura.md §6 Al planificar` (nueva): el scroll es de la pantalla, y una sección que era la pantalla entera va en «Modificar» cuando se le añade otra al lado (#323).
 - `.ai/rules/arquitectura.md §6 Al planificar`: un parámetro que se valida con Zod lleva en la fase su forma exacta y si acepta mayúsculas (#312).
 - `.ai/rules/arquitectura.md §Estilos y tema`: `AlertDialogAction` y `AlertDialogCancel` cierran el diálogo antes de su `onPress`; un diálogo que muestra un fallo o no se cierra mientras envía usa `Button` y lleva su `open` (#326).
+- `.ai/rules/arquitectura.md §Estado`: una consulta de datos de la persona lleva `enabled: status === "signedIn"`, porque tras `signOut` una consulta montada se vuelve a pedir con el token muerto (#324).
 
 ## [1.17.0] — 2026-12-02
 

@@ -19,6 +19,8 @@
 - **Lo que es del servidor no se copia a un estado global**: se pide con TanStack Query y se invalida tras la
   mutación que lo cambia. El reintento y el estado sin conexión los lleva su `onlineManager`, conectado a la red, y
   su `focusManager`, a `AppState`.
+- **Una consulta de datos de la persona se apaga al terminar la sesión** (`enabled: status === "signedIn"`):
+  `signOut` vacía la caché, y una consulta aún montada se vuelve a pedir con el token muerto (un 401).
 - **Un formulario valida con el mismo esquema Zod** que describe su entrada. Un 422 del backend se pinta por campo con
   `setError` y el `detail` literal (`.ai/rules/contrato.md §Los errores son datos`).
 - **Las preferencias se leen antes del primer render**, con la API síncrona, para que el tema no parpadee.
