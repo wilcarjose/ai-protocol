@@ -13,6 +13,7 @@ El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.o
 - `.ai/rules/arquitectura.md §Estado`: una consulta de datos de la persona lleva `enabled: status === "signedIn"`, porque tras `signOut` una consulta montada se vuelve a pedir con el token muerto (#324).
 - `.ai/rules/arquitectura.md §Estado`: un componente que observa la consulta de la pantalla se monta con ella, o recibe el dato como prop: con `staleTime` 0 un observador nuevo la vuelve a pedir (#310).
 - `.ai/rules/plataforma.md §Navegación y pantallas`: una hoja que es la única ruta de su carpeta se ve como tarjeta si se abre de entrada (#314).
+- `.ai/rules/tests.md §Tests`: una petición simulada colgada se resuelve al final del test y el `QueryClient` se vacía, o Jest no sale (#307).
 
 ## [1.17.0] — 2026-12-02
 
