@@ -3,7 +3,7 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
-## Sin publicar
+## [1.20.1] — 2026-12-06
 
 Compatible con el núcleo `>=2.60.0 <3.0.0`.
 
