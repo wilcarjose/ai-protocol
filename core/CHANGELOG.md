@@ -22,6 +22,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 
 ### Añadido
 
+- `.claude/skills/phase/SKILL.md §Rama de la fase` y `cierre.md §Entrega`: si el Tech Lead manda ejecutar la fase en una rama que ya tiene PR, se queda en ella, el arranque no crea rama y la entrega no toca el cuerpo del PR (#330).
 - `bin/check-docs.sh`, avisos de cierre (fallan con `--strict`, así que en `bin/verify.sh`), para lo cerrado desde `CLOSE_FROM`: una fila de `.ai/BACKLOG.md` abierta o diferida con `Destino` en una épica `CERRADA` (#337); una fase `HECHA` sin `evidence/<FF>-tokens.txt`, salvo en `/run-epic` (#340); y una viñeta de «Hallazgos fuera de alcance» que no cita su fila (`#NN`) ni dice «descartado» (#317). `CLOSE_FROM=AAAA-MM-DD` en `.ai/project/verify.conf`; por defecto, 2026-12-06.
 
 ### Al actualizar un proyecto

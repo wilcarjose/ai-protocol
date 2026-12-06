@@ -115,6 +115,8 @@ Cada fase se ejecuta en **`phase/<NN-slug>/<FF>`**, y se resuelve antes del Paso
 código de esa rama.
 
 - **Ya estás en ella:** sigue. **Existe y estás en otra:** pregunta si cambias.
+- **El Tech Lead manda ejecutarla en una rama que ya tiene PR** (el upgrade del kit): te quedas en ella. El arranque
+  no crea rama, y la entrega empuja a esa rama y firma sin tocar el cuerpo del PR (`cierre.md §Entrega`).
 - **Está sacada en otro worktree** (`git worktree list --porcelain`): no la uses ni la fuerces. Crea
   `phase/<NN-slug>/<FF>-<sufijo>` (una palabra: `b`, `cloud`) desde `origin/<rama base>`, dilo en una línea y trabaja
   en ella; o pide que liberen la otra. La entrega la empuja con su nombre (`cierre.md §Entrega`).

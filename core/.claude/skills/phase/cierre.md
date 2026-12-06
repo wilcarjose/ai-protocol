@@ -174,7 +174,8 @@ Una orden encadenada no encaja con los permisos de `.claude/settings.json` y, si
      ámbitos de `.ai/RULES.md §Ámbitos de commit`: con squash es el mensaje del commit.
    - **El cuerpo, en español**: el de `.github/pull_request_template.md`, relleno desde el RESULTADO.
    - `HECHA` o `ESPERA_EVIDENCIA`, listo para revisar; `BLOQUEADA` o `VERIFICACION_ROJA`, con `--draft` al final.
-     Si el PR ya existe, el push lo actualiza y el cuerpo se cambia con
+     Si el PR ya existe, el push lo actualiza y el cuerpo se cambia (salvo en una rama con PR que el Tech Lead mandó
+     usar, `.claude/skills/phase/SKILL.md §Rama de la fase`, cuyo cuerpo no se toca) con
      `gh pr edit --body-file .ai/epics/<NN-slug>/evidence/<FF>-pr.md`; si falla (con `gh` 2.45, «Projects (classic) is
      being deprecated», sin cambiar el cuerpo), por la API:
      `gh api -X PATCH repos/<owner>/<repo>/pulls/<N> -F body=@.ai/epics/<NN-slug>/evidence/<FF>-pr.md`.
