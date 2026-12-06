@@ -237,11 +237,24 @@ estropea() {
         2ev|2ek|2eh|2ec) edit .ai/epics/01-demo/phase-02.md 's/^\*\*Fecha:\*\* .*/**Fecha:** 2099-01-01/'
             [ "$1" = 2eh ] && edit .ai/epics/01-demo/phase-02.md 's/^\*\*Fecha:\*\* .*/**Fecha:** 2026-10-01/'
             [ "$1" = 2ec ] && printf 'EVIDENCE_FROM=2100-01-01\n' >> .ai/project/verify.conf
+            mkdir -p .ai/epics/01-demo/evidence && echo t > .ai/epics/01-demo/evidence/02-tokens.txt
             awk_edit .ai/epics/01-demo/phase-02.md '{ print } /^### Verificación$/ { print ""; print "- [x] `bash bin/verify.sh`: VERDE." }'
             if [ "$1" = 2ek ]; then
                 awk_edit .ai/epics/01-demo/phase-02.md '{ print } /^- \[x\] `bash bin\/verify.sh`/ { print "  Salida en `.ai/epics/01-demo/evidence/02-verify.txt`." }'
                 mkdir -p .ai/epics/01-demo/evidence && echo ok > .ai/epics/01-demo/evidence/02-verify.txt
             fi ;;
+        # Lo que deja el cierre, desde CLOSE_FROM: una HECHA sin <FF>-tokens.txt (2tk), con él (2tf), anterior al corte que
+        # fija el proyecto (2tc); un hallazgo fuera de alcance sin su fila (2hf) y con ella, descartado o «Ninguno» (2hk).
+        2tk|2tf|2tc|2hf|2hk) edit .ai/epics/01-demo/phase-02.md 's/^\*\*Fecha:\*\* .*/**Fecha:** 2099-01-01/'
+            [ "$1" = 2tc ] && printf 'CLOSE_FROM=2100-01-01\n' >> .ai/project/verify.conf
+            [ "$1" = 2tk ] || [ "$1" = 2tc ] || { mkdir -p .ai/epics/01-demo/evidence && echo t > .ai/epics/01-demo/evidence/02-tokens.txt; }
+            [ "$1" = 2hf ] && awk_edit .ai/epics/01-demo/phase-02.md '{ print } /^### Hallazgos fuera de alcance$/ { print ""; print "- Algo para más adelante,"; print "  en dos líneas." }'
+            [ "$1" = 2hk ] && awk_edit .ai/epics/01-demo/phase-02.md '{ print } /^### Hallazgos fuera de alcance$/ { print ""; print "- Algo para más adelante:"; print "  la fila #12."; print "- Otra cosa: descartado — no aplica."; print "- Ninguno." }'
+            true ;;
+        # Una fila abierta con Destino en una épica CERRADA: cerrada desde el corte (8x) o antes (8y).
+        8x|8y) [ "$1" = 8x ] && edit .ai/epics/01-demo/phase-02.md 's/^\*\*Fecha:\*\* .*/**Fecha:** 2099-01-01/'
+            mkdir -p .ai/epics/01-demo/evidence && echo t > .ai/epics/01-demo/evidence/02-tokens.txt
+            printf '| 1 | %s | api | interno | 01 | Prueba. | — | abierto |\n' "$DATE" >> .ai/BACKLOG.md ;;
         # Un epic-plan que cita una decisión: que no existe (3n) o que está archivada (3a).
         3n) printf '\nVer D9.\n' >> .ai/epics/01-demo/epic-plan.md ;;
         3a) printf '| D1 | Prueba. | otro | — | fase 01/01 | respondida | A — %s |\n' "$DATE" >> .ai/archive/DOMAIN.md
@@ -430,6 +443,11 @@ guardian_cases() {
     accept  2ek 'fases: bin/verify.sh marcado con su archivo de evidence/'
     accept  2eh 'fases: bin/verify.sh sin evidence/ en una fase anterior al corte'
     accept  2ec 'fases: bin/verify.sh sin evidence/ en una fase anterior al corte que fija el proyecto (EVIDENCE_FROM)'
+    provoke 2tk 'fases: una HECHA desde CLOSE_FROM sin <FF>-tokens.txt'   'falta .ai/epics/01-demo/evidence/02-tokens.txt'
+    accept  2tf 'fases: una HECHA desde CLOSE_FROM con su <FF>-tokens.txt'
+    accept  2tc 'fases: sin <FF>-tokens.txt, anterior al corte que fija el proyecto (CLOSE_FROM)'
+    provoke 2hf 'fases: un hallazgo fuera de alcance sin su fila del backlog' 'no cita su fila del backlog'
+    accept  2hk 'fases: hallazgos fuera de alcance con su fila, descartados o «Ninguno»'
     provoke 3  'épicas: una CERRADA con su cierre sin marcar'        'casilla(s) del «Criterio de cierre» sin marcar'
     provoke 3v 'épicas: todo hecho y marcado, pero EN_CURSO'         'EN_CURSO con todas las fases HECHA y todas las casillas'
     provoke 3n 'épicas: cita una decisión que no existe'             'cita D9, que no existe'
@@ -459,6 +477,8 @@ guardian_cases() {
     provoke 2d 'pospuestas: una pendiente depende de la pospuesta'   'cita la fase 03, que está POSPUESTA'
     accept  3o 'pospuestas: una épica sin empezar con su única fase pospuesta'
     provoke 8  'destinos: «99» en la columna Destino'                '«Destino» es 99'
+    provoke 8x 'destinos: una fila abierta con Destino en una épica CERRADA' 'sigue abierta con «Destino» 01-demo'
+    accept  8y 'destinos: la misma fila, con la épica cerrada antes del corte'
     provoke 9  'stack: otra versión en DECISIONS.md §Stack'          'dice 0.0.0 y el manifiesto dice'
     provoke 9n 'stack: un paquete de RULES.md sin versión'         '(de RULES.md §Stack) no tiene versión'
     provoke 10 'cross-repo: cita un documento del repo hermano'      "cita documentos de «$SIBLING»"

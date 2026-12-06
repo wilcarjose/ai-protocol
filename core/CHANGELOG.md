@@ -15,6 +15,14 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 - `bin/check-plan.sh` P3, P4 y P5: leen también las rutas encadenadas a la primera de una viñeta de «Crear», «Modificar» o «Borrar» (`` `a`, `b` ``, `` `a` y `b` ``), como ya hacía «No tocar». Antes, un archivo que crea una fase anterior y que otra cita en segundo lugar no se veía. P6 ya aceptaba el ámbito de una fase anterior pendiente desde 2.56.0 (#331).
 - `.claude/skills/plan-phase/SKILL.md §Coherencia interna`: el ejemplo de ámbito de un commit de documentación es `docs(<ámbito>)`; `docs(backlog)` se leía como un ámbito registrado y el gate `protocolo` lo rechazaba (#329).
 
+### Añadido
+
+- `bin/check-docs.sh`, avisos de cierre (fallan con `--strict`, así que en `bin/verify.sh`), para lo cerrado desde `CLOSE_FROM`: una fila de `.ai/BACKLOG.md` abierta o diferida con `Destino` en una épica `CERRADA` (#337); una fase `HECHA` sin `evidence/<FF>-tokens.txt`, salvo en `/run-epic` (#340); y una viñeta de «Hallazgos fuera de alcance» que no cita su fila (`#NN`) ni dice «descartado» (#317). `CLOSE_FROM=AAAA-MM-DD` en `.ai/project/verify.conf`; por defecto, 2026-12-06.
+
+### Al actualizar un proyecto
+
+- `bin/protocol-upgrade.sh` escribe `CLOSE_FROM=<hoy>` en `.ai/project/verify.conf` al cruzar core 2.59.0: lo cerrado antes no se mira. Las filas de `.ai/BACKLOG.md` que ya apuntan a una épica cerrada conviene revisarlas a mano (cerrarlas o pasarlas a `Destino` `—`).
+
 ## [2.58.1] — 2026-12-02
 
 `/run-epic` sobre una épica a medias (fases ya cerradas con `/phase`).

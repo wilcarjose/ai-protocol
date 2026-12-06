@@ -988,6 +988,8 @@ test_upgrade() {
     # evidencia vale desde hoy), y uno que ya la tenía no lo recibe.
     if ! grep -q '^EVIDENCE_FROM=' "$d/.ai/project/verify.conf"; then ok 'un proyecto que ya traía core 2.22.0 no recibe EVIDENCE_FROM'
     else fail 'un proyecto que ya traía core 2.22.0 recibió EVIDENCE_FROM'; fi
+    if ! grep -q '^CLOSE_FROM=' "$d/.ai/project/verify.conf"; then ok 'un proyecto que ya traía core 2.59.0 no recibe CLOSE_FROM'
+    else fail 'un proyecto que ya traía core 2.59.0 recibió CLOSE_FROM'; fi
     d=$(up_project evidence) || return
     edit "$d/.ai/protocol.lock" 's/^package core .*/package core 2.21.0/'; up_git "$d" commit -qam old-core; up_git "$d" push -q
     : > "$WORK/$KIT-upgh.log"
@@ -996,6 +998,9 @@ test_upgrade() {
        && printf '%s\n' "$out" | grep -qF 'EVIDENCE_FROM='; then
         ok 'desde antes de core 2.22.0: el upgrade fija EVIDENCE_FROM en .ai/project/verify.conf'
     else fail "el upgrade no fijó EVIDENCE_FROM en un proyecto anterior a core 2.22.0 (salida $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    if grep -q "^CLOSE_FROM=$(date +%Y-%m-%d)\$" "$d/.ai/project/verify.conf" && printf '%s\n' "$out" | grep -qF 'CLOSE_FROM='; then
+        ok 'desde antes de core 2.59.0: el upgrade fija CLOSE_FROM en .ai/project/verify.conf'
+    else fail 'el upgrade no fijó CLOSE_FROM en un proyecto anterior a core 2.59.0'; fi
 
     # Una versión mayor: el PR queda para la persona.
     d=$(up_project major) || return

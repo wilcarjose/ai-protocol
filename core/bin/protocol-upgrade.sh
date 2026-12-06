@@ -250,6 +250,18 @@ if [ "$(level "$was_core" 2.22.0)" != older ] && [ "$(level "$was_core" 2.22.0)"
     } >> .ai/project/verify.conf
     echo "  .ai/project/verify.conf: EVIDENCE_FROM=$(date +%Y-%m-%d) (la regla de la evidencia vale desde hoy)"
 fi
+# Lo mismo con los chequeos de cierre de core 2.59.0 (tokens y hallazgos de una fase HECHA, filas del backlog con
+# Destino en una épica CERRADA): valen desde el upgrade (CLOSE_FROM).
+if [ "$(level "$was_core" 2.59.0)" != older ] && [ "$(level "$was_core" 2.59.0)" != same ] \
+   && [ -f .ai/project/verify.conf ] && ! grep -q '^CLOSE_FROM=' .ai/project/verify.conf; then
+    {
+        printf '\n# CLOSE_FROM — core 2.59.0 avisa de una fase HECHA sin evidence/<FF>-tokens.txt o con un hallazgo fuera de alcance\n'
+        printf '# sin su fila, y de una fila del backlog abierta con Destino en una épica CERRADA. Vale para lo cerrado desde\n'
+        printf '# esta fecha, la del upgrade que trajo los chequeos; lo anterior es historia.\n'
+        printf 'CLOSE_FROM=%s\n' "$(date +%Y-%m-%d)"
+    } >> .ai/project/verify.conf
+    echo "  .ai/project/verify.conf: CLOSE_FROM=$(date +%Y-%m-%d) (los chequeos de cierre valen desde hoy)"
+fi
 
 # La memoria a dieta (core 2.41.0): lo de las épicas cerradas pasa a .ai/archive/ antes de que el guardián lo mire.
 [ -f bin/archive-memory.sh ] && { sh bin/archive-memory.sh | sed 's/^/  /'; }

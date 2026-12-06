@@ -35,7 +35,11 @@
 #                    cerrada desde el 2026-10-23 cuya «Verificación» marca
 #                    bin/verify.sh enlaza el archivo con su salida. Las secciones se
 #                    buscan por su nombre, con o sin número delante
-#                    («## 5. Criterios de éxito»).
+#                    («## 5. Criterios de éxito»). Y, como aviso, una HECHA
+#                    cerrada desde CLOSE_FROM (core 2.59.0, o la fecha de
+#                    .ai/project/verify.conf) tiene su <FF>-tokens.txt (salvo en
+#                    /run-epic) y cada viñeta de «Hallazgos fuera de alcance»
+#                    cita su fila (#NN) o dice «descartado».
 #   3. épicas      — cada epic-plan: estado válido y coherente con el mapa
 #                    (CERRADA = todas HECHA y criterio de cierre marcado); su
 #                    tabla «Fases», en orden y con las mismas fases que el
@@ -56,7 +60,9 @@
 #                    §Esperando evidencia y §Pospuestas con el mapa
 #                    (.claude/skills/phase/SKILL.md §Sincronización
 #                    post-lectura).
-#   8. destinos    — todo «Destino» de BACKLOG.md nombra una épica que existe.
+#   8. destinos    — todo «Destino» de BACKLOG.md nombra una épica que existe;
+#                    y ninguna fila abierta o diferida apunta a una épica
+#                    CERRADA desde CLOSE_FROM (aviso).
 #   9. stack       — cada paquete de .ai/RULES.md §Stack tiene su versión en
 #                    .ai/project/DECISIONS.md §Stack, y cada versión de esa
 #                    tabla coincide con composer.json / package.json.
@@ -90,7 +96,7 @@
 #  16. pospuestas  — ninguna fase pendiente cita en «Depende de» una fase
 #                    POSPUESTA de su épica: su Paso A pararía.
 #
-#   11, 12 y 16 avisan (los dos primeros sacan rutas y secciones de la prosa),
+#   11, 12, 16 y los de cierre de 2 y 8 avisan (los dos primeros sacan rutas y secciones de la prosa),
 #   y sólo bloquean con --strict. El resto son comparaciones exactas y bloquean
 #   siempre. bin/verify.sh lo ejecuta con --strict.
 #
@@ -102,6 +108,8 @@
 #    2. cambia la cabecera de una fase HECHA a EN_CURSO sin tocar el mapa.
 #       Variante: marca `bash bin/verify.sh` en «Verificación» de una HECHA con
 #       «Fecha:» 2026-10-23 o posterior, sin enlazar un archivo de evidence/.
+#       Variante: pon «Fecha:» 2099-01-01 en una HECHA sin evidence/<FF>-tokens.txt,
+#       o escribe «- Algo para más adelante.» en sus «Hallazgos fuera de alcance».
 #    3. en un epic-plan CERRADA, desmarca una casilla del criterio de cierre.
 #       Variante: en una épica con todo HECHA y marcado, deja «Estado: EN_CURSO».
 #    4. escribe «fase 01/99» en .ai/BACKLOG.md.
@@ -111,6 +119,8 @@
 #       BACKLOG ni «Traspaso:».
 #    7. sube en uno «Decisiones abiertas» sin tocar DOMAIN.md.
 #    8. pon «99» en la columna Destino de una fila de BACKLOG.md.
+#       Variante: una fila «abierto» con Destino una épica CERRADA cuyas fases
+#       tienen «Fecha:» 2099-01-01.
 #    9. cambia una versión de la tabla de .ai/project/DECISIONS.md §Stack.
 #   10. escribe «<repo hermano>/docs/x.md» en cualquier .md.
 #   11. cita `bin/no-existe.sh` en CLAUDE.md.
@@ -175,6 +185,13 @@ TPL_PHASE="$AI/templates/phase.template.md"
 EVIDENCE_FROM=2026-10-23
 conf_from=$(sed -n 's/^EVIDENCE_FROM=\([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\).*/\1/p' "$AI/project/verify.conf" 2> /dev/null | tail -n 1)
 [ -z "$conf_from" ] || EVIDENCE_FROM=$conf_from
+# Los chequeos de cierre de core 2.59.0 (una fase HECHA sin <FF>-tokens.txt o con un hallazgo fuera de alcance sin su
+# fila; una fila del backlog abierta con Destino en una épica CERRADA) valen para lo cerrado desde esta fecha, salvo que
+# el proyecto fije la suya con CLOSE_FROM=AAAA-MM-DD en .ai/project/verify.conf (bin/protocol-upgrade.sh la escribe al
+# cruzar core 2.59.0): lo cerrado antes es historia.
+CLOSE_FROM=2026-12-06
+conf_from=$(sed -n 's/^CLOSE_FROM=\([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\).*/\1/p' "$AI/project/verify.conf" 2> /dev/null | tail -n 1)
+[ -z "$conf_from" ] || CLOSE_FROM=$conf_from
 MANIFEST="$ROOT/docs/runbooks/release.md"
 TAB=$(printf '\t')
 
@@ -213,6 +230,8 @@ report() {
     : > "$PROBLEMS"
 }
 rel() { printf '%s' "${1#"$ROOT"/}"; }
+# since <corte> <fecha>: la fecha (sus 10 primeros caracteres, AAAA-MM-DD) es la del corte o posterior.
+since() { [ -n "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$(printf '%.10s' "$2")" | sort | head -n 1)" = "$1" ]; }
 # Las líneas no vacías de $1 en una sola, separadas por espacios y cada una con el prefijo $2.
 inline() { printf '%s\n' "$1" | awk -v p="${2:-}" 'NF { printf "%s%s ", p, $0 }'; }
 
@@ -561,9 +580,29 @@ $f
             bad "$r (HECHA): «Verificación» marca bin/verify.sh y no enlaza ningún archivo de .ai/epics/$e/evidence/ con su salida entera (.claude/skills/phase/cierre.md §Cierre de fase, paso 3)"
         fi
     fi
+
+    # Lo que el cierre deja para medir y para no perder (avisos, desde $CLOSE_FROM): los tokens de la sesión
+    # (cierre.md §Reporte final, punto 6; una fase de /run-epic los deja por épica) y cada hallazgo fuera de alcance con
+    # su fila del backlog o descartado (cierre.md §Cierre de fase, paso 5): lo que sólo está en prosa no llega a nadie.
+    if [ "$fs" = HECHA ] && since "$CLOSE_FROM" "$fecha"; then
+        [ -n "$erun" ] || [ -f "$AI/epics/$e/evidence/$p-tokens.txt" ] \
+            || printf '%s\n' "$r: falta .ai/epics/$e/evidence/$p-tokens.txt (.claude/skills/phase/cierre.md §Reporte final)" >> "$TMPD/closing"
+        awk '/^### Hallazgos fuera de alcance/ { s = 1; next } s && /^#+ / { exit } s' "$TMPD/body" | awk -v r="$r" '
+            function done_() { if (it != "") { t = it; sub(/^[-*][ \t]+/, "", t); low = tolower(t); gsub(/[ \t.]+$/, "", low)
+                if (low !~ /^(ninguno|ninguna|nada|—|-)$/ && it !~ /#[0-9]+/ && low !~ /descartad/)
+                    printf "%s: el hallazgo fuera de alcance «%.60s» no cita su fila del backlog (#NN) ni dice «descartado — <motivo>» (.claude/skills/phase/cierre.md §Cierre de fase, paso 5)\n", r, t }
+                it = "" }
+            /^[-*][ \t]/ { done_(); it = $0; next }
+            /^[ \t]+[^ \t]/ && it != "" { it = it " " $0; next }
+            /^[ \t]*$/ { done_(); next }
+            { done_() }
+            END { done_() }' >> "$TMPD/closing"
+    fi
 done
 report fail 'las fases están bien formadas y coinciden con el mapa' 'problemas en las fases:'
 [ "$skipped" -eq 0 ] || printf '    (%d fase(s) HECHA de épicas CERRADA sin cambios respecto a %s: no se repiten; --all las revisa)\n' "$skipped" "$base"
+[ ! -s "$TMPD/closing" ] || cp "$TMPD/closing" "$PROBLEMS"
+report warn "lo que el cierre deja (tokens, hallazgos con su fila) está, desde $CLOSE_FROM" 'fases HECHA a las que les falta algo del cierre:'
 
 # ── 3. Épicas ───────────────────────────────────────────────────────────────
 printf '◆ épicas (estado frente al mapa, tabla «Fases», ids de DOMAIN.md)\n'
@@ -858,6 +897,22 @@ awk -F'|' '/^\| *[0-9]+ *\|/ { id = $2; d = $6; gsub(/[ \t]/, "", id); gsub(/[ \
     fi
 done
 report fail 'todos los destinos existen' 'destinos que no son una épica:'
+
+# Una fila abierta o diferida cuyo Destino es una épica CERRADA no la recoge nadie: ni la épica, que ya no tiene fases,
+# ni el triaje de /plan-epic, que sólo cuenta las de Destino «—» (cierre.md §Cierre de épica). Desde $CLOSE_FROM (la
+# fecha de cierre de la épica es la más reciente de sus fases).
+awk -F'|' '/^\| *[0-9]+ *\|/ { id = $2; d = $6; st = $(NF - 1); gsub(/[ \t]/, "", id); gsub(/[ \t`]/, "", d); sub(/^[ \t]+/, "", st)
+    if (d != "" && d != "—" && st ~ /^(abierto|diferido)/) print id, d }' "$BACKLOG" | while read -r id d; do
+    nn=$(printf '%s' "$d" | sed -nE 's/^([0-9][0-9])(-[a-z0-9-]+)?$/\1/p')
+    [ -n "$nn" ] || continue
+    for ed in "$AI"/epics/"$nn"-*/; do
+        [ -f "$ed/epic-plan.md" ] && grep -q '^> \*\*Estado:\*\* *CERRADA' "$ed/epic-plan.md" || continue
+        cf=$(sed -n 's/^\*\*Fecha:\*\* *\([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\).*/\1/p' "$ed"/phase-*.md 2> /dev/null | sort | tail -n 1)
+        since "$CLOSE_FROM" "$cf" || continue
+        e=${ed%/}; bad "BACKLOG.md #$id: sigue abierta con «Destino» ${e##*/}, que está CERRADA: ciérrala o vuelve a «—» con una nota"
+    done
+done
+report warn 'ninguna fila abierta apunta a una épica cerrada' 'filas del backlog con Destino en una épica CERRADA (.claude/skills/phase/cierre.md §Cierre de épica):'
 
 # ── 9. Stack ────────────────────────────────────────────────────────────────
 printf '◆ stack (.ai/RULES.md §Stack y .ai/project/DECISIONS.md §Stack frente a composer.json y package.json)\n'
