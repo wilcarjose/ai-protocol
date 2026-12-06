@@ -3,6 +3,35 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.61.0] — 2026-12-06
+
+`/run-epic` corre de principio a fin (PR B de `docs/plan-run-epic-2.md`): un orquestador lanza un ejecutor por fase y sólo
+se para en un STOP & ASK. El relevo del gate deja de ser un corte de sesión y pasa a ser un checkpoint (push) que sigue.
+
+### Añadido
+
+- `.claude/agents/phase-runner.md`: el ejecutor de **una** fase (Sonnet, `maxTurns: 150`, sin `Agent` ni `AskUserQuestion`).
+  Recibe épica, fase, hash de inicio y modo (`fase` o `arreglo`); devuelve `HECHA`, `LISTA`, `ARREGLADO`, `STOP` o `ROJO`.
+  Nunca pregunta, empuja ni abre el PR.
+- `.claude/skills/run-epic/fase.md`: el procedimiento del ejecutor (el antiguo «Bucle de fases», para una fase), con lecturas
+  por trozos, `verify.sh --fast --related <inicio>` antes de las casillas de §5 y STOP & ASK como `STOP`.
+
+### Cambiado
+
+- `.claude/skills/run-epic/SKILL.md`: reescrita como orquestador (no implementa ni lee código; lanza un `phase-runner` por
+  fase, revisa el tramo, pregunta ante `STOP`/`ROJO` y cierra). Del epic-plan sólo lee `## Fases`, `## Relevo` y
+  `## Revisiones de tramo`. Reintenta una vez una salida parcial y luego pregunta si divide la fase. El cierre usa
+  `session-tokens.sh --epic` y marca las casillas del Checklist de `epic-pr.md` que se cumplen.
+- El `RELEVO` de `perf-log.sh gate` y los avisos de tope de `budget-tracker.sh` piden un **checkpoint** (`chore(epic-NN):
+  checkpoint` y push) y seguir; ya no mandan abrir una sesión nueva. La primera palabra del gate no cambia.
+  `phase-brief.sh`, `review/SKILL.md §Tramo`, `plan-epic/SKILL.md`, `CLAUDE.md` y `WORKFLOW.md §STOP & ASK` lo reflejan.
+- `tests/structure.sh`: el tope de `maxTurns` de un subagente sube de 100 a 150 (el del ejecutor).
+
+### Quitado
+
+- `## Relevo → «abre una sesión nueva y lanza /run-epic»` y los `epic-tokens-<FF>.txt` por relevo.
+
+
 ## [2.60.0] — 2026-12-06
 
 Mediciones fiables para `/run-epic` (PR A de `docs/plan-run-epic-2.md`): el log de desempeño deja de mezclar épicas y de

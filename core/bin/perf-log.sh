@@ -18,7 +18,7 @@
 #
 # ◆ USO
 #   sh bin/perf-log.sh gate <slug>
-#       ¿toca relevar la sesión? Lee los contadores del budget-tracker (la sesión más reciente): imprime «RELEVO …» si
+#       ¿toca un checkpoint (push)? Nunca es un corte: se sigue. Lee los contadores del budget-tracker (la sesión más reciente): imprime «RELEVO …» si
 #       el contexto pasa de EPIC_RELAY_CONTEXT (140000) o las llamadas de EPIC_RELAY_TOOLS (120), si no «SEGUIR …». Sale 0.
 #   sh bin/perf-log.sh report [--tramo|--final] <slug>
 #       el reporte (stdout): sólo la épica (commits desde el merge-base con origin/main, o main): fases (entre
@@ -56,7 +56,7 @@ if [ "$cmd" = gate ]; then
     if [ -n "$why" ]; then
         # shellcheck disable=SC2034  # NOW lo lee perf_emit (hooks/lib.sh), que se carga con «source»
         NOW=$(date +%s); perf_on && perf_emit relay "${BF##*budget-}" "$slug" "$why"
-        echo "RELEVO ($why): cierra el tramo, push y relevo"
+        echo "RELEVO ($why): checkpoint (push) y sigue; no abras otra sesión"
     else echo "SEGUIR (contexto $TOK/$MC, llamadas $N/$MT)"; fi
     exit 0
 fi

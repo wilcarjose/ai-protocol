@@ -77,6 +77,6 @@ if [ "${1:-}" = --resumen ] && perf_on; then perf_emit compact "$SID" "$CNT"; fi
     printf 'Presupuesto: %s/%s llamadas de herramienta\n' "$CNT" "$TOPE"
     # shellcheck disable=SC2016  # las comillas simples llevan texto literal (Markdown, «$(» como patrón, JSX), no expansiones
     if in_phase; then printf 'Sigue: primera fila pendiente; `bash bin/verify.sh --fast` por fila (phase/SKILL.md).\n'
-    else printf 'Sigue: la fase activa del puntero; `bash bin/verify.sh --fast` por fila; relevo: `bin/perf-log.sh gate %s`.\n' "$E"; fi
+    else printf 'Sigue: la fase activa del puntero; `bash bin/verify.sh --fast` por fila; checkpoint: `bin/perf-log.sh gate %s` y sigue.\n' "$E"; fi
 }
 exit 0

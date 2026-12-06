@@ -11,7 +11,7 @@
 | PR | Contenido | Versión | Estado |
 |---|---|---|---|
 | A | Mediciones y tests relacionados: t0 de scripts sólo con órdenes reales (`guard-bash`), t0 del ejecutor (`budget-tracker`), `subagent-stop` sin filas «?» y con `ctx`, `perf-log report` sólo de la épica, `session-tokens --epic`, `verify.sh --related <rev>` | core 2.60.0, expo 1.19.0, laravel 3.26.0, nextjs 5.4.0 | en revisión (rama `feat/run-epic-metrics`) |
-| B | Orquestador y ejecutor por fase: agente `phase-runner`, `run-epic/fase.md`, skill reescrita, checkpoint en lugar del relevo | core 2.61.0, stacks minor si cambian | pendiente |
+| B | Orquestador y ejecutor por fase: agente `phase-runner`, `run-epic/fase.md`, skill reescrita, checkpoint en lugar del relevo | core 2.61.0, expo 1.20.0, laravel 3.27.0, nextjs 5.5.0 | en revisión (rama `feat/run-epic-orchestrator`) |
 
 ## Decisiones (resumen)
 
@@ -69,3 +69,28 @@
     nuevos de este PR cuestan unos segundos (`test_perf_log` 48 s, `test_verify_deps` 11 s). Sin shellcheck en el VPS: scripts probados con `dash -n` y la CI hace el resto.
   - Pendiente para el PR B: `perf-log report` ya lee eventos `phase-runner` y `ctx` por ejecutor, pero ningún agente existe aún
     (`core/.claude/agents/phase-runner.md` es del PR B); hasta entonces la columna `ejecutor` sale «—».
+- (6 de diciembre de 2026) **PR B (orquestador y ejecutor por fase), núcleo 2.61.0, expo 1.20.0, laravel 3.27.0, nextjs 5.5.0** —
+  rama `feat/run-epic-orchestrator` desde `origin/main` (con el PR A, #354, dentro). Hecho, por pasos del plan:
+  - **B1 `phase-runner.md`:** frontmatter del plan (`maxTurns: 150`, sin `Agent`/`AskUserQuestion`), alta en `core.json`; cuerpo
+    breve: qué recibe, qué nunca hace y las cinco primeras palabras de su respuesta.
+  - **B2 `run-epic/fase.md`:** el «Bucle de fases» para una fase, con lectura por trozos, `--fast --related <inicio>`, cierre
+    sólo si no es la última (`LISTA` si lo es), STOP como `STOP`/`ROJO` y modo `arreglo`. Alta en `core.json`.
+  - **B3 `run-epic/SKILL.md`:** orquestador. Bucle con `HECHA`/`STOP`/`ROJO`/parcial/`LISTA`, checkpoint en lugar del corte,
+    última fase (revisión, verify completo hasta 3 intentos, close antes del reporte) y cierre único con `session-tokens --epic`
+    y el Checklist de `epic-pr.md` marcado. Sin «abre una sesión nueva».
+  - **B4 textos:** gate de `perf-log.sh` (`RELEVO (…): checkpoint (push) y sigue`), avisos del `budget-tracker`, `phase-brief`,
+    comentarios `EPIC_RELAY_*` de los tres `verify.conf` (de ahí el minor de los stacks), `review/SKILL.md §Tramo`,
+    `plan-epic/SKILL.md`, `CLAUDE.md` y `WORKFLOW.md §STOP & ASK` (en run-epic pregunta el orquestador).
+  - **B5 tests:** `tests/structure.sh` (agente, `fase.md`, alta en `core.json`, `maxTurns`, sin `Agent`/`AskUserQuestion`, sin
+    «sesión nueva» en la skill); `test_hooks` (`phase-runner` commitea y verifica; `guard-write` le sigue protegiendo «No tocar» y
+    el kit; el secreto sigue vetado); piloto sintético (el gate sigue diciendo `RELEVO` y su texto es un checkpoint; el
+    `chore(epic-02): checkpoint` no rompe el resto del piloto, `check-docs` ni `check-protocol`).
+- (6 de diciembre de 2026) **Divergencias plan ↔ código (PR B):**
+  - `tests/structure.sh` limitaba `maxTurns` de un subagente a 100; el plan pide 150. Se subió el tope a 150 (es un límite del
+    lint, no cambia el diseño).
+  - El plan escribía el verify completo como `bash bin/verify.sh > … 2>&1; tail …`: `structure.sh` exige órdenes sueltas en las
+    skills (sin `;`, `>` ni `|`). La skill lo dice en prosa (redirigido, y `tail` aparte).
+  - Los `STOP`/`ROJO` del ejecutor y el reintento por salida parcial son contrato de skill, no de código: no hay test de
+    comportamiento del agente (sin e2e en local). El primer uso real en `base-app` es la verificación de punta a punta del plan.
+  - `sh tests/run.sh expo` en verde (0 fallos), 3 min 20 s en total con los grupos en paralelo (como en el PR A: los grupos pesados
+    ya pasaban de 2 min antes). Sin shellcheck: `dash -n`/`bash -n` y el resto, a la CI.
