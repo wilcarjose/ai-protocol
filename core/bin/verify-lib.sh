@@ -7,7 +7,7 @@
 # ◆ USO
 #   bin/verify.sh, que es del stack y la ÚNICA descripción de sus gates y de su
 #   orden, lo carga con «. ./bin/verify-lib.sh» y después:
-#     verify_init "$@"        --fast o --all; el sello, los logs y VERIFY_JOBS
+#     verify_init "$@"        --fast, --all o --related <rev> (implica --fast); el sello, los logs y VERIFY_JOBS
 #     run '<gate>' <orden…>   lanza un gate en el lote abierto
 #     flush                   espera al lote y lo imprime en el orden en que
 #                             se lanzó; el siguiente run abre otro
@@ -52,11 +52,24 @@ verify_abort() {
     exit 130
 }
 
-# verify_init [--fast|--all]: FAST, ALL y DOCS_ONLY; el directorio temporal, los logs y VERIFY_JOBS.
+# verify_init [--fast|--all|--related <rev>]: FAST, ALL, RELATED y DOCS_ONLY; el directorio temporal, los logs y VERIFY_JOBS.
+# --related <rev> implica --fast y deja en RELATED el <rev> (los gates de tests relacionados de cada stack lo leen); un <rev>
+# que no existe, o sin valor, sale 2 con el uso.
 verify_init() {
     FAST=0
     ALL=0
-    case "${1:-}" in --fast) FAST=1 ;; --all) ALL=1 ;; esac
+    RELATED=''
+    while [ $# -gt 0 ]; do
+        case $1 in
+            --fast) FAST=1 ;;
+            --all) ALL=1 ;;
+            --related)
+                [ $# -ge 2 ] && git rev-parse --verify -q "$2^{commit}" > /dev/null 2>&1 \
+                    || { echo "uso: bash bin/verify.sh [--fast | --all | --related <rev>]  («${2:-}» no es una revisión de git)" >&2; exit 2; }
+                RELATED=$2; FAST=1; shift ;;
+        esac
+        shift
+    done
     FAIL=0
     VJ_N=0
     VJ_BATCH=''

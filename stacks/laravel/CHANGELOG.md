@@ -3,6 +3,15 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.26.0] — 2026-12-06
+
+Compatible con el núcleo `>=2.60.0 <3.0.0`. `bin/verify.sh --related <rev>`.
+
+### Añadido
+
+- `bin/verify.sh --related <rev>`: Pest no tiene un equivalente fiable de «los tests relacionados»: lo dice (`tests relacionados: no disponible en Laravel`) y los corre el verify completo. Implica `--fast`, no toca `MIN_TESTS` y un `<rev>` que no existe sale 2.
+
+
 ## [3.25.0] — 2026-12-06
 
 Compatible con el núcleo `>=2.58.0 <3.0.0`. Lo que una fase de Laravel no ve hasta que ejecuta (§7 Al planificar) y `composer audit` en rojo en la base.

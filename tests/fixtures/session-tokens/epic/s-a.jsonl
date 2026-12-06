@@ -1,0 +1,2 @@
+{"type":"user","timestamp":"2026-12-02T10:00:00.000Z","message":{"role":"user","content":"hola"}}
+{"type":"assistant","timestamp":"2026-12-02T10:01:00.000Z","message":{"id":"msg_A1","role":"assistant","model":"claude-sonnet-5-5","content":[{"type":"tool_use","id":"tu1","name":"Agent"}],"usage":{"input_tokens":10,"output_tokens":20,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000}}}

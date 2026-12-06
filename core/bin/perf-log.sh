@@ -13,7 +13,7 @@
 #       ask      un AskUserQuestion
 #       budget   llamadas/tope · 75 | tope
 #       relay    fase · motivo (lo escribe «gate»)
-#       agent    agent_type · modelo · «duración s/tokens de salida»
+#       agent    agent_type · modelo · «duración s/tokens de salida/contexto máx» (los viejos, sólo «dur/out»)
 #   PERF_LOG=0 (entorno o .ai/project/verify.conf) lo apaga. Los hooks no hacen git ni awk extra por llamada.
 #
 # ◆ USO
@@ -21,8 +21,9 @@
 #       ¿toca relevar la sesión? Lee los contadores del budget-tracker (la sesión más reciente): imprime «RELEVO …» si
 #       el contexto pasa de EPIC_RELAY_CONTEXT (140000) o las llamadas de EPIC_RELAY_TOOLS (120), si no «SEGUIR …». Sale 0.
 #   sh bin/perf-log.sh report [--tramo|--final] <slug>
-#       el reporte (stdout): fases (entre «chore(epic-NN): start|resume» y «chore(phase-NN-FF): close»), scripts, agentes
-#       y eventos de relevo/compact/ask/budget. --tramo = desde el último start/resume; --final (por defecto) = todo.
+#       el reporte (stdout): sólo la épica (commits desde el merge-base con origin/main, o main): fases (entre
+#       «chore(epic-NN): start|resume» y el commit exacto «chore(phase-NN-FF): close»; «close fix» no cuenta), con la
+#       columna «ejecutor» (duración/salida/ctx máx del phase-runner de la fase), scripts, agentes y eventos. --tramo = desde el último start/resume; --final (por defecto) = todo.
 #   Los topes: EPIC_RELAY_CONTEXT y EPIC_RELAY_TOOLS, del entorno (gana) o de .ai/project/verify.conf.
 # ─────────────────────────────────────────────────────────────────────────────
 HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 1
@@ -62,29 +63,41 @@ fi
 
 # ── report ──
 NN=${slug%%-*}
-GL=$(git -C "$R_TOP" log --reverse --format='%ct%x09%h%x09%s' 2> /dev/null | awk -F '\t' -v nn="$NN" '
-    $3 ~ ("^chore\\(epic-" nn "\\): (start|resume)") || $3 ~ /^chore\(phase-[0-9]+-[0-9A-Za-z]+\): close/ || $3 ~ /^[a-z]+(\([^)]*\))?!?: / { print "G\t" $0 }')
+# Ventana: sólo lo de esta épica, desde el merge-base con origin/main (o main); sin base —o estando en ella— el historial entero.
+RANGE=''
+for _b in origin/main main; do
+    B=$(git -C "$R_TOP" merge-base HEAD "$_b" 2> /dev/null) || B=''
+    [ -z "$B" ] || break
+done
+if [ -n "$B" ] && [ "$B" != "$(git -C "$R_TOP" rev-parse HEAD 2> /dev/null)" ]; then RANGE="$B..HEAD"; fi
+# shellcheck disable=SC2086  # RANGE vacío o una sola palabra
+GL=$(git -C "$R_TOP" log --reverse --format='%ct%x09%h%x09%s' $RANGE 2> /dev/null | awk -F '\t' -v nn="$NN" '
+    $3 ~ ("^chore\\(epic-" nn "\\): (start|resume)") || $3 ~ ("^chore\\(phase-" nn "-[0-9A-Za-z]+\\): close$") || $3 ~ /^[a-z]+(\([^)]*\))?!?: / { print "G\t" $0 }')
 { printf '%s\n' "$GL"; [ ! -f "$TSV" ] || sed 's/^/E\t/' "$TSV"; } | awk -F '\t' -v mode="$mode" -v nn="$NN" -v slug="$slug" -v br="$R_BR" '
     function dur(s) { return sprintf("%dm%02ds", s / 60, s % 60) }
+    function runner(t) { return t == "phase-runner" || t ~ /[:\/]phase-runner$/ }
     $1 == "G" { ng++; gt[ng] = $2; gh[ng] = $3; gs[ng] = $4; next }
     $1 == "E" { ne++; et[ne] = $2; ev[ne] = $3; es[ne] = $4; e1[ne] = $5; e2[ne] = $6; e3[ne] = $7; next }
     END {
         t0 = 0
+        closere = "^chore\\(phase-" nn "-[0-9A-Za-z]+\\): close$"
         if (mode == "--tramo") for (i = 1; i <= ng; i++) if (gs[i] ~ ("^chore\\(epic-" nn "\\): (start|resume)")) t0 = gt[i]
         printf "# Desempeño de %s (rama %s, %s)\n\n", slug, br, (mode == "--tramo" ? "tramo" : "final")
         print "## Fases"
-        print "| fase | inicio→fin | reloj | commits | Δcontexto |"
+        print "| fase | inicio→fin | reloj | commits | ejecutor (dur/salida/ctx máx) |"
         print "|---|---|---|---|---|"
         prev = 0; cnt = 0; any = 0
         for (i = 1; i <= ng; i++) {
             s = gs[i]
             if (s ~ ("^chore\\(epic-" nn "\\): (start|resume)")) { prev = gt[i]; prevh = gh[i]; cnt = 0; continue }
-            if (s ~ /^chore\(phase-[0-9]+-[0-9A-Za-z]+\): close/) {
+            if (s ~ closere) {
                 if (gt[i] >= t0 && prev > 0) {
                     ph = s; sub(/^chore\(phase-/, "", ph); sub(/\).*$/, "", ph)
-                    c0 = ""; c1 = ""
-                    for (j = 1; j <= ne; j++) if (ev[j] == "ctx" && et[j] >= prev && et[j] <= gt[i]) { if (c0 == "") c0 = e1[j]; c1 = e1[j] }
-                    printf "| %s | %s→%s | %s | %d | %s |\n", ph, prevh, gh[i], dur(gt[i] - prev), cnt + 1, (c0 == "" ? "?" : (c1 - c0))
+                    xd = 0; xo = 0; xc = 0; xn = 0
+                    for (j = 1; j <= ne; j++) if (ev[j] == "agent" && runner(e1[j]) && !used[j] && et[j] > prev && et[j] <= gt[i] + 300) {
+                        used[j] = 1; xn++; split(e3[j], p, "/")
+                        if (p[1] ~ /^[0-9]+$/) xd += p[1]; if (p[2] ~ /^[0-9]+$/) xo += p[2]; if (p[3] ~ /^[0-9]+$/ && p[3] + 0 > xc) xc = p[3] + 0 }
+                    printf "| %s | %s→%s | %s | %d | %s |\n", ph, prevh, gh[i], dur(gt[i] - prev), cnt + 1, (xn ? dur(xd) "/" xo "/" xc : "—")
                     any = 1
                 }
                 prev = gt[i]; prevh = gh[i]; cnt = 0; continue
@@ -100,11 +113,14 @@ GL=$(git -C "$R_TOP" log --reverse --format='%ct%x09%h%x09%s' 2> /dev/null | awk
         for (k in sn) printf "| %s | %d | %s | %s | %d |\n", k, sn[k], dur(st[k]), dur(sm[k]), sf[k]
         print ""
         print "## Agentes"
-        print "| agent_type | n | modelo | duración | tokens salida |"
-        print "|---|---|---|---|---|"
+        print "| agent_type | n | modelo | duración | tokens salida | ctx máx |"
+        print "|---|---|---|---|---|---|"
         for (j = 1; j <= ne; j++) if (ev[j] == "agent" && et[j] >= t0) {
-            k = e1[j]; an[k]++; am[k] = e2[j]; split(e3[j], p, "/"); if (p[1] ~ /^[0-9]+$/) ad[k] += p[1]; if (p[2] ~ /^[0-9]+$/) at[k] += p[2] }
-        for (k in an) printf "| %s | %d | %s | %s | %d |\n", k, an[k], am[k], dur(ad[k]), at[k]
+            k = e1[j] SUBSEP e2[j]; an[k]++; split(e3[j], p, "/")
+            if (p[1] ~ /^[0-9]+$/) ad[k] += p[1]; if (p[2] ~ /^[0-9]+$/) at[k] += p[2]
+            if (p[3] ~ /^[0-9]+$/) { if (p[3] + 0 > ac[k] + 0) ac[k] = p[3] + 0; acs[k] = 1 }
+            if (runner(e1[j]) && p[3] ~ /^[0-9]+$/ && p[3] + 0 > mxr) mxr = p[3] + 0 }
+        for (k in an) { split(k, kk, SUBSEP); printf "| %s | %d | %s | %s | %d | %s |\n", kk[1], an[k], kk[2], dur(ad[k]), at[k], (acs[k] ? ac[k] : "—") }
         print ""
         print "## Eventos"
         nc = nk = na = nb = nr = 0; mx = 0
@@ -117,7 +133,7 @@ GL=$(git -C "$R_TOP" log --reverse --format='%ct%x09%h%x09%s' 2> /dev/null | awk
             else if (ev[j] == "ctx" && e1[j] + 0 > mx) mx = e1[j] + 0
         }
         printf "- commits registrados: %d · compactaciones: %d · preguntas (ask): %d · avisos de tope: %d · relevos: %d\n", ncm, nk, na, nb, nr
-        printf "- contexto máximo medido: %d tokens\n", mx
+        printf "- contexto máximo medido (sesión principal): %d tokens · del mayor ejecutor: %s\n", mx, (mxr ? mxr " tokens" : "—")
         if (rl != "") print substr(rl, 2)
     }'
 exit 0

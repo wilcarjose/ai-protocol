@@ -10,6 +10,12 @@
 #                                 suite): el de cada commit de fila
 #                                 (.claude/skills/phase/SKILL.md §Commits
 #                                 durante la fase)
+#   bash bin/verify.sh --related <rev>
+#                                 --fast y además los tests relacionados con
+#                                 lo que cambió desde <rev> (git diff <rev>..HEAD):
+#                                 en Laravel no hay equivalente fiable: lo dice y
+#                                 los corre el verify completo.
+#                                 No toca MIN_TESTS. Un <rev> que no existe sale 2.
 #   Sirve igual `sh bin/verify.sh`: está escrito en POSIX sh porque la imagen
 #   habitual de PHP (php:*-alpine) no trae bash.
 #
@@ -190,6 +196,12 @@ tests_gate() {
     [ "$count" -ge "$MIN_TESTS" ] || { echo "el conteo de tests bajó: $count < $MIN_TESTS"; return 1; }
 }
 
+# Con --related <rev>: Pest no tiene un equivalente fiable de «los tests relacionados»; los corre el verify completo.
+# shellcheck disable=SC2329  # se invoca a través de run()
+related_gate() {
+    echo 'tests relacionados: no disponible en Laravel (los corre el verify completo)'
+}
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Gates — barato primero, en lotes
 # ─────────────────────────────────────────────────────────────────────────────
@@ -219,6 +231,7 @@ if [ "$FAST" -eq 0 ]; then
     flush
 else
     printf '\n▸ dependencias y suite  (omitidas con --fast; el cierre de una fase exige el verify completo)\n'
+    if [ -n "$RELATED" ]; then run 'tests' related_gate; flush; fi
 fi
 
 verify_finish

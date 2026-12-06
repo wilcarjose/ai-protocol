@@ -1,0 +1,1 @@
+{"type":"assistant","message":{"id":"msg_R1","role":"assistant","model":"claude-sonnet-5-5","content":[{"type":"text","text":"x"}],"usage":{"input_tokens":5,"output_tokens":50,"cache_creation_input_tokens":0,"cache_read_input_tokens":500}}}
