@@ -131,6 +131,7 @@ if ! quiet "$WORK/create.log" npx --yes "create-expo-app@$EXPO_APP_VERSION" "$AP
             delete a.expo.web;
             a.expo.platforms = ["ios", "android"];
             a.expo.runtimeVersion = { policy: "fingerprint" };
+            a.expo.experiments = { ...a.expo.experiments, typedRoutes: true };
             fs.writeFileSync("app.json", JSON.stringify(a, null, 2) + "\n");
         ' "$ROOT/tests/fixtures/expo/package.json" \
         && quiet "$WORK/install.log" npm install --no-audit --no-fund \
@@ -200,6 +201,19 @@ if [ -z "$(g status --porcelain)" ]; then ok 'verify.sh no deja nada en git stat
 else g status --porcelain | sed 's/^/      /'; fail 'verify.sh ensucia git status'; fi
 
 step 'fallos provocados'
+# Los tipos de las rutas (#315): sin .expo/types, el gate «tipos» los genera antes del tsc, sin esperar al build. Una ruta
+# nueva tiene que salir en router.d.ts tras un --fast.
+rm -rf "$APP/.expo/types"
+printf 'export default function Nueva() {\n  return null;\n}\n' > "$APP/src/app/nueva-ruta.tsx"
+(cd "$APP" && sh bin/verify.sh --fast > "$WORK/routes.log" 2>&1)
+if grep -qF '/nueva-ruta' "$APP/.expo/types/router.d.ts" 2> /dev/null; then
+    ok 'tipos: verify.sh --fast genera .expo/types/router.d.ts con la ruta nueva, sin pasar por el build'
+else
+    tail -n 20 "$WORK/routes.log" | sed 's/^/      /'
+    fail 'tipos: verify.sh --fast no genera los tipos de las rutas antes del tsc'
+fi
+fresh 0 > /dev/null
+
 # Una feature que importa de otra: la regla de capas.
 mkdir -p "$APP/src/features/other"
 printf 'import { getDemo } from "@/features/demo";\n\nexport const other = getDemo;\n' > "$APP/src/features/other/index.ts"

@@ -101,6 +101,36 @@ secrets_gate() {
     fi
 }
 
+# Los tipos de las rutas (.expo/types/router.d.ts, con experiments.typedRoutes) tampoco se versionan, y sólo los
+# escriben el servidor de Metro y `expo export`; `expo customize tsconfig.json` no (SDK 58). Sin ellos, tsc falla con una
+# ruta nueva «not assignable to parameter of type…» hasta que el build corre, que es después de «tipos» (#315). Esto llama
+# al generador del propio Expo Router (`regenerateDeclarations`, el del servidor) sin hacer el export. Es una API interna:
+# si el proyecto no usa typedRoutes o el módulo no se resuelve, no hace nada y tsc decide.
+# shellcheck disable=SC2329  # se invoca a través de run()
+route_types() {
+    node - "$PWD" <<'JS' || echo 'tipos: no se pudieron generar los tipos de rutas; tsc seguirá con los que haya'
+const path = require("path"), fs = require("fs");
+const root = process.argv[2];
+const from = (m, p) => require.resolve(m, { paths: [p] });
+try {
+    const { exp } = require(from("@expo/config", root)).getConfig(root, { skipSDKVersionRequirement: true });
+    if (!exp.experiments || !exp.experiments.typedRoutes) process.exit(0);
+    const dir = ["src/app", "app"].map((d) => path.join(root, d)).find((d) => fs.existsSync(d));
+    if (!dir) process.exit(0);
+    process.env.EXPO_ROUTER_APP_ROOT = dir;
+    const router = path.dirname(from("expo-router/package.json", root));
+    const mod = require(from("@expo/router-server/build/typed-routes", router));
+    const out = path.join(root, ".expo", "types");
+    fs.mkdirSync(out, { recursive: true });
+    mod.regenerateDeclarations(out, (exp.extra && exp.extra.router) || {});
+} catch (e) {
+    if (e && e.code === "MODULE_NOT_FOUND") process.exit(0);
+    console.error(e && e.message);
+    process.exit(1);
+}
+JS
+}
+
 # Los tipos de className los genera Uniwind de su hoja, y no se versionan: en un clon limpio no existen hasta que algo
 # los genera (Metro, al arrancar, o esto). Después, tsc sobre todo el proyecto.
 # shellcheck disable=SC2329  # se invoca a través de run()
@@ -108,6 +138,7 @@ types_gate() {
     [ -f "$UNIWIND_CSS" ] || { echo "falta $UNIWIND_CSS, la hoja de Uniwind (UNIWIND_CSS de .ai/project/verify.conf)"; return 1; }
     npx --no-install uniwind generate-artifacts --css "$UNIWIND_CSS" --dts "$UNIWIND_DTS" > "$TMPD/uniwind.log" 2>&1 \
         || { cat "$TMPD/uniwind.log"; return 1; }
+    route_types
     npx --no-install tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/verify.tsbuildinfo
 }
 
