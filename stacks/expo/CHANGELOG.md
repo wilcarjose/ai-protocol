@@ -3,6 +3,13 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.0.0] — 2026-12-07
+
+**Cambio rompedor:** requiere el núcleo `>=3.0.0 <4.0.0` (retirada de `ESPERA_EVIDENCIA` y de las casillas `[humano]`/`[entorno]`
+de fase; `core/CHANGELOG.md` 3.0.0 trae la receta de migración). `.ai/templates/phase.template.md` ya no ofrece `[humano]` ni
+`[entorno]`; la prueba a mano va a `/test-epic <NN-slug>`.
+`.ai/rules/tests.md` §2: lo que Jest no ve en un teléfono o emulador deja de ser casilla `[humano]` de la fase y pasa a `/test-epic`.
+
 ## [1.20.1] — 2026-12-06
 
 Compatible con el núcleo `>=2.60.0 <3.0.0`.

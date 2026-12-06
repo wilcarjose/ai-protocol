@@ -6,7 +6,7 @@
 #   0. instalación — no queda ningún «{{RELLENAR» en los documentos normativos
 #                    ni en la capa del proyecto (.ai/project/).
 #   1. puntero     — la cabecera de .ai/STATE.md apunta a la primera fila sin
-#                    HECHA, ESPERA_EVIDENCIA ni POSPUESTA del mapa
+#                    HECHA ni POSPUESTA del mapa
 #                    (.claude/skills/phase/SKILL.md §Estado de una fase); sus
 #                    seis claves aparecen una vez y sin notas detrás; sólo la
 #                    fase activa está EN_CURSO; las filas de cada épica, en
@@ -20,13 +20,11 @@
 #                    «Depende de» sólo cita fases anteriores; RESULTADO vacío si
 #                    no empezó, relleno si se cerró y con los encabezados de la
 #                    plantilla; una HECHA, con todas las casillas de «Criterios
-#                    de éxito» marcadas; casillas «[humano]» sólo fuera del tipo
-#                    código; una ESPERA_EVIDENCIA con sólo casillas «[humano]»
-#                    (operación o validación externa) o «[entorno]» (cualquier
-#                    tipo) abiertas; una POSPUESTA,
+#                    de éxito» marcadas; ninguna fase en ESPERA_EVIDENCIA ni con
+#                    casillas «[humano]»/«[entorno]» (error desde core 3.0.0, con
+#                    la salida); una POSPUESTA,
 #                    con «> **Pospuesta:** AAAA-MM-DD — <motivo>» (y sólo ella);
-#                    una HECHA o
-#                    ESPERA_EVIDENCIA con «Revisión», revisada y sin bloqueantes
+#                    una HECHA con «Revisión», revisada y sin bloqueantes
 #                    abiertos, con sus revisiones numeradas 1, 2, 3… sin
 #                    huecos, y una revisión «reducida» sólo si la fase es
 #                    ligera, de operación o de validación externa; cada
@@ -57,7 +55,7 @@
 #                    o «> **Traspaso:** ninguno — <motivo>».
 #   7. contadores  — la cabecera de STATE.md, §Bloqueo activo y §Pendientes en
 #                    otros repos cuadran con DOMAIN.md y BACKLOG.md, y
-#                    §Esperando evidencia y §Pospuestas con el mapa
+#                    §Pospuestas con el mapa
 #                    (.claude/skills/phase/SKILL.md §Sincronización
 #                    post-lectura).
 #   8. destinos    — todo «Destino» de BACKLOG.md nombra una épica que existe;
@@ -209,6 +207,8 @@ done
 TMPD=$(mktemp -d)
 trap 'rm -rf "$TMPD"' EXIT
 PROBLEMS="$TMPD/problems"
+# Cómo salir de una fase que quedó en ESPERA_EVIDENCIA (estado retirado en core 3.0.0; docs/plan-test-epic.md §Contrato nuevo).
+ESPERA_SALIDA='ESPERA_EVIDENCIA, estado que se retiró en core 3.0.0. Para salir: pasa la fase a HECHA (Estado: y fila del mapa); su evidencia de un tercero va como casilla del «Criterio de cierre» de la épica y lo que este servidor no pudo comprobar, como «No verificado aquí: <qué>» en RESULTADOS con fila de BACKLOG; quita su línea de STATE.md §Esperando evidencia (docs/plan-test-epic.md §Contrato nuevo)'
 : > "$PROBLEMS"
 
 FAIL=0
@@ -317,7 +317,7 @@ done
 report fail 'no queda nada por rellenar' 'la instalación del protocolo no está terminada:'
 
 # ── 1. Puntero de STATE.md ──────────────────────────────────────────────────
-printf '◆ puntero de STATE.md (la fase activa es la primera fila sin HECHA, ESPERA_EVIDENCIA ni POSPUESTA del mapa)\n'
+printf '◆ puntero de STATE.md (la fase activa es la primera fila sin HECHA ni POSPUESTA del mapa)\n'
 
 for key in 'Épica activa' 'Fase activa' 'Archivo de la fase' 'Decisiones abiertas' 'Pendientes en otros repos' 'Última actualización'; do
     n=$(grep -c "^- \*\*$key:\*\*" "$STATE")
@@ -329,17 +329,19 @@ grep -qE '^- \*\*(Épica activa|Fase activa):\*\* *[^ ]+ +[^ ]' "$STATE" \
 grep -qE '^- \*\*Archivo de la fase:\*\* *(`[^`]+`|—) *$' "$STATE" \
     || bad 'STATE.md: «Archivo de la fase» lleva algo más que la ruta entre comillas invertidas (o «—»)'
 
-awk '$3 !~ /^(SIN_PLANIFICAR|LISTA_PARA_EJECUTAR|EN_CURSO|BLOQUEADA|VERIFICACION_ROJA|ESPERA_EVIDENCIA|POSPUESTA|HECHA)$/ { print $1 "/" $2 " " $3 }' "$MAP" \
-    | while read -r r s; do bad "STATE.md §Mapa de fases: $r tiene un estado que no existe («$s»)"; done
+awk '$3 !~ /^(SIN_PLANIFICAR|LISTA_PARA_EJECUTAR|EN_CURSO|BLOQUEADA|VERIFICACION_ROJA|POSPUESTA|HECHA)$/ { print $1 "/" $2 " " $3 }' "$MAP" \
+    | while read -r r s; do
+        if [ "$s" = ESPERA_EVIDENCIA ]; then bad "STATE.md §Mapa de fases: $r está en $ESPERA_SALIDA"
+        else bad "STATE.md §Mapa de fases: $r tiene un estado que no existe («$s»)"; fi
+    done
 
 while read -r e p s; do
     [ "$s" = SIN_PLANIFICAR ] || [ -f "$AI/epics/$e/phase-$p.md" ] \
         || bad "STATE.md §Mapa de fases: $e/$p está $s, pero no existe .ai/epics/$e/phase-$p.md"
 done < "$MAP"
 
-# Una fase que espera la evidencia de la persona, o que la persona pospuso, no retiene el puntero: lo que depende
-# de ella para en su Paso A.
-NEXT=$(awk '$3 != "HECHA" && $3 != "ESPERA_EVIDENCIA" && $3 != "POSPUESTA" { print; exit }' "$MAP")
+# Una fase que la persona pospuso no retiene el puntero: lo que depende de ella para en su Paso A.
+NEXT=$(awk '$3 != "HECHA" && $3 != "POSPUESTA" { print; exit }' "$MAP")
 if [ -z "$NEXT" ]; then
     want_e='—'; want_p='—'; want_f='—'
 else
@@ -427,7 +429,8 @@ $f
     # Una fase cerrada con /phase (deja su <FF>-pr.md, que /run-epic no genera) sigue las reglas de siempre.
     [ -z "$erun" ] || [ ! -f "$AI/epics/$e/evidence/$p-pr.md" ] || erun=''
     case "$fs" in
-        SIN_PLANIFICAR|LISTA_PARA_EJECUTAR|EN_CURSO|BLOQUEADA|VERIFICACION_ROJA|ESPERA_EVIDENCIA|POSPUESTA|HECHA) ;;
+        SIN_PLANIFICAR|LISTA_PARA_EJECUTAR|EN_CURSO|BLOQUEADA|VERIFICACION_ROJA|POSPUESTA|HECHA) ;;
+        ESPERA_EVIDENCIA) bad "$r: está en $ESPERA_SALIDA"; continue ;;
         *) bad "$r: la cabecera no tiene un «> **Estado:**» válido"; continue ;;
     esac
     grep -qE '^> \*\*Estado:\*\* *[A-Z_]+ *$' "$f" || bad "$r: «Estado:» lleva algo más que el estado"
@@ -505,7 +508,7 @@ $f
                 s && /^### / { h = 1; next } s && h && NF > 0 { print; exit }' "$TMPD/body")
             [ -z "$txt" ] || bad "$r ($fs): el RESULTADO tiene contenido («$txt»); una fase que no ha empezado lo deja vacío"
             ;;
-        HECHA|ESPERA_EVIDENCIA|BLOQUEADA|VERIFICACION_ROJA)
+        HECHA|BLOQUEADA|VERIFICACION_ROJA)
             case "$fecha" in
                 [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*) ;;
                 *) bad "$r ($fs): el RESULTADO no tiene «Fecha:» (AAAA-MM-DD); el cierre la rellena siempre" ;;
@@ -518,26 +521,9 @@ $f
             ;;
     esac
 
-    # La evidencia que sólo puede dar la persona («- [ ] [humano] …») es de operación o de validación externa. La de un
-    # criterio que se puede ejecutar tal como está escrito pero no donde corre la fase («- [ ] [entorno] …»: un VPS sin
-    # Docker) vale en cualquier tipo, también en el de código. Es lo único que una ESPERA_EVIDENCIA deja abierto
-    # (.claude/skills/phase/cierre.md §Evidencia humana).
-    phase_section "$f" 'Criterios de éxito' | strip_comments - > "$TMPD/crit"
-    # shellcheck disable=SC2046  # tres números, partidos a propósito
-    set -- $(awk '/^- \[[ x]\] \[humano\]/ { h++ } /^- \[ \] \[humano\]/ { ho++ } /^- \[ \] \[entorno\]/ { eo++ }
-        /^- \[ \]/ && !/^- \[ \] \[humano\]/ && !/^- \[ \] \[entorno\]/ { a++ }
-        END { print h + 0, ho + 0, a + 0, eo + 0 }' "$TMPD/crit")
-    hum=$1; hum_open=$2; auto_open=$3; ent_open=$4
-    [ "$tipo" != código ] || [ "$hum" -eq 0 ] \
-        || bad "$r: tiene casillas [humano] y es de tipo código; la evidencia humana es de operación o validación externa"
-    if [ "$fs" = ESPERA_EVIDENCIA ]; then
-        [ $((hum_open + ent_open)) -gt 0 ] || bad "$r (ESPERA_EVIDENCIA): no tiene ninguna casilla [humano] ni [entorno] abierta; sin evidencia que esperar, se cierra HECHA"
-        [ "$auto_open" -eq 0 ] || bad "$r (ESPERA_EVIDENCIA): $auto_open casilla(s) sin [humano] ni [entorno] sin marcar; sólo se espera la evidencia de fuera"
-    fi
-
     # La revisión (.claude/skills/review/SKILL.md): una fase que la IA dio por terminada pasó por /review y no deja
     # bloqueantes abiertos. Las fases escritas antes de que la plantilla tuviera «Revisión» no la llevan.
-    case "$fs" in HECHA|ESPERA_EVIDENCIA)
+    case "$fs" in HECHA)
         if [ -z "$erun" ] && rev=$(phase_section "$f" 'Revisión'); then
             rev=$(printf '%s\n' "$rev" | strip_comments -)
             printf '%s\n' "$rev" | grep -q '^\*\*Revisión [0-9]' \
@@ -856,19 +842,6 @@ tbl_ids=$(section "$STATE" 'Pendientes en otros repos' | grep -oE '^\| *#[0-9]+'
 want_ids=$(awk '{ print $1 }' "$TMPD/xpend" | sort -u)
 [ "$tbl_ids" = "$want_ids" ] \
     || bad "STATE.md §Pendientes en otros repos lista «$(inline "$tbl_ids" '#')» y BACKLOG.md tiene abiertas «$(inline "$want_ids" '#')»"
-# Las fases que esperan la evidencia de la persona: el puntero las salta, así que STATE.md las nombra. Una
-# instalación anterior a ESPERA_EVIDENCIA no tiene la sección: sólo hace falta cuando hay alguna.
-want_w=$(awk '$3 == "ESPERA_EVIDENCIA" { print $1 "/" $2 }' "$MAP" | sort -u)
-if grep -q '^## Esperando evidencia' "$STATE"; then
-    esp=$(strip_comments "$STATE" | awk 'index($0, "## Esperando evidencia") == 1 { f = 1; next } f && /^## / { exit } f')
-    have_w=$(printf '%s\n' "$esp" | grep -oE '[0-9][0-9]-[a-z0-9-]+/[0-9][0-9][a-z]?' | sort -u)
-    [ "$have_w" = "$want_w" ] \
-        || bad "STATE.md §Esperando evidencia nombra «$(inline "$have_w")» y las fases en ESPERA_EVIDENCIA del mapa son «$(inline "$want_w")»"
-    [ -n "$want_w" ] || printf '%s\n' "$esp" | grep -q 'Ninguna' \
-        || bad 'STATE.md §Esperando evidencia: ninguna fase espera evidencia y la sección no dice «**Ninguna.**»'
-elif [ -n "$want_w" ]; then
-    bad "STATE.md no tiene §Esperando evidencia y el mapa tiene fases en ESPERA_EVIDENCIA ($(inline "$want_w"))"
-fi
 # Las que la persona pospuso: el puntero también las salta, así que STATE.md las nombra. Una instalación anterior a
 # POSPUESTA no tiene la sección: sólo hace falta cuando hay alguna.
 want_s=$(awk '$3 == "POSPUESTA" { print $1 "/" $2 }' "$MAP" | sort -u)
@@ -1214,25 +1187,17 @@ report fail 'toda fase que cambió .env.example dice qué cambia en el .env loca
 done
 report fail 'toda fase HECHA con «Ver en staging» lo rellena' 'fases HECHAS con «Ver en staging» sin rellenar:'
 
-# ESPERA_EVIDENCIA, «[humano]» y «[entorno]» de fase se retiran (docs/plan-test-epic.md §Contrato nuevo). Mientras convivan
-# los dos mundos no son error —una fase HECHA sin ellos sigue válida—, pero cada fase que aún los usa avisa y dice cómo salir.
+# «[humano]» y «[entorno]» de fase se retiraron en core 3.0.0 (docs/plan-test-epic.md §Contrato nuevo). Una fase HECHA
+# se deja como está (es historia); una abierta con esas casillas es error y dice cómo salir. ESPERA_EVIDENCIA se
+# rechaza arriba (mapa y cabecera de la fase).
 for f in "$AI"/epics/*/phase-*.md; do
     [ -f "$f" ] || continue
     fs=$(phase_state "$f"); [ "$fs" != HECHA ] || continue
     r=$(rel "$f")
-    if [ "$fs" = ESPERA_EVIDENCIA ]; then
-        bad "$r: está en ESPERA_EVIDENCIA, un estado que se retira. Para salir: pasa la fase a HECHA (Estado: y fila del mapa); su evidencia de un tercero va como casilla del «Criterio de cierre» de la épica y lo que este servidor no pudo comprobar, como «No verificado aquí: <qué>» en RESULTADOS con fila de BACKLOG; quita su línea de STATE.md §Esperando evidencia"
-    fi
     n=$(phase_section "$f" 'Criterios de éxito' 2> /dev/null | strip_comments - | grep -cE '^- \[[ xX]\] \[(humano|entorno)\]' || true)
-    [ "${n:-0}" -eq 0 ] || bad "$r: $n casilla(s) [humano]/[entorno] de fase; dejan de existir: la prueba funcional va a /test-epic, la evidencia de un tercero al «Criterio de cierre» de la épica y lo que no se pudo comprobar aquí a «No verificado aquí» en RESULTADOS (docs/plan-test-epic.md §Contrato nuevo)"
+    [ "${n:-0}" -eq 0 ] || bad "$r: $n casilla(s) [humano]/[entorno] de fase; dejaron de existir en core 3.0.0: la prueba funcional va a /test-epic, la evidencia de un tercero al «Criterio de cierre» de la épica y lo que no se pudo comprobar aquí a «No verificado aquí» en RESULTADOS (docs/plan-test-epic.md §Contrato nuevo)"
 done
-# El aviso se imprime pero no suma a WARN: con --strict (la CI de los proyectos) el contrato antiguo no puede romper nada
-# hasta core 3.0.0, donde pasa a error.
-if [ -s "$PROBLEMS" ]; then
-    printf '  ⚠ fases con el contrato antiguo (se retira en core 3.0.0; docs/plan-test-epic.md §Contrato nuevo):\n'
-    sort -u "$PROBLEMS" | sed 's/^/      /'
-else ok 'ninguna fase usa ESPERA_EVIDENCIA ni casillas [humano]/[entorno]'; fi
-: > "$PROBLEMS"
+report fail 'ninguna fase abierta usa casillas [humano]/[entorno]' 'fases con casillas [humano]/[entorno], retiradas en core 3.0.0:'
 
 # ── Veredicto ───────────────────────────────────────────────────────────────
 printf '\n'

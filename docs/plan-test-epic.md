@@ -11,8 +11,8 @@
 |---|---|---|
 | 0 | Diseño: contrato de las fases `[humano]` y forma de `/test-epic` (decisiones de abajo) | **hecho** (6 dic 2026) |
 | 1a | PR A: la skill `/test-epic` (aditivo) | **hecho** (6 dic 2026, core 2.62.0) |
-| 1b-i | PR B-i: prepara la retirada, aditivo (core 2.63.0): avisos, receta de salida y plantilla de runbook | hecho (PR abierto) |
-| 1b-ii | PR B-ii: la retirada en sí (core 3.0.0; `plan-*`, `cierre.md`, scripts, tests, stacks) | pendiente |
+| 1b-i | PR B-i: prepara la retirada, aditivo (core 2.63.0): avisos, receta de salida y plantilla de runbook | **hecho** (7 dic 2026, #360) |
+| 1b-ii | PR B-ii: la retirada en sí (core 3.0.0; `plan-*`, `cierre.md`, scripts, tests, stacks) | hecho (PR abierto; al fusionar, comentar y cerrar #350 y #341) |
 
 ## Lo que piden los issues
 
@@ -174,3 +174,17 @@ Al cerrar 1b se comentan y cierran #350 y #341.
   `STATE.md`, `WORKFLOW.md:111`, `pull_request_template.md`, tres `phase.template.md` y `expo/.ai/rules/tests.md:43-44`
   (stacks suben versión y rango de core), `README.md`, `docs/guia.md`, `docs/modos.md`, línea base a la baja y cierre de
   #350 y #341. Nota: el 1a no subió los stacks (el plan preveía expo 1.21.0, etc.); esa fila ya no aplica.
+- (7 de diciembre de 2026) **Paso 1b-ii hecho (core 3.0.0, rompedor):** lista previa de un explorer (117 líneas en 21 archivos).
+  Hecho: `close-phase.sh` sin `ESPERA_EVIDENCIA` (argumento, puntero, PR en borrador, `§Esperando evidencia` y la sección
+  «Evidencia pendiente» del cuerpo del PR, que quedaba siempre vacía); `check-docs.sh` sin el estado ni su sección, con
+  `ESPERA_EVIDENCIA` y `[humano]`/`[entorno]` de fase como **error** con la salida (fases huérfanas); `check-plan.sh` P10
+  rechaza las casillas; skills (`phase`, `cierre.md` sin §Evidencia humana, `run-epic` sin su cola, `close`, `review`,
+  `reviewer`, `plan-phase`, `plan-epic`), `STATE.md`, `WORKFLOW.md`, `pull_request_template.md`, tres `phase.template.md`,
+  `expo/.ai/rules/tests.md`, README, `docs/guia.md` y `docs/modos.md`. Tests: fixture con la fase 02 `HECHA`; borrados 1e, 7e,
+  2y y 2z; 2h, 2w, 2x y P10 comprueban el rechazo; el caso de aviso del 1b-i comprueba el error. Versiones: core 3.0.0; expo
+  2.0.0, laravel 4.0.0 y nextjs 6.0.0 (rango de core `>=3.0.0 <4.0.0`; mayor porque ya no valen con un core 2.x). Sin permisos
+  nuevos. **Decisión del diseño del 1b-ii:** las fases ya `HECHA` con casillas `[humano]`/`[entorno]` marcadas no se miran (es
+  historia y rompería todas las CI de los proyectos al subir); el error es para las abiertas, como el aviso del 1b-i.
+  Línea base: ejecutor laravel 54542 (−0,9 %), nextjs 56510, expo 59043; cualquiera 5038: dentro del 3 %, no se actualiza.
+  Verificado en local: `structure.sh` y una copia limitada de `run.sh` (laravel: guardián, check-plan, run-epic contract,
+  close, archive, phase-context, incremental); la suite entera y los e2e, a la CI.

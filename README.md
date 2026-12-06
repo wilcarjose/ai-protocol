@@ -12,7 +12,7 @@ una fase al cierre de la épica, para qué sirve cada pieza y un ejemplo de inic
 ## Principios
 
 - **Simple:** sólo lo necesario. Antes de añadir una pieza se busca lo mínimo que cumple el objetivo.
-- **Comprobable:** cada regla se comprueba con un comando o con una casilla `[humano]`. Si no se puede comprobar, se
+- **Comprobable:** cada regla se comprueba con un comando (o, a mano y con la épica cerrada, con `/test-epic`). Si no se puede comprobar, se
   simplifica o se quita.
 - **Mejorado con retroalimentación:** mejorar el protocolo es tarea del ejecutor, que es quien lo recorre. Anota cada
   fricción cuando ocurre, con su evidencia y el archivo que propone cambiar, y al cerrar las envía todas, sin
@@ -493,8 +493,7 @@ con una instalación 1.x real, `tests/fixtures/kit-1x/`). Después, en un commit
    en «Al actualizar un proyecto» del `CHANGELOG.md` de cada stack.
 
 Las fases escritas con la plantilla 1.x siguen pasando el guardián: sin «Tipo» cuentan como de código, y sin
-«Revisión» no se les exige. `.ai/STATE.md` no necesita `§Esperando evidencia` hasta que una fase quede en
-`ESPERA_EVIDENCIA`, ni `§Pospuestas` hasta que la persona pospone una (`POSPUESTA`: el puntero la salta y la épica no
+«Revisión» no se les exige. `.ai/STATE.md` no necesita `§Pospuestas` hasta que la persona pospone una (`POSPUESTA`: el puntero la salta y la épica no
 se cierra mientras siga así).
 
 ## Roles
@@ -507,7 +506,7 @@ Cada rol es una sesión distinta, con su skill, y lee sólo lo que necesita (`bi
 | **Ejecutor** | `/phase` | Una sesión por fase (abajo) |
 | **Revisor** | `/review` | Un subagente de solo lectura que no ve la conversación: compara el diff de la rama con los entregables, los criterios y su evidencia, las reglas, `.ai/project/`, las zonas sensibles y el alcance, y escribe sus hallazgos en la sección «Revisión» de la fase. Con un bloqueante abierto, la fase no se cierra |
 | **Rescate** | `/close` | Documenta lo que de verdad hizo una sesión que se cortó, sin completar nada |
-| **Persona** | — | Responde las preguntas del Paso A y los STOP & ASK, aporta la evidencia `[humano]`, dice al cierre qué mejoraría del protocolo y revisa y fusiona cada PR (después, `/sync-main`) |
+| **Persona** | — | Responde las preguntas del Paso A y los STOP & ASK, prueba a mano con `/test-epic`, dice al cierre qué mejoraría del protocolo y revisa y fusiona cada PR (después, `/sync-main`) |
 
 **`/phase`**, paso a paso:
 
@@ -534,10 +533,10 @@ cualquier rama. No fusiona ni empuja nada: sólo pone al día lo local. En el re
 ## Tipos de tarea y planes externos
 
 - **Tipo de tarea** (`> **Tipo:**` en la cabecera de la fase): `código`, el de siempre; `operación` (scripts,
-  configuración y runbook versionados, y lo que sólo la persona puede comprobar en casillas `[humano]`); o
-  `validación externa`. Una fase de los dos últimos tipos cierra en `ESPERA_EVIDENCIA` hasta que la persona aporta su
-  evidencia (`/phase <epica> <FF>`): el puntero la salta mientras tanto, `STATE.md §Esperando evidencia` la nombra y
-  la épica no se cierra.
+  configuración y runbook versionados); o
+  `validación externa`. Ninguna fase espera evidencia (`ESPERA_EVIDENCIA` y las casillas `[humano]`/`[entorno]` se
+  retiraron en core 3.0.0): cierran `HECHA` con sus criterios automáticos; lo que prueba la persona va a `/test-epic`
+  y la evidencia de un tercero, a una casilla del «Criterio de cierre» de la épica.
 - **Fase ligera** (`> **Modo:** ligero`): uno o dos entregables, sin cambio de contrato ni migraciones; la revisión y
   el cierre son reducidos.
 - **Desde un plan externo:** la persona copia la parte que toca a este repo en `.ai/stages/<id>.md` (una tabla con ID,

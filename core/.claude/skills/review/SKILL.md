@@ -73,7 +73,7 @@ la memoria que el cierre ya escribió (o una revisión anterior) no es parte del
      (`git diff --shortstat <head de la última revisión>..HEAD`). El RESULTADO lo declara en «Qué se hizo», con su
      hash. Si no cumple una, seguimiento.
 
-`bin/check-docs.sh` no deja una fase en `HECHA` ni en `ESPERA_EVIDENCIA` sin revisión, con un bloqueante sin
+`bin/check-docs.sh` no deja una fase en `HECHA` sin revisión, con un bloqueante sin
 marcar o con una revisión reducida que no le corresponde. La revisión entra en el commit de cierre
 (`.claude/skills/phase/cierre.md §Cierre de fase`); lanzada a mano fuera del cierre, no se commitea.
 

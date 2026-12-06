@@ -60,7 +60,7 @@ regla, no es bloqueante.
 3. **Criterios.** El diff permite cumplir cada criterio de éxito tal como está escrito: si uno no se puede cumplir
    con lo que hay, es bloqueante. No compruebas su evidencia, que se escribe después. Si ya hay casillas marcadas,
    cada una tiene su salida en «Verificación» o en su archivo de evidencia y muestra lo que la casilla pide; marcarla
-   con otra prueba, o una `[humano]` o `[entorno]` sin evidencia de la persona, es bloqueante
+   con otra prueba, es bloqueante; una casilla `[humano]` o `[entorno]` en la fase también (se retiraron en core 3.0.0)
    (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`). Lee también el diff del archivo de la fase en su
    `chore(phase-<NN>-<FF>): start` (`git show <hash del start> -- <archivo de la fase>`): un cambio de lo que
    observa un entregable o de un criterio que no es mecánico (§2.10, «Excepción») y no cita la autorización del Tech

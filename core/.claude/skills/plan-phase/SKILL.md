@@ -54,12 +54,11 @@ La cabecera dice `> **Tipo:**` (sin la línea, `código`). `bash bin/verify.sh` 
   proveedor, una prueba con usuarios, una medición en producción). Los entregables son lo que se le entrega y cómo
   se registra su respuesta.
 
-En desuso (se retira en core 3.0.0; `docs/plan-test-epic.md §Contrato nuevo`): no planifiques casillas `[humano]`/`[entorno]` nuevas; `/test-epic` y el Criterio de cierre de la épica las sustituyen. Mientras convivan, en los dos últimos, lo que sólo la persona puede comprobar va en su casilla `- [ ] [humano] <qué evidencia>`:
-quién la aporta, qué tiene que mostrar (una salida, una captura, un enlace) y dónde se pega. La IA no la marca: la
-fase cierra en `ESPERA_EVIDENCIA` hasta que la persona la aporta
-(`.claude/skills/phase/cierre.md §Evidencia humana`). En una fase de código, `bin/check-docs.sh` rechaza
-`[humano]`. Lo que se puede ejecutar tal cual pero no en el entorno donde corre la fase (Docker en un VPS) es una
-casilla `[entorno]`, de cualquier tipo: no se planifica de antemano, la pone la persona si el Paso A lo descubre.
+Sin casillas `[humano]` ni `[entorno]` en una fase: `bin/check-docs.sh` y `check-plan` las rechazan (core 3.0.0,
+`docs/plan-test-epic.md §Contrato nuevo`). La prueba funcional propia se hace con `/test-epic <NN-slug>` cuando la épica
+cierra; la evidencia de un tercero va como casilla del «Criterio de cierre» de la épica (quién la aporta y dónde se pega);
+lo que este servidor no puede comprobar (Docker en un VPS) se declara en RESULTADOS como «No verificado aquí: <qué>», con
+fila de BACKLOG.
 
 ### Fases ligeras
 
@@ -271,8 +270,8 @@ búsquedas y las mediciones que escriben archivos).
      concreto, unos datos) lo nombra, con el motor si importa, y el §2 dice quién lo provee: quien ejecuta no puede
      sustituirlo por otra prueba (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`). Quién lo provee es
      quien diga `.ai/rules/tests.md`: si es la persona, el §2 lo escribe como un bloque «para la persona», con las
-     órdenes listas para pegar. Si sólo lo puede comprobar la persona, es una casilla `[humano]` y la fase no es de
-     código (§Tipos de tarea).
+     órdenes listas para pegar. Si sólo lo puede comprobar la persona, va a `/test-epic` o al Criterio de cierre de la
+     épica (§Tipos de tarea), no a una casilla de la fase.
 2. `sh bin/check-docs.sh --strict` y `sh bin/check-plan.sh <NN-slug> <FF>` en verde.
 3. La fila de la fase en `.ai/STATE.md §Mapa de fases` pasa a `LISTA_PARA_EJECUTAR`, y el puntero de `STATE.md`
    queda donde dice `.claude/skills/phase/SKILL.md §Estado de una fase`: es la fase que ejecutará `/phase` sin

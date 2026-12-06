@@ -3,6 +3,12 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [4.0.0] — 2026-12-07
+
+**Cambio rompedor:** requiere el núcleo `>=3.0.0 <4.0.0` (retirada de `ESPERA_EVIDENCIA` y de las casillas `[humano]`/`[entorno]`
+de fase; `core/CHANGELOG.md` 3.0.0 trae la receta de migración). `.ai/templates/phase.template.md` ya no ofrece `[humano]` ni
+`[entorno]`; la prueba a mano va a `/test-epic <NN-slug>`.
+
 ## [3.27.0] — 2026-12-06
 
 Compatible con el núcleo `>=2.60.0 <3.0.0`. `verify.conf`: `EPIC_RELAY_CONTEXT` y `EPIC_RELAY_TOOLS` piden un checkpoint (push)
