@@ -1165,6 +1165,7 @@ test_signoff() {
     umbral 'MAX_X=3'                   0 'bajar un MAX_* hasta lo sellado no invalida el sello'
     umbral 'MAX_X=2'                   1 'un MAX_* por debajo de lo sellado invalida el sello'
     umbral 'CONTRACT_SPEC=otro.json'   1 'cambiar una línea de verify.conf que no es un umbral invalida el sello'
+    umbral 'PEST_PARALLEL=1'           1 'activar PEST_PARALLEL en verify.conf invalida el sello: la suite corre otra vez'
     umbral 'MIN_TESTS=${Y:-5}'         1 'un umbral que no es un número literal invalida el sello'
     if [ "$(seal metrics)" = 'MIN_TESTS=5 MAX_X=3' ]; then ok 'metrics imprime las métricas del sello'
     else fail "metrics no imprime las métricas del sello: $(seal metrics)"; fi
