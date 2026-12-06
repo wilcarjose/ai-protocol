@@ -78,7 +78,8 @@ mismos nombres y valores:
   Cada retoque se declara en el RESULTADO, porque volver a generarlo lo deshace. El código copiado de otro sitio es
   del proyecto: sus colores pasan a tokens al copiarlo.
 - **Los avisos** son de `sonner-native` y **los diálogos de confirmación**, el `AlertDialog` de RN Reusables, como en
-  la web.
+  la web. Su `AlertDialogAction` y su `AlertDialogCancel` cierran el diálogo antes de su `onPress`: uno que tiene que
+  mostrar un fallo (un 422, un 409) o seguir abierto mientras envía lleva `Button` en el pie y su propio estado `open`.
 
 ---
 
