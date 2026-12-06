@@ -14,6 +14,7 @@ El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.o
 - `.ai/rules/arquitectura.md §Estado`: un componente que observa la consulta de la pantalla se monta con ella, o recibe el dato como prop: con `staleTime` 0 un observador nuevo la vuelve a pedir (#310).
 - `.ai/rules/plataforma.md §Navegación y pantallas`: una hoja que es la única ruta de su carpeta se ve como tarjeta si se abre de entrada (#314).
 - `.ai/rules/tests.md §Tests`: una petición simulada colgada se resuelve al final del test y el `QueryClient` se vacía, o Jest no sale (#307).
+- `.ai/rules/tests.md §Tests`: el estado de un módulo simulado va en la fábrica de `jest.mock` y se alcanza con `jest.requireMock` (#306).
 
 ## [1.17.0] — 2026-12-02
 
