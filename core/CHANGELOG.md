@@ -5,6 +5,10 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 
 ## Sin publicar
 
+### Cambiado
+
+- `.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por listo`: los tests que fijan una cifra o un valor que la fase cambia (opciones de un filtro, un recuento de consultas, un código de error de ejemplo, una cifra del glosario) se buscan con `grep` y van en «Modificar» como cambio autorizado, igual que los que afirman una lista completa (#328, #318).
+
 ### Corregido
 
 - `bin/check-plan.sh` P3, P4 y P5: leen también las rutas encadenadas a la primera de una viñeta de «Crear», «Modificar» o «Borrar» (`` `a`, `b` ``, `` `a` y `b` ``), como ya hacía «No tocar». Antes, un archivo que crea una fase anterior y que otra cita en segundo lugar no se veía. P6 ya aceptaba el ámbito de una fase anterior pendiente desde 2.56.0 (#331).

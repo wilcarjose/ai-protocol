@@ -188,7 +188,9 @@ búsquedas y las mediciones que escriben archivos).
      (`.ai/WORKFLOW.md §Un test existente tendría que cambiar`) y se le pregunta ahora, no en el Paso A: el §7 cita
      qué test cambia y cómo, y el §4 lo lista en «Modificar». Qué aserciones cambian se mide **aplicando el cambio y
      corriendo esos tests**, no leyéndolos. Lo mismo con los tests que **afirman el contenido completo** de una
-     lista, una tabla, un orden o un selector por rol que la fase amplía: se buscan con `grep`, y el §4 los nombra
+     lista, una tabla, un orden o un selector por rol que la fase amplía, y con los que **fijan una cifra o un valor
+     que la fase cambia** (las opciones de un filtro, un recuento de consultas, un código de error usado de ejemplo,
+     una cifra del glosario): se buscan con `grep`, y el §4 los nombra
      como cambio autorizado, con su aserción nueva y la fila del plan de commits en que cambia.
    - **Un entregable que compone un componente compartido, o pasa un dato nuevo por `src/shared/`,** se contrasta
      con lo que ese código admite: las props del componente (¿hay ranura para el contenido?) y el esquema por el que
