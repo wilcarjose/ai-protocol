@@ -31,6 +31,7 @@
 | Ejecutar una épica entera `Ejecución: run-epic`, en una rama y un PR, sin parar salvo STOP & ASK | `/run-epic <NN-slug>` | `.claude/skills/run-epic/SKILL.md` |
 | Revisar la rama de una fase | `/review` | `.claude/skills/review/SKILL.md` |
 | Revisar una épica cerrada | `/review-epic` | `.claude/skills/review-epic/SKILL.md` |
+| Probar a mano una épica cerrada, guiado por la IA | `/test-epic <NN-slug>` | `.claude/skills/test-epic/SKILL.md` |
 | Subir el protocolo, entre fases | `/protocol-upgrade` | `.claude/skills/protocol-upgrade/SKILL.md` |
 | Marcar la sesión como terminada | `/end-session` | `.claude/skills/end-session/SKILL.md` |
 | Volver a main tras un merge | `/sync-main` | `.claude/skills/sync-main/SKILL.md` |

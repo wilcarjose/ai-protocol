@@ -75,9 +75,14 @@
 # punto 10 de RULES.md. plan-fase sube a 71979 (dos viñetas de plan-phase, #308 y #328) y el revisor a 41052. Todo dentro
 # del 3 %; las líneas se actualizan a lo medido para que el margen siga siendo real.
 #
-laravel cualquiera 4893
-laravel ejecutor 54775
-nextjs ejecutor 56743
-expo ejecutor 59276
-laravel plan-fase 71979
-laravel revisor 41052
+# 2026-12-06 (core 2.62.0, /test-epic): cualquiera sube a 5038 (+145, +3,0 %: la fila de /test-epic en la tabla de CLAUDE.md, 117 de ellos; 28 ya iban de más en main;
+# caracteres que leen todas las sesiones; sin ella nadie sabe que la épica cerrada se puede probar con la IA, #350/#341) y el
+# ejecutor a 55054 (laravel), 57022 (nextjs) y 59555 (expo), +279 con esa fila y deriva de main. La skill en sí no se mide: la
+# lee una sesión propia. plan-fase sube a 72258 y el revisor a 41186: lo medido, que ya iba por delante de la línea de main.
+#
+laravel cualquiera 5038
+laravel ejecutor 55054
+nextjs ejecutor 57022
+expo ejecutor 59555
+laravel plan-fase 72258
+laravel revisor 41186

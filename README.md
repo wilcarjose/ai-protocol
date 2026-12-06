@@ -96,7 +96,7 @@ AGENTS.md                 Redirección a CLAUDE.md para Cursor, Codex, aider… 
   protocol.lock           Lo que instaló install.sh: versiones, suma y «kit» o «project» por archivo. [install.sh]
 .claude/
   skills/                 /phase, /close, /plan-epic, /plan-phase, /run-epic, /review,             [núcleo · kit]
-                          /review-epic, /protocol-upgrade, /end-session y /sync-main.
+                          /review-epic, /test-epic, /protocol-upgrade, /end-session y /sync-main.
   agents/reviewer.md      El revisor IA: subagente de solo lectura que compara el diff con la fase.  [núcleo · kit]
   settings.json           Permisos del agente: qué ejecuta sin preguntar y qué nunca (push a main…). [stack · kit]
 .github/

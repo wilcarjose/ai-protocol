@@ -58,7 +58,8 @@
 #                     Sonnet por defecto; plan-epic, plan-phase y review-epic
 #                     mandan las búsquedas a explorer y las mediciones a medidor,
 #                     y plan-epic registra el ámbito de commit de la épica;
-#                     /run-epic cita sus scripts y /review tiene su modo «Tramo».
+#                     /run-epic cita sus scripts y /review tiene su modo «Tramo»;
+#                     /test-epic se entrega, se anuncia en CLAUDE.md y usa rama phase/.
 #
 # ◆ FORMATO DE LOS MANIFIESTOS
 #   JSON con un valor por línea, como lo escribe cualquier formateador: los
@@ -388,7 +389,7 @@ rv=core/.claude/skills/review/SKILL.md
 grep -q 'bin/review-route\.sh' "$rv" || bad "$rv no cita bin/review-route.sh: Opus no puede ser una segunda pasada por rutas sensibles"
 awk '/^4\. \*\*El revisor/ { f = 1; next } f && /^5\. / { exit } f && /CAMBIO AUTORIZADO/ { print "x" }' "$rv" | grep -q . \
     && bad "$rv (paso 4): «CAMBIO AUTORIZADO» no decide el modelo del revisor: lo lleva casi toda fase de una API"
-for sk in plan-epic plan-phase review-epic; do
+for sk in plan-epic plan-phase review-epic test-epic; do
     for ag in explorer medidor; do
         grep -q "\`$ag\`" "core/.claude/skills/$sk/SKILL.md" || bad "core/.claude/skills/$sk/SKILL.md no manda las búsquedas o mediciones a \`$ag\` (general-purpose hereda Opus)"
     done
@@ -406,6 +407,16 @@ grep -q 'close-phase.sh HECHA --epic-run' "$re" || bad "$re no cierra las fases 
 grep -q '^## Tramo' core/.claude/skills/review/SKILL.md || bad 'core/.claude/skills/review/SKILL.md no tiene «## Tramo» (el modo de /run-epic)'
 grep -q 'review/SKILL.md §Tramo' "$re" || bad "$re no remite a review/SKILL.md §Tramo"
 grep -q '^model: sonnet$' core/.claude/agents/reviewer.md || bad 'core/.claude/agents/reviewer.md no corre en Sonnet por defecto'
+
+# /test-epic: la skill existe, el núcleo la entrega, CLAUDE.md la anuncia y escribe donde los stacks permiten.
+te=core/.claude/skills/test-epic/SKILL.md
+[ -f "$te" ] || bad "$te no existe"
+grep -q '"\.claude/skills/test-epic/SKILL\.md"' core/core.json || bad 'core/core.json no entrega .claude/skills/test-epic/SKILL.md'
+grep -q '`/test-epic <NN-slug>`' core/CLAUDE.md || bad 'core/CLAUDE.md no anuncia /test-epic'
+grep -q '^disable-model-invocation: true$' "$te" || bad "$te no es de invocación manual (disable-model-invocation)"
+grep -q 'AskUserQuestion' "$te" || bad "$te no pregunta con AskUserQuestion"
+grep -q 'evidence/test-session-' "$te" || bad "$te no escribe evidence/test-session-<fecha>.md"
+grep -q 'phase/<NN-slug>/test-' "$te" || bad "$te no usa una rama phase/ (un chore/ no está permitido)"
 
 # phase-runner: el ejecutor de /run-epic (maxTurns, sin Agent ni AskUserQuestion), su procedimiento y el orquestador sin corte de sesión.
 pr=core/.claude/agents/phase-runner.md
