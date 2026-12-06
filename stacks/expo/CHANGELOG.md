@@ -8,6 +8,7 @@ El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.o
 ### Añadido
 
 - `.ai/rules/arquitectura.md §6 Al planificar` (nueva): el scroll es de la pantalla, y una sección que era la pantalla entera va en «Modificar» cuando se le añade otra al lado (#323).
+- `.ai/rules/arquitectura.md §6 Al planificar`: un parámetro que se valida con Zod lleva en la fase su forma exacta y si acepta mayúsculas (#312).
 
 ## [1.17.0] — 2026-12-02
 

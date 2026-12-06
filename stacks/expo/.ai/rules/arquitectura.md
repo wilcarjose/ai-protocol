@@ -119,3 +119,4 @@ listo`):
 - **El scroll es de la pantalla**, nunca de una sección. Una fase que añade una sección a una pantalla que ya tiene
   otra comprueba si la existente es la pantalla entera (su propio `ScrollView` o un `KeyboardAvoidingView` con
   `flex-1`): si lo es, su archivo va en «Modificar».
+- **Un parámetro que se valida con Zod** (un token, un código): la fase dice su forma exacta y si acepta mayúsculas.
