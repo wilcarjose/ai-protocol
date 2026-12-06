@@ -15,7 +15,7 @@
 # Fail-open: cualquier error sale 0 sin imprimir nada.
 # ─────────────────────────────────────────────────────────────────────────────
 HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
-# shellcheck source=lib.sh
+# shellcheck source=lib.sh disable=SC1091  # shellcheck corre sin -x
 . "$HERE/lib.sh" 2> /dev/null || exit 0
 
 # Los subagentes tienen su propio maxTurns y su propio contexto: no cuentan.

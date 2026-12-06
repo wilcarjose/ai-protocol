@@ -1,6 +1,6 @@
 {
   "name": "core",
-  "version": "2.59.0",
+  "version": "2.59.1",
   "files": [
     ".ai/WORKFLOW.md",
     ".ai/handoffs/README.md",

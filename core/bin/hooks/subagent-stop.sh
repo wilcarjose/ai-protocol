@@ -7,7 +7,7 @@
 # PERF_LOG distinto de 0. No imprime nada ni bloquea: siempre sale 0.
 # ─────────────────────────────────────────────────────────────────────────────
 HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
-# shellcheck source=lib.sh
+# shellcheck source=lib.sh disable=SC1091  # shellcheck corre sin -x
 . "$HERE/lib.sh" 2> /dev/null || exit 0
 
 CWD=$(json_str cwd)
@@ -39,8 +39,10 @@ if [ -n "$TP" ] && [ -f "$TP" ]; then
         model == "" && match($0, /"model": *"[^"]*"/) { m = substr($0, RSTART, RLENGTH); sub(/^[^:]*: *"/, "", m); sub(/"$/, "", m); model = m }
         match($0, /"output_tokens": *[0-9]+/) { o = substr($0, RSTART, RLENGTH); sub(/^[^:]*: */, "", o); out += o; seen = 1 }
         END { printf "%s %s %s\n", (model == "" ? "?" : model), (first == "" ? "?" : last - first), (seen ? out : "?") }')
+    set -f
     # shellcheck disable=SC2086  # tres palabras sin espacios
-    set -f; set -- $R; set +f
+    set -- $R
+    set +f
     [ $# -eq 3 ] && { MODEL=$1; DUR=$2; TOK=$3; }
     case $MODEL in *[!A-Za-z0-9._:/-]*) MODEL='?' ;; esac
 fi

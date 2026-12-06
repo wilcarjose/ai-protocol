@@ -7,7 +7,7 @@
 # la sesión sigue donde estaba). En una rama epic/<slug> de /run-epic imprime un resumen (fase activa de STATE.md, commits desde origin/main). Fuera de ellas no imprime nada. Nunca sale con 2.
 # ─────────────────────────────────────────────────────────────────────────────
 HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
-# shellcheck source=lib.sh
+# shellcheck source=lib.sh disable=SC1091  # shellcheck corre sin -x
 . "$HERE/lib.sh" 2> /dev/null || exit 0
 
 CWD=$(json_str cwd)
@@ -75,6 +75,7 @@ if [ "${1:-}" = --resumen ] && perf_on; then perf_emit compact "$SID" "$CNT"; fi
             END { printf "§9 pendientes (%d de %d):\n", pend, total; for (i = 1; i <= pend && i <= 8; i++) print line[i] }' "$R_PH"
     fi
     printf 'Presupuesto: %s/%s llamadas de herramienta\n' "$CNT" "$TOPE"
+    # shellcheck disable=SC2016  # las comillas simples llevan texto literal (Markdown, «$(» como patrón, JSX), no expansiones
     if in_phase; then printf 'Sigue: primera fila pendiente; `bash bin/verify.sh --fast` por fila (phase/SKILL.md).\n'
     else printf 'Sigue: la fase activa del puntero; `bash bin/verify.sh --fast` por fila; relevo: `bin/perf-log.sh gate %s`.\n' "$E"; fi
 }

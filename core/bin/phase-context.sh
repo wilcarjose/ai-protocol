@@ -45,6 +45,7 @@ ARC_BK=$AI/archive/BACKLOG.md; [ -f "$ARC_BK" ] || ARC_BK=/dev/null
 BK=$AI/BACKLOG.md; [ -f "$BK" ] || BK=/dev/null
 
 # Comentarios HTML fuera, de una línea o de varias. Se pega delante de cada programa awk que los quita.
+# shellcheck disable=SC2016  # las comillas simples llevan texto literal (Markdown, «$(» como patrón, JSX), no expansiones
 NOCOM='
     function nocom(   s, e, rest) {
         if (incom) { e = index($0, "-->"); if (e == 0) return 0; $0 = substr($0, e + 3); incom = 0 }
@@ -91,11 +92,13 @@ for e in "$AI"/epics/*/; do [ -d "$e" ] && { e=${e%/}; ALL="$ALL ${e##*/}"; }; d
 
 # ── 1. La fase ──────────────────────────────────────────────────────────────
 if [ -z "$E" ]; then
+    # shellcheck disable=SC2016  # las comillas simples llevan texto literal (Markdown, «$(» como patrón, JSX), no expansiones
     printf '# Contexto en frío — sin fase activa\n\nNinguna fase activa en `.ai/STATE.md`: lo que sigue es la memoria del proyecto.\n'
 else
     PH=$AI/epics/$E/phase-$FF.md
     printf '# Contexto en frío — %s%s\n\n## Fase\n\n' "$E" "${FF:+/$FF}"
     if [ -z "$FF" ]; then
+        # shellcheck disable=SC2016  # las comillas simples llevan texto literal (Markdown, «$(» como patrón, JSX), no expansiones
         printf 'Épica `%s` (sin fase).\n' "$E"
     elif [ -f "$PH" ]; then
         awk -v p=".ai/epics/$E/phase-$FF.md" '
@@ -104,6 +107,7 @@ else
             /^## / { exit }
             END { printf "`%s` · Estado: %s · Depende de: %s\n", p, st, (dep == "" ? "—" : dep) }' "$PH"
     else
+        # shellcheck disable=SC2016  # las comillas simples llevan texto literal (Markdown, «$(» como patrón, JSX), no expansiones
         printf '`.ai/epics/%s/phase-%s.md` · (la fase aún no existe)\n' "$E" "$FF"
     fi
 fi
@@ -134,6 +138,7 @@ if [ -n "$E" ] && [ -n "$FF" ]; then
     if [ -z "$PREV" ]; then
         echo 'Es la primera fase de la épica.'
     elif ! sh "$ROOT/bin/handoff.sh" "$E" "$PREV" 2> /dev/null; then
+        # shellcheck disable=SC2016  # las comillas simples llevan texto literal (Markdown, «$(» como patrón, JSX), no expansiones
         printf 'La fase %s no lo dejó escrito (sin cerrar): `.ai/epics/%s/phase-%s.md`.\n' "$PREV" "$E" "$PREV"
     fi
 fi

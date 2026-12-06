@@ -194,6 +194,7 @@ style_case 'un console.log' src/shared/log.ts no-console 'export const log = () 
 style_case 'window.sessionStorage' src/shared/session.ts no-restricted-properties 'export const s = () => window.sessionStorage.getItem("a");'
 style_case 'un color de la paleta entre otras clases de un className' src/app/Box.tsx no-restricted-syntax \
     'export function Box() { return <div className="flex p-2 text-red-500" />; }'
+# shellcheck disable=SC2016  # las comillas simples llevan texto literal (Markdown, «$(» como patrón, JSX), no expansiones
 style_case 'un color de la paleta, con opacidad, en una plantilla' src/app/Box.tsx no-restricted-syntax \
     'export function Box({ x }: { x: string }) { return <div className={`flex ${x} bg-black/50`} />; }'
 style_case 'un color de la paleta en cn()' src/app/Box.tsx no-restricted-syntax \

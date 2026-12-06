@@ -56,6 +56,7 @@ json_str() {
 
 # tool_use_id: TID = el id de la llamada (la última aparición de la clave: en PostToolUse va tras tool_response) o vacío.
 # Sin awk: sólo expansiones de parámetros. Sirve para casar el t0 de PreToolUse con el evento de PostToolUse.
+# shellcheck disable=SC2034  # TID lo leen los hooks que hacen «source» de este archivo
 tool_use_id() {
     TID=''
     case $HOOK_IN in *'"tool_use_id"'*) ;; *) return 0 ;; esac
@@ -154,6 +155,7 @@ perf_on() {
     case ${PERF_LOG:-} in 0) return 1 ;; ?*) return 0 ;; esac
     [ -f "$R_TOP/.ai/project/verify.conf" ] || return 0
     while IFS= read -r _l; do
+        # shellcheck disable=SC2016  # las comillas simples llevan texto literal (Markdown, «$(» como patrón, JSX), no expansiones
         case $_l in 'PERF_LOG=0'|'PERF_LOG=0 '*|'PERF_LOG=0#'*|'PERF_LOG=${PERF_LOG:-0}'*) return 1 ;; esac
     done < "$R_TOP/.ai/project/verify.conf" 2> /dev/null
     return 0
@@ -191,6 +193,7 @@ is_secret() {
 # MODO cmd:  CMD es una orden de shell; imprime lo mismo si ESCRIBE (marca de escritura) sobre una ruta protegida.
 # Lee todo de ENVIRON (las barras invertidas del payload no pasan por -v).
 prot_awk() {
+    # shellcheck disable=SC2097,SC2098  # «X=$X awk …»: es para exportar X a ENVIRON; el «$LOCKF» final es un argumento, no una lectura del export
     LOCKF=$LOCKF PHF=${PHF:-} TOP=$R_TOP TARGET=${TARGET:-} CMD=${CMD:-} awk -v mode="$1" '
         function norm(p) { sub(/^\.\//, "", p); return p }
         function glob2re(g,   r, i, c) {
