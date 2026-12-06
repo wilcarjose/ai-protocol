@@ -108,3 +108,14 @@ El nivel exigido es el de `.ai/project/CROSS-CUTTING.md §Accesibilidad`; esto e
 - **Nada pesado en el render**: lo que se calcula de los datos, en el `select` de la consulta o fuera del componente.
 - **El bundle tiene presupuesto**: el gate «build» mide el de cada plataforma frente a `BUNDLE_MAX_KB` de
   `.ai/project/verify.conf`, que sólo se relaja con una decisión en `.ai/DOMAIN.md`.
+
+---
+
+## 6. Al planificar
+
+Lo que una fase de este stack no ve hasta que ejecuta (`.claude/skills/plan-phase/SKILL.md §Antes de dar el plan por
+listo`):
+
+- **El scroll es de la pantalla**, nunca de una sección. Una fase que añade una sección a una pantalla que ya tiene
+  otra comprueba si la existente es la pantalla entera (su propio `ScrollView` o un `KeyboardAvoidingView` con
+  `flex-1`): si lo es, su archivo va en «Modificar».
