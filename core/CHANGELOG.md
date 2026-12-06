@@ -3,6 +3,12 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Corregido
+
+- `.claude/skills/plan-phase/SKILL.md §Coherencia interna`: el ejemplo de ámbito de un commit de documentación es `docs(<ámbito>)`; `docs(backlog)` se leía como un ámbito registrado y el gate `protocolo` lo rechazaba (#329).
+
 ## [2.58.1] — 2026-12-02
 
 `/run-epic` sobre una épica a medias (fases ya cerradas con `/phase`).

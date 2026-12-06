@@ -90,7 +90,7 @@ uno o dos entregables, el contrato sin cambios y, si la plantilla lo pide, «Mig
   que la épica no registró (una fase suelta), lista `.ai/project/COMMIT-SCOPES.md` en «Modificar» y su registro va en
   la **primera** fila del Plan de commits (`bin/check-protocol.sh` falla en el primer commit que lo usa; las fases
   siguientes lo dan por registrado, P6). Una fase que instala una dependencia lista `.ai/project/DECISIONS.md` en «Modificar»
-  (`.ai/WORKFLOW.md §Dependencia nueva`). **Cada ámbito del «Plan de commits»**, también el de `docs(backlog): …`, es
+  (`.ai/WORKFLOW.md §Dependencia nueva`). **Cada ámbito del «Plan de commits»**, también el de un `docs(<ámbito>): …` (`backlog` no es un ámbito), es
   un transversal de `.ai/RULES.md §Ámbitos de commit`, `phase-<NN>-<FF>`, uno de `.ai/project/COMMIT-SCOPES.md` o
   uno que la primera fila registra (P6 de `bin/check-plan.sh`).
 - **Tests donde puedan ejecutarse.** Cada test va en la suite que puede ejecutarlo (`.ai/rules/tests.md`). Nunca
