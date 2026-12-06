@@ -8,7 +8,8 @@ disable-model-invocation: true
 # /run-epic — una épica, una rama, un PR
 
 Argumentos: `$ARGUMENTS` (el slug de la épica). Sólo vale si su `epic-plan.md` dice `> **Ejecución:** run-epic`
-(sin `Rama base`: `sh bin/check-plan.sh <slug>` lo comprueba, P10). Si no, usa `/phase`. Sin subagente ejecutor: las fases
+(sin `Rama base`: `sh bin/check-plan.sh <slug>` lo comprueba, P10). Si no lo dice, pregunta (`AskUserQuestion`) entre
+convertirla en una sesión de planificación (`.claude/skills/plan-epic/SKILL.md §Ejecución con run-epic`) y usar `/phase`. Sin subagente ejecutor: las fases
 las haces tú, en esta sesión. Valen las mismas reglas que en `/phase` (`.claude/skills/phase/SKILL.md §Commits durante
 la fase`, `§Verificación`; `.ai/WORKFLOW.md §STOP & ASK`, que sigue vigente: `AskUserQuestion`, y el estado queda en el
 archivo de la fase). Cada orden, suelta (`.claude/skills/phase/cierre.md §Entrega`).
