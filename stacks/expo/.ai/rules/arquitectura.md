@@ -21,6 +21,8 @@
   su `focusManager`, a `AppState`.
 - **Una consulta de datos de la persona se apaga al terminar la sesión** (`enabled: status === "signedIn"`):
   `signOut` vacía la caché, y una consulta aún montada se vuelve a pedir con el token muerto (un 401).
+- **Un componente que observa la consulta que ya observa la pantalla se monta con ella**, no al llegar los datos: con
+  `staleTime` 0, un observador nuevo la vuelve a pedir. Si la pantalla ya tiene el dato, se lo pasa como prop.
 - **Un formulario valida con el mismo esquema Zod** que describe su entrada. Un 422 del backend se pinta por campo con
   `setError` y el `detail` literal (`.ai/rules/contrato.md §Los errores son datos`).
 - **Las preferencias se leen antes del primer render**, con la API síncrona, para que el tema no parpadee.
