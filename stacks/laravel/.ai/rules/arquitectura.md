@@ -272,4 +272,7 @@ listo`):
 - **Una consulta más en un camino existente** (un `preload()`, un `with()`): `grep -rn "DB::listen\|getQueryLog" tests`
   sobre ese camino; el test que fija su recuento va en «Modificar» y en el §7 de la fase. La pantalla del panel que se
   cita se busca por el campo que pinta (el infolist o el formulario), no por el nombre de la página.
+- **Una ruta o un código de error nuevos en el contrato**: Scramble no infiere el 404 de un interruptor, el 429 ni un
+  422 con código propio. La fase lista en sus entregables las respuestas (estado y código) que `docs/contract/openapi.json`
+  tiene que documentar, y un criterio lo comprueba con `jq -e`.
 

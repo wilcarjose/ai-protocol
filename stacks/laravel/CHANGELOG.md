@@ -8,6 +8,7 @@ El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semve
 ### Cambiado
 
 - `.ai/rules/arquitectura.md §7 Al planificar`: una consulta más en un camino existente busca los tests que fijan su recuento (`DB::listen`, `getQueryLog`), y la pantalla del panel se busca por el campo que pinta (#318).
+- `.ai/rules/arquitectura.md §7 Al planificar`: una ruta o un código de error nuevos listan las respuestas que el OpenAPI tiene que documentar, comprobadas con `jq -e` (Scramble no infiere el 404 de un interruptor, el 429 ni un 422 con código propio) (#343).
 
 ## [3.24.0] — 2026-12-02
 
