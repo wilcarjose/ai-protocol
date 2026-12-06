@@ -105,26 +105,37 @@ secrets_gate() {
 # escriben el servidor de Metro y `expo export`; `expo customize tsconfig.json` no (SDK 58). Sin ellos, tsc falla con una
 # ruta nueva «not assignable to parameter of type…» hasta que el build corre, que es después de «tipos» (#315). Esto llama
 # al generador del propio Expo Router (`regenerateDeclarations`, el del servidor) sin hacer el export. Es una API interna:
-# si el proyecto no usa typedRoutes o el módulo no se resuelve, no hace nada y tsc decide.
+# si el proyecto no usa typedRoutes o un módulo no se resuelve, lo dice y tsc decide.
 # shellcheck disable=SC2329  # se invoca a través de run()
 route_types() {
     node - "$PWD" <<'JS' || echo 'tipos: no se pudieron generar los tipos de rutas; tsc seguirá con los que haya'
 const path = require("path"), fs = require("fs");
 const root = process.argv[2];
-const from = (m, p) => require.resolve(m, { paths: [p] });
+const skip = (why) => { console.log("tipos: rutas sin generar (" + why + ")"); process.exit(0); };
+// Un paquete puede no estar en la raíz de node_modules (npm lo anida bajo quien lo pide): se busca desde la raíz, desde
+// expo y desde expo-router.
+const dirs = [root];
+for (const p of ["expo", "expo-router"]) {
+    try { dirs.push(path.dirname(require.resolve(p + "/package.json", { paths: [root] }))); } catch (e) { /* no está */ }
+}
+const find = (m) => {
+    for (const d of dirs) { try { return require.resolve(m, { paths: [d] }); } catch (e) { /* siguiente */ } }
+    return null;
+};
 try {
-    const { exp } = require(from("@expo/config", root)).getConfig(root, { skipSDKVersionRequirement: true });
-    if (!exp.experiments || !exp.experiments.typedRoutes) process.exit(0);
+    const cfg = find("@expo/config");
+    if (!cfg) skip("falta @expo/config");
+    const { exp } = require(cfg).getConfig(root, { skipSDKVersionRequirement: true });
+    if (!exp.experiments || !exp.experiments.typedRoutes) skip("sin experiments.typedRoutes");
     const dir = ["src/app", "app"].map((d) => path.join(root, d)).find((d) => fs.existsSync(d));
-    if (!dir) process.exit(0);
+    if (!dir) skip("ni src/app ni app");
+    const mod = find("@expo/router-server/build/typed-routes");
+    if (!mod) skip("falta @expo/router-server");
     process.env.EXPO_ROUTER_APP_ROOT = dir;
-    const router = path.dirname(from("expo-router/package.json", root));
-    const mod = require(from("@expo/router-server/build/typed-routes", router));
     const out = path.join(root, ".expo", "types");
     fs.mkdirSync(out, { recursive: true });
-    mod.regenerateDeclarations(out, (exp.extra && exp.extra.router) || {});
+    require(mod).regenerateDeclarations(out, (exp.extra && exp.extra.router) || {});
 } catch (e) {
-    if (e && e.code === "MODULE_NOT_FOUND") process.exit(0);
     console.error(e && e.message);
     process.exit(1);
 }

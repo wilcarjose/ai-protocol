@@ -209,7 +209,7 @@ printf 'export default function Nueva() {\n  return null;\n}\n' > "$APP/src/app/
 if grep -qF '/nueva-ruta' "$APP/.expo/types/router.d.ts" 2> /dev/null; then
     ok 'tipos: verify.sh --fast genera .expo/types/router.d.ts con la ruta nueva, sin pasar por el build'
 else
-    tail -n 20 "$WORK/routes.log" | sed 's/^/      /'
+    tail -n 30 "$WORK/routes.log" | sed 's/^/      /'
     fail 'tipos: verify.sh --fast no genera los tipos de las rutas antes del tsc'
 fi
 fresh 0 > /dev/null
