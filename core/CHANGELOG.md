@@ -3,6 +3,18 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.59.1] — 2026-12-06
+
+Deja en verde el check `kit` de `main`. Sólo cambian los scripts del núcleo por dentro (sin cambio de comportamiento).
+
+### Corregido
+
+- `shellcheck -s sh` (`.github/verify.sh`) sale 0 en todo el árbol: se arreglan los avisos reales (`bin/check-docs.sh`,
+  campos sin usar del `read` de `bin/perf-log.sh`, rutas sin entrecomillar en `tests/`) y el resto se silencia en su
+  línea con el motivo (`bin/check-plan.sh`, `bin/hooks/*.sh`, `bin/phase-context.sh`).
+- `tests/run.sh`: las pruebas de `perf-log report` hacen sus commits con identidad propia; en el runner de la CI,
+  sin identidad global, fallaban con «fatal: empty ident name».
+
 ## [2.59.0] — 2026-12-06
 
 El lote de fricciones #301-#351: avisos de cierre en `bin/check-docs.sh` (desde `CLOSE_FROM`), P3-P5 de
