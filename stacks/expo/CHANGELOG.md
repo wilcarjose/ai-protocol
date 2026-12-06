@@ -9,7 +9,7 @@ Compatible con el núcleo `>=2.60.0 <3.0.0`.
 
 ### Corregido
 
-- `bin/verify.sh` §tipos: antes del `tsc` genera los tipos de las rutas (`.expo/types/router.d.ts`) con el `regenerateDeclarations` de Expo Router, sin hacer el `expo export`. Antes, una ruta nueva daba «Argument of type '"/x"' is not assignable…» en local hasta que el gate «build» (que corre después) regeneraba el archivo, y en la CI pasaba (#315). Sólo actúa con `experiments.typedRoutes`; busca `@expo/config` y `@expo/router-server` también bajo `expo` y `expo-router` (npm los anida) y, si no los halla, lo dice en lugar de callar. `expo customize tsconfig.json` no lo genera en el SDK 58.
+- `bin/verify.sh` §tipos: antes del `tsc` genera los tipos de las rutas (`.expo/types/router.d.ts`) con el `regenerateDeclarations` de Expo Router, sin hacer el `expo export`. Antes, una ruta nueva daba «Argument of type '"/x"' is not assignable…» en local hasta que el gate «build» (que corre después) regeneraba el archivo, y en la CI pasaba (#315). Sólo actúa con `experiments.typedRoutes`; busca `@expo/config` y `@expo/router-server` también bajo `expo`, `expo-router` y `@expo/cli` (npm los anida) y, si no los halla, lo dice en lugar de callar. `expo customize tsconfig.json` no lo genera en el SDK 58.
 
 ## [1.20.0] — 2026-12-06
 

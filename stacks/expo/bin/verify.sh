@@ -113,10 +113,11 @@ const path = require("path"), fs = require("fs");
 const root = process.argv[2];
 const skip = (why) => { console.log("tipos: rutas sin generar (" + why + ")"); process.exit(0); };
 // Un paquete puede no estar en la raíz de node_modules (npm lo anida bajo quien lo pide): se busca desde la raíz, desde
-// expo y desde expo-router.
+// expo, expo-router y @expo/cli.
 const dirs = [root];
-for (const p of ["expo", "expo-router"]) {
-    try { dirs.push(path.dirname(require.resolve(p + "/package.json", { paths: [root] }))); } catch (e) { /* no está */ }
+// @expo/router-server es dependencia de @expo/cli (el que lo carga con el servidor), que cuelga de expo.
+for (const [p, from] of [["expo", root], ["expo-router", root], ["@expo/cli", null]]) {
+    try { dirs.push(path.dirname(require.resolve(p + "/package.json", { paths: from ? [from] : dirs }))); } catch (e) { /* no está */ }
 }
 const find = (m) => {
     for (const d of dirs) { try { return require.resolve(m, { paths: [d] }); } catch (e) { /* siguiente */ } }
