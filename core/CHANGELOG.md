@@ -7,6 +7,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 
 ### Cambiado
 
+- `.claude/skills/phase/SKILL.md §Tope de la fase` y el aviso de `bin/hooks/budget-tracker.sh`: si el tope llega con todas las filas commiteadas y el verify completo en verde, el cierre se termina en la misma sesión (#336). El tope de 185k (2.56.0) ya cubre #335.
 - `.claude/skills/phase/SKILL.md §Paso A`: con `phase-context.sh`, el §2 de la fase y los archivos de su §4 basta para empezar; el resto se lee cuando la escritura lo pide (#309).
 - `.claude/skills/phase/cierre.md §Cierre de fase`, paso 14: el commit de cierre nombra `<FF>-tokens.txt`, que se generaba en §Reporte final, después de ese commit en el orden de lectura (#340).
 - `.claude/skills/review/SKILL.md`, paso 7: un no bloqueante aplazado a una fase posterior de la misma épica lleva `Destino` = la épica y se cita en «Lo que la siguiente fase necesita saber» (#342).

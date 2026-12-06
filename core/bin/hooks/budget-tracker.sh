@@ -88,7 +88,7 @@ if [ "$CAP" -eq 1 ] && in_phase; then
     [ ! -f "$XF" ] || read -r XN < "$XF" 2> /dev/null || true
     case $XN in ''|*[!0-9]*) XN=0 ;; esac
     if [ "$EX" -eq 0 ]; then XN=$((XN + 1)); EX=1; printf '%s\n' "$XN" > "$XF" 2> /dev/null; fi
-    MSG="${CTXMSG}Tope de la fase (phase/SKILL.md §Tope): cierra BLOQUEADA ya, con filas hechas, qué falta y dónde quedó."
+    MSG="${CTXMSG}Tope de la fase (phase/SKILL.md §Tope): cierra BLOQUEADA ya, con filas hechas, qué falta y dónde quedó (si sólo queda el cierre, con el verify completo en verde, termínalo)."
     [ "$XN" -lt 2 ] || MSG="$MSG Segunda vez: la fase es demasiado grande, se divide (/plan-phase)."
 elif [ "$CAP" -eq 1 ]; then
     # run-epic: el tope no bloquea la fase, pide cerrarla y relevar la sesión.

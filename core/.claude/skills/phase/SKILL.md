@@ -204,6 +204,8 @@ La **única** regla sobre commits; los demás archivos la citan.
 
 `bin/hooks/budget-tracker.sh` cuenta las llamadas (150; 80 si es `ligero`) y el contexto (185k tokens), y avisa al 75 % y al tope (se afinan en `.ai/project/verify.conf`: `BUDGET_MAX_TOOLS`, `BUDGET_MAX_TOOLS_LIGHT`, `BUDGET_MAX_CONTEXT`).
 Al tope, cierra `BLOQUEADA` (qué filas están hechas, qué falta y dónde quedó) y sigue en sesión nueva; dos veces → `/plan-phase`.
+Salvo si llega con todas las filas commiteadas y el `bash bin/verify.sh` completo en verde: sólo quedan los pasos de
+`cierre.md`, que se terminan en esta sesión, y el RESULTADO lo dice.
 
 ## Verificación
 
