@@ -2933,6 +2933,137 @@ flush_groups() {
 }
 GROUP_N=0
 
+# ── Google Antigravity: hooks dual-harness, umbrales calibrados y session-tokens ──
+test_antigravity() {
+    printf '◆ antigravity (hooks dual-harness, perf-log y session-tokens)\n'
+    ar="$WORK/agy-repo"
+    mkdir -p "$ar"
+    sh "$ROOT/install.sh" --stack laravel --target "$ar" > /dev/null 2>&1 \
+        && ok 'antigravity: install.sh --stack laravel instala .agents/' || fail 'antigravity: install.sh falló'
+    for f in .agents/skills.json .agents/hooks.json .agents/agents/explorer.md .agents/agents/medidor.md \
+             .agents/agents/phase-runner.md .agents/agents/reviewer.md .agents/rules/arquitectura.md; do
+        [ -f "$ar/$f" ] && grep -qF " $f" "$ar/.ai/protocol.lock" \
+            || fail "antigravity: falta $f o no está en protocol.lock"
+    done
+    ok 'antigravity: archivos .agents/ instalados y registrados en protocol.lock'
+
+    (
+        cd "$ar" || exit 1
+        git init -q -b main
+        git config user.name test; git config user.email test@example.com
+        mkdir -p .ai/epics/01-demo
+        printf '# Fase 01\n> **Estado:** EN_CURSO\n\n### No tocar\n- `config/app.php` — no tocar\n' > .ai/epics/01-demo/phase-01.md
+        printf 'APP_KEY=secret\n' > .env; printf 'APP_KEY=\n' > .env.example
+        git add -A && git commit -q -m 'chore(protocol): init'
+        git switch -q -c phase/01-demo/01
+
+        # 1. guard-write --read bloquea .env (exit 0 + decision deny) y permite .env.example
+        out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"t1","name":"read_file","args":{"Path":"%s/.env"}}}' "$ar" "$ar" \
+            | sh "$ar/bin/hooks/guard-write.sh" --read)
+        rc=$?
+        [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -q '"decision":"deny"' \
+            && ok 'antigravity: guard-write --read bloquea .env con JSON deny y exit 0' \
+            || fail "antigravity: guard-write --read no bloqueó .env (rc=$rc out=$out)"
+
+        out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"t2","name":"read_file","args":{"Path":"%s/.env.example"}}}' "$ar" "$ar" \
+            | sh "$ar/bin/hooks/guard-write.sh" --read)
+        rc=$?
+        [ "$rc" -eq 0 ] && [ -z "$out" ] \
+            && ok 'antigravity: guard-write --read permite .env.example' \
+            || fail "antigravity: guard-write --read bloqueó .env.example (rc=$rc out=$out)"
+
+        # 2. guard-write bloquea .agents/hooks.json y «No tocar»
+        if out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"t3","name":"edit_file","args":{"Path":"%s/.agents/hooks.json"}}}' "$ar" "$ar" \
+            | sh "$ar/bin/hooks/guard-write.sh") && printf '%s' "$out" | grep -q '"decision":"deny"'; then
+            ok 'antigravity: guard-write bloquea editar .agents/hooks.json'
+        else fail "antigravity: guard-write no bloqueó .agents/hooks.json ($out)"; fi
+
+        if out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"t4","name":"edit_file","args":{"Path":"%s/config/app.php"}}}' "$ar" "$ar" \
+            | sh "$ar/bin/hooks/guard-write.sh") && printf '%s' "$out" | grep -q '"decision":"deny"'; then
+            ok 'antigravity: guard-write bloquea archivo de No tocar en fase'
+        else fail "antigravity: guard-write no bloqueó No tocar ($out)"; fi
+
+        # 3. guard-bash bloquea órdenes críticas sin envoltorio y de stack
+        for cmd in 'git push --force origin phase/01-demo/01' 'gh pr merge 10' 'rm -rf /tmp/x' 'composer remove foo' 'cat .env'; do
+            out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"tb","name":"run_command","args":{"CommandLine":"%s"}}}' "$ar" "$cmd" \
+                | sh "$ar/bin/hooks/guard-bash.sh")
+            printf '%s' "$out" | grep -q '"decision":"deny"' \
+                || fail "antigravity: guard-bash no bloqueó «$cmd» ($out)"
+        done
+        ok 'antigravity: guard-bash bloquea órdenes críticas, secretos y deny de laravel sin envoltorio'
+
+        out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"tb2","name":"run_command","args":{"CommandLine":"git status"}}}' "$ar" \
+            | sh "$ar/bin/hooks/guard-bash.sh")
+        [ -z "$out" ] && ok 'antigravity: guard-bash permite git status' || fail "antigravity: guard-bash bloqueó git status ($out)"
+
+        # 4. Transcript sintético de Antigravity (200k NO salta en 450k; 460k SÍ salta y --emit inyecta una sola vez)
+        broot="$WORK/agy-brain"
+        cid="11111111-2222-3333-4444-555555555555"
+        scid="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        tp="$broot/$cid/.system_generated/logs/transcript.jsonl"
+        stp="$broot/$scid/.system_generated/logs/transcript.jsonl"
+        mkdir -p "${tp%/*}" "${stp%/*}"
+        printf '{"type":"PLANNER_RESPONSE","step_index":1,"created_at":"2026-12-13T10:00:00Z","model":"gemini-4-neon-high","input_tokens":180000,"cache_read_tokens":20000,"output_tokens":500,"tool_calls":[{"name":"read_file"},{"name":"invoke_subagent","args":{"TypeName":"reviewer"}}]}\n' > "$tp"
+        printf '{"type":"GENERIC","step_index":2,"content":"conversationId: %s"}\n' "$scid" >> "$tp"
+        printf '{"type":"PLANNER_RESPONSE","step_index":1,"created_at":"2026-12-13T10:01:00Z","model":"gemini-4-flash","input_tokens":10000,"cache_read_tokens":5000,"output_tokens":200,"tool_calls":[{"name":"run_command"}]}\n' > "$stp"
+
+        # SessionStart inyecta phase-brief y guarda agy-last-transcript
+        out=$(printf '{"hookEventName":"SessionStart","conversationId":"%s","cwd":"%s","transcriptPath":"%s"}' "$cid" "$ar" "$tp" \
+            | sh "$ar/bin/hooks/phase-brief.sh")
+        printf '%s' "$out" | grep -q '"injectSteps"' && printf '%s' "$out" | grep -q 'Estado de la fase' \
+            && ok 'antigravity: SessionStart inyecta phase-brief en rama de fase' \
+            || fail "antigravity: SessionStart no inyectó phase-brief ($out)"
+
+        # 5 llamadas a budget-tracker con 200k tokens: NO debe activar tope (umbral Antigravity = 450k)
+        i=1
+        while [ "$i" -le 5 ]; do
+            printf '{"hookEventName":"PostToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"c%d","name":"read_file"}}' "$cid" "$ar" "$tp" "$i" \
+                | sh "$ar/bin/hooks/budget-tracker.sh" > /dev/null
+            i=$((i + 1))
+        done
+        out=$(printf '{"hookEventName":"PreInvocation","conversationId":"%s","cwd":"%s"}' "$cid" "$ar" \
+            | sh "$ar/bin/hooks/budget-tracker.sh" --emit)
+        [ "$out" = '{}' ] \
+            && ok 'antigravity: 200k tokens no dispara tope prematuro (umbral AGY 450k)' \
+            || fail "antigravity: 200k tokens disparó aviso prematuro ($out)"
+
+        # Subir transcript a 460k y hacer 5 llamadas más: debe disparar aviso y --emit inyectarlo UNA sola vez
+        printf '{"type":"PLANNER_RESPONSE","step_index":3,"created_at":"2026-12-13T10:05:00Z","model":"gemini-4-neon-high","input_tokens":60000,"cache_read_tokens":400000,"output_tokens":300,"tool_calls":[{"name":"edit_file"}]}\n' >> "$tp"
+        i=6
+        while [ "$i" -le 10 ]; do
+            printf '{"hookEventName":"PostToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"c%d","name":"edit_file"}}' "$cid" "$ar" "$tp" "$i" \
+                | sh "$ar/bin/hooks/budget-tracker.sh" > /dev/null
+            i=$((i + 1))
+        done
+        out1=$(printf '{"hookEventName":"PreInvocation","conversationId":"%s","cwd":"%s"}' "$cid" "$ar" \
+            | sh "$ar/bin/hooks/budget-tracker.sh" --emit)
+        out2=$(printf '{"hookEventName":"PreInvocation","conversationId":"%s","cwd":"%s"}' "$cid" "$ar" \
+            | sh "$ar/bin/hooks/budget-tracker.sh" --emit)
+        printf '%s' "$out1" | grep -q '"injectSteps"' && printf '%s' "$out1" | grep -q '450k' && [ "$out2" = '{}' ] \
+            && ok 'antigravity: 460k dispara aviso y --emit lo inyecta una sola vez' \
+            || fail "antigravity: --emit falló (out1=$out1 out2=$out2)"
+
+        # perf-log gate usa AGY_EPIC_RELAY_CONTEXT (350k): con 460k da RELEVO; con AGY_EPIC_RELAY_CONTEXT=500000 da SEGUIR
+        g1=$(sh "$ar/bin/perf-log.sh" gate 01-demo)
+        g2=$(AGY_EPIC_RELAY_CONTEXT=500000 sh "$ar/bin/perf-log.sh" gate 01-demo)
+        printf '%s' "$g1" | grep -q '^RELEVO' && printf '%s' "$g2" | grep -q '^SEGUIR' \
+            && ok 'antigravity: perf-log gate usa AGY_EPIC_RELAY_CONTEXT (350k)' \
+            || fail "antigravity: perf-log gate inesperado (g1=$g1 g2=$g2)"
+
+        # 5. session-tokens.sh resuelve el transcript de Antigravity automáticamente (sin CLAUDE_CODE_SESSION_ID) y suma el subagente
+        if command -v python3 > /dev/null 2>&1; then
+            st_out=$(CLAUDE_CODE_SESSION_ID='' CLAUDE_CONFIG_DIR="$WORK/no-claude" sh "$ar/bin/session-tokens.sh" --out .ai/epics/01-demo/evidence/01-tokens.txt)
+            printf '%s' "$st_out" | grep -q 'Tokens de la sesión: 676,000' \
+                && grep -q 'orígenes: 2 (sesión + 1 subagentes)' "$ar/.ai/epics/01-demo/evidence/01-tokens.txt" \
+                && grep -q 'gemini-4-flash' "$ar/.ai/epics/01-demo/evidence/01-tokens.txt" \
+                && ok 'antigravity: session-tokens.sh parsea transcript.jsonl y subagente invoke_subagent' \
+                || fail "antigravity: session-tokens.sh falló ($st_out)"
+        else
+            ok 'antigravity: sin python3 (Alpine) se omite el parser de session-tokens.sh'
+        fi
+    )
+}
+
 for k in $KITS; do group run_kit "$k"; done
 group test_ci_status
 group test_nextjs_gate_rules
@@ -2940,6 +3071,7 @@ group test_verify_lib
 group test_structure
 group test_hooks
 group test_hooks_epic
+group test_antigravity
 group test_perf_log
 group test_review_route
 group test_doctor

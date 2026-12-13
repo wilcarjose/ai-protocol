@@ -308,7 +308,7 @@ grep -q '^> \*\*Migraciones:\*\*' "$TPL_PHASE" && TPL_HAS_MIG=1
 # ── 0. Instalación ──────────────────────────────────────────────────────────
 printf '◆ instalación (no queda ningún {{RELLENAR}} en los documentos normativos ni en .ai/project/)\n'
 
-for f in "$CLAUDE_MD" "$ROOT/AGENTS.md" "$AI"/*.md "$AI"/rules/*.md "$PROJECT"/*.md "$SKILLS"/*/*.md "$ROOT"/.claude/agents/*.md \
+for f in "$CLAUDE_MD" "$ROOT/AGENTS.md" "$AI"/*.md "$AI"/rules/*.md "$PROJECT"/*.md "$SKILLS"/*/*.md "$ROOT"/.claude/agents/*.md "$ROOT"/.agents/agents/*.md \
          "$ROOT/docs/README.md"; do
     [ -f "$f" ] || continue
     n=$(grep -c '{{RELLENAR' "$f")
@@ -962,7 +962,7 @@ else
 fi
 
 # ── 11 y 12. Rutas y secciones citadas en los documentos normativos ─────────
-NORMATIVE="$CLAUDE_MD $ROOT/AGENTS.md $RULES $AI/rules/*.md $AI/WORKFLOW.md $DOMAIN $PROJECT/*.md $AI/templates/*.md $SKILLS/*/*.md $ROOT/.claude/agents/*.md $ROOT/.claude/rules/*.md $STAGES/README.md $ROOT/docs/README.md"
+NORMATIVE="$CLAUDE_MD $ROOT/AGENTS.md $RULES $AI/rules/*.md $AI/WORKFLOW.md $DOMAIN $PROJECT/*.md $AI/templates/*.md $SKILLS/*/*.md $ROOT/.claude/agents/*.md $ROOT/.claude/rules/*.md $ROOT/.agents/agents/*.md $ROOT/.agents/rules/*.md $STAGES/README.md $ROOT/docs/README.md"
 
 printf '◆ rutas citadas en los documentos normativos (aviso; falla con --strict)\n'
 for src in $NORMATIVE; do

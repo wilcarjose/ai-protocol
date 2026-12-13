@@ -66,7 +66,7 @@ rescate:CLAUDE.md .claude/skills/close/SKILL.md .claude/skills/phase/cierre.md .
 
 chars() { LC_ALL=C tr -d '\200-\277' < "$1" | wc -c | tr -d ' '; }
 
-# Las reglas de .claude/rules/ sin «paths:» (entran en el arranque), una por línea.
+# Las reglas de .claude/rules/ sin «paths:» y de .agents/rules/ con «trigger: always_on» (o sin «trigger:»), una por línea.
 UNSCOPED=''
 if [ -d .claude/rules ]; then
     UNSCOPED=$(find .claude/rules -type f -name '*.md' | sort | while read -r r; do
@@ -76,6 +76,17 @@ if [ -d .claude/rules ]; then
              /^paths[ \t]*:/ { f = 1; exit 0 }
              END { exit !f }' "$r" || printf '%s\n' "$r"
     done)
+fi
+if [ -d .agents/rules ]; then
+    AGY_UNSCOPED=$(find .agents/rules -type f -name '*.md' | sort | while read -r r; do
+        # Sólo entran al arranque las reglas sin «trigger: glob|model_decision|manual».
+        awk 'NR == 1 { if ($0 != "---") exit 1; next }
+             $0 == "---" { exit 1 }
+             /^trigger[ \t]*:[ \t]*(glob|model_decision|manual)[ \t]*$/ { f = 1; exit 0 }
+             END { exit !f }' "$r" || printf '%s\n' "$r"
+    done)
+    [ -z "$AGY_UNSCOPED" ] || UNSCOPED="${UNSCOPED:+$UNSCOPED
+}$AGY_UNSCOPED"
 fi
 
 # La salida de bin/phase-context.sh, una vez: la leen varias sesiones.
