@@ -1,22 +1,32 @@
 #!/bin/sh
 # ─────────────────────────────────────────────────────────────────────────────
-# budget-tracker.sh — hook PostToolUse de todas las herramientas (.claude/settings.json).
+# budget-tracker.sh — hook PostToolUse (y PreInvocation --emit en Antigravity).
 #
 # Cuenta las llamadas a herramientas de la sesión principal en una rama phase/<épica>/<fase> o epic/<slug> de /run-epic
-# (el contador es de la sesión: archivo budget-<sesión>) y avisa a Claude (sin
-# bloquear) al 75 % del tope y al tope: 150 llamadas, 80 si la fase es «> **Modo:** ligero». También avisa si el contexto
-# pasa de 185000 tokens, poco antes de la autocompactación (la última «usage» del transcript, mirada cada 5 llamadas).
-# Es lo que .claude/skills/phase/SKILL.md §Tope de la fase pide. El estado vive en .git/phase-runtime/ de cada worktree:
-# no ensucia git status.
-# Los topes se afinan por proyecto, sin tocar el kit: BUDGET_MAX_TOOLS (150), BUDGET_MAX_TOOLS_LIGHT (80) y
-# BUDGET_MAX_CONTEXT (185000), del entorno (gana) o de .ai/project/verify.conf («VAR=n» o «VAR=${VAR:-n}»).
-# Además alimenta el log de desempeño (bin/perf-log.sh; PERF_LOG=0 lo apaga): eventos script/commit (cierra el t0 que
-# dejó guard-bash), ctx (cada 5 llamadas), ask y budget, en $R_RT/perf-<rama>.tsv; sin git ni awk extra.
-# Fail-open: cualquier error sale 0 sin imprimir nada.
+# (el contador es de la sesión: archivo budget-<sesión>) y avisa (sin bloquear) al 75 % del tope y al tope: 150 llamadas,
+# 80 si la fase es «> **Modo:** ligero». También avisa si el contexto pasa del umbral calibrado por harness: 185000 tokens
+# en Claude Code (BUDGET_MAX_CONTEXT) o 450000 en Antigravity (AGY_BUDGET_MAX_CONTEXT), mirado cada 5 llamadas.
+# El estado vive en .git/phase-runtime/ de cada worktree: no ensucia git status.
+# Con --emit (PreInvocation en Antigravity): fast-path sin git/forks que inyecta un aviso pendiente una sola vez.
+# Fail-open: cualquier error sale 0 sin bloquear.
 # ─────────────────────────────────────────────────────────────────────────────
 HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
 # shellcheck source=lib.sh disable=SC1091  # shellcheck corre sin -x
 . "$HERE/lib.sh" 2> /dev/null || exit 0
+
+if [ "${1:-}" = --emit ]; then
+    CWD=$(hook_cwd)
+    fast_repo_info "${CWD:-}" || { printf '{}\n'; exit 0; }
+    SID=$(hook_sid)
+    [ -n "$SID" ] || { printf '{}\n'; exit 0; }
+    case $SID in *[!A-Za-z0-9_-]*) SID=$(printf '%s' "$SID" | tr -c 'A-Za-z0-9_-' _) ;; esac
+    MF=$R_RT/agy-msg-$SID
+    [ -f "$MF" ] || { printf '{}\n'; exit 0; }
+    MSG=$(cat "$MF" 2> /dev/null || true)
+    rm -f "$MF" 2> /dev/null
+    [ -n "$MSG" ] || { printf '{}\n'; exit 0; }
+    inject_msg "$MSG"
+fi
 
 # Los subagentes tienen su propio maxTurns y su propio contexto: no cuentan. Salvo el ejecutor de run-epic (phase-runner,
 # con o sin espacio de nombres), de quien sólo se cierra el t0 de sus scripts y commits (perf_close_t0), sin contar ni medir.
@@ -24,10 +34,16 @@ RUNNER=0
 if [ -n "$(json_str agent_id)" ]; then
     case $(json_str agent_type) in phase-runner|*:phase-runner|*/phase-runner) RUNNER=1 ;; *) exit 0 ;; esac
 fi
-CWD=$(json_str cwd)
-repo_info "${CWD:-.}" || exit 0
-# Sólo las ramas de trabajo: main y las demás salen sin pagar ni el session_id.
-case $R_BR in phase/*/*|epic/?*) ;; *) exit 0 ;; esac
+CWD=$(hook_cwd)
+fast_repo_info "${CWD:-}" || repo_info "${CWD:-.}" || { [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0; }
+
+SID=$(hook_sid)
+[ -n "$SID" ] || SID=nosesion
+case $SID in *[!A-Za-z0-9_-]*) SID=$(printf '%s' "$SID" | tr -c 'A-Za-z0-9_-' _) ;; esac
+[ "$HOOK_HARNESS" != agy ] || agy_save_transcript "$(hook_tp)" "$SID"
+
+# Sólo las ramas de trabajo: main y las demás salen sin contar presupuesto.
+case $R_BR in phase/*/*|epic/?*) ;; *) [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0 ;; esac
 
 # perf_close_t0: cierra el t0 que dejó guard-bash (script o commit) con su evento; usa SID.
 perf_close_t0() {
@@ -37,7 +53,12 @@ perf_close_t0() {
         IFS='	' read -r _k _n < "$R_RT/t0-$TID" 2> /dev/null || true
         if [ "$_k" = script ]; then _t0=$(stat -c %Y "$R_RT/t0-$TID" 2> /dev/null) || _t0=''; fi
         rm -f "$R_RT/t0-$TID" 2> /dev/null
-        case $HOOK_IN in *'"hook_event_name":"PostToolUseFailure"'*|*'"hook_event_name": "PostToolUseFailure"'*) RC=1 ;; *) RC=0 ;; esac
+        RC=0
+        if [ "$HOOK_HARNESS" = agy ]; then
+            [ -z "$(json_str error)" ] || RC=1
+        else
+            case $HOOK_IN in *'"hook_event_name":"PostToolUseFailure"'*|*'"hook_event_name": "PostToolUseFailure"'*) RC=1 ;; esac
+        fi
         if [ "$_k" = commit ]; then perf_emit commit "$SID" "$_n" - "$RC"
         elif [ "$_k" = script ]; then
             NOW=$(date +%s 2> /dev/null) || NOW=''
@@ -47,13 +68,9 @@ perf_close_t0() {
     fi
 }
 
-SID=$(json_str session_id)
-[ -n "$SID" ] || SID=${CLAUDE_CODE_SESSION_ID:-}
-[ -n "$SID" ] || SID=nosesion
-case $SID in *[!A-Za-z0-9_-]*) SID=$(printf '%s' "$SID" | tr -c 'A-Za-z0-9_-' _) ;; esac
-
 if [ "$RUNNER" = 1 ]; then
     in_work && perf_on && perf_close_t0
+    [ "$HOOK_HARNESS" = agy ] && printf '{}\n'
     exit 0
 fi
 
@@ -65,10 +82,10 @@ case $N$TOPE$CTXN$EX in ''|*[!0-9]*) B='' ;; esac
 if [ "$B" != "$R_BR" ]; then
     # Una rama nueva (o un archivo nuevo): sólo cuenta si es de fase o una épica run-epic; contador a cero, tope según el
     # modo de la fase, y fuera lo viejo (budget de 7 días, t0 huérfanos de 1 día, perf de 14).
-    in_work || exit 0
+    in_work || { [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0; }
     N=0; CTXN=0; EX=0; LTOK=0; PF=''; TOPE=$(cfg_num BUDGET_MAX_TOOLS 150)
-    mkdir -p "$R_RT" 2> /dev/null || exit 0
-    find "$R_RT" \( -name 'budget-*' -mtime +7 -o -name 't0-*' -mtime +1 -o -name 'perf-*.tsv' -mtime +14 \) -exec rm -f {} + 2> /dev/null
+    mkdir -p "$R_RT" 2> /dev/null || { [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0; }
+    find "$R_RT" \( -name 'budget-*' -mtime +7 -o -name 't0-*' -mtime +1 -o -name 'agy-msg-*' -mtime +1 -o -name 'agy-transcript-*' -mtime +7 -o -name 'perf-*.tsv' -mtime +14 \) -exec rm -f {} + 2> /dev/null
     if in_phase; then
         phase_file
         if [ -n "$R_PH" ] && grep -q '^> \*\*Modo:\*\* *ligero' "$R_PH" 2> /dev/null; then TOPE=$(cfg_num BUDGET_MAX_TOOLS_LIGHT 80); fi
@@ -88,19 +105,21 @@ fi
 CAP=0
 if [ "$N" -ge "$TOPE" ] && [ $(((N - TOPE) % 10)) -eq 0 ]; then CAP=1; fi
 
-# El contexto, cada 5 llamadas: suma de input, cache_read y cache_creation de la última «usage» de los últimos 128 KB.
+# El contexto, cada 5 llamadas: suma de tokens de entrada/caché del último turno en los últimos 128 KB (Claude o Antigravity).
 CTXMSG=''
 if [ $((N % 5)) -eq 0 ]; then
-    TP=$(json_str transcript_path)
+    TP=$(hook_tp)
     if [ -n "$TP" ] && [ -f "$TP" ]; then
         TOK=$(tail -c 131072 "$TP" 2> /dev/null | awk '
             function num(l, k,   r) { if (match(l, "\"" k "\": *[0-9]+")) { r = substr(l, RSTART, RLENGTH); sub(/^.*: */, "", r); return r + 0 } return 0 }
             index($0, "\"usage\"") > 0 && index($0, "\"input_tokens\"") > 0 { t = num($0, "input_tokens") + num($0, "cache_read_input_tokens") + num($0, "cache_creation_input_tokens") }
+            index($0, "\"PLANNER_RESPONSE\"") > 0 && index($0, "\"input_tokens\"") > 0 { t = num($0, "input_tokens") + num($0, "cache_read_tokens") }
             END { print t + 0 }')
         case $TOK in ''|*[!0-9]*) TOK=0 ;; esac
         LTOK=$TOK
         [ "$PF" != 1 ] || perf_emit ctx "$SID" "$TOK" "$N"
-        CTXMAX=$(cfg_num BUDGET_MAX_CONTEXT 185000)
+        if [ "$HOOK_HARNESS" = agy ]; then CTXMAX=$(cfg_num AGY_BUDGET_MAX_CONTEXT 450000)
+        else CTXMAX=$(cfg_num BUDGET_MAX_CONTEXT 185000); fi
         if [ "$TOK" -gt "$CTXMAX" ] && { [ "$CTXN" -eq 0 ] || [ $((N - CTXN)) -ge 10 ]; }; then
             CTXN=$N; CAP=1
             CTXMSG="El contexto ya pasa de $((CTXMAX / 1000))k tokens (~$((TOK / 1000))k). "
@@ -126,13 +145,18 @@ fi
 # Log de desempeño: cierra el t0 de guard-bash (script o commit), y registra ask y los avisos de tope.
 if [ "$PF" = 1 ]; then
     perf_close_t0
-    case $HOOK_IN in *'"tool_name":"AskUserQuestion"'*|*'"tool_name": "AskUserQuestion"'*) perf_emit ask "$SID" ;; esac
+    case $(hook_tool) in AskUserQuestion|ask_question) perf_emit ask "$SID" ;; esac
     if [ -n "$MSG" ]; then
         if [ -n "$EVB" ]; then perf_emit budget "$SID" "$N/$TOPE" 75; else perf_emit budget "$SID" "$N/$TOPE" tope; fi
     fi
 fi
 
 [ -d "$R_RT" ] || mkdir -p "$R_RT" 2> /dev/null
-printf '%s %s %s %s %s %s %s\n' "$R_BR" "$N" "$TOPE" "$CTXN" "$EX" "$LTOK" "$PF" > "$ST" 2> /dev/null || exit 0
-[ -z "$MSG" ] || printf '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"%s"}}\n' "$MSG"
+printf '%s %s %s %s %s %s %s\n' "$R_BR" "$N" "$TOPE" "$CTXN" "$EX" "$LTOK" "$PF" > "$ST" 2> /dev/null || { [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0; }
+if [ "$HOOK_HARNESS" = agy ]; then
+    [ -z "$MSG" ] || printf '%s\n' "$MSG" > "$R_RT/agy-msg-$SID" 2> /dev/null || true
+    printf '{}\n'
+else
+    [ -z "$MSG" ] || printf '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"%s"}}\n' "$MSG"
+fi
 exit 0

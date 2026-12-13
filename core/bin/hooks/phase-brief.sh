@@ -10,9 +10,12 @@ HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
 # shellcheck source=lib.sh disable=SC1091  # shellcheck corre sin -x
 . "$HERE/lib.sh" 2> /dev/null || exit 0
 
-CWD=$(json_str cwd)
-repo_info "${CWD:-.}" || exit 0
-in_work || exit 0
+CWD=$(hook_cwd)
+repo_info "${CWD:-.}" || { [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0; }
+SID=$(hook_sid); [ -n "$SID" ] || SID=nosesion
+case $SID in *[!A-Za-z0-9_-]*) SID=nosesion ;; esac
+[ "$HOOK_HARNESS" != agy ] || agy_save_transcript "$(hook_tp)" "$SID"
+in_work || { [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0; }
 phase_file
 if in_phase; then _e=${R_BR#phase/}; E=${_e%%/*}; FF=${_e#*/}; else E=${R_BR#epic/}; FF=; fi
 
@@ -48,14 +51,12 @@ SUBJ=''
 [ -z "$MB" ] || SUBJ=$(git -C "$R_TOP" log --format='%s' "$MB..HEAD" 2> /dev/null)
 
 CNT=0
-SID=$(json_str session_id); [ -n "$SID" ] || SID=${CLAUDE_CODE_SESSION_ID:-nosesion}
-case $SID in *[!A-Za-z0-9_-]*) SID=nosesion ;; esac
 if [ -f "$R_RT/budget-$SID" ]; then read -r _b CNT TOPE _r < "$R_RT/budget-$SID" 2> /dev/null || true; fi
 [ -n "${TOPE:-}" ] || TOPE=150
 
 if [ "${1:-}" = --resumen ] && perf_on; then perf_emit compact "$SID" "$CNT"; fi
 
-{
+BRIEF=$(
     [ "${1:-}" != --resumen ] || printf 'Conserva literalmente en el resumen:\n'
     if in_phase; then printf '[ai-protocol] Estado de la fase (rama %s)\n' "$R_BR"
     else printf '[ai-protocol] Estado de /run-epic (rama %s)\n' "$R_BR"; fi
@@ -78,5 +79,5 @@ if [ "${1:-}" = --resumen ] && perf_on; then perf_emit compact "$SID" "$CNT"; fi
     # shellcheck disable=SC2016  # las comillas simples llevan texto literal (Markdown, «$(» como patrón, JSX), no expansiones
     if in_phase; then printf 'Sigue: primera fila pendiente; `bash bin/verify.sh --fast` por fila (phase/SKILL.md).\n'
     else printf 'Sigue: la fase activa del puntero; `bash bin/verify.sh --fast` por fila; checkpoint: `bin/perf-log.sh gate %s` y sigue.\n' "$E"; fi
-}
-exit 0
+)
+inject_msg "$BRIEF"

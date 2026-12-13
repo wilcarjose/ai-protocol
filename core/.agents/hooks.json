@@ -1,0 +1,62 @@
+{
+  "ai-protocol": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "timeout": 10,
+        "command": "f=\"../bin/hooks/phase-brief.sh\"; [ ! -f \"$f\" ] || sh \"$f\""
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "read_file",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 5,
+            "command": "f=\"../bin/hooks/guard-write.sh\"; [ ! -f \"$f\" ] || sh \"$f\" --read"
+          }
+        ]
+      },
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 5,
+            "command": "f=\"../bin/hooks/guard-write.sh\"; [ ! -f \"$f\" ] || sh \"$f\""
+          }
+        ]
+      },
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 5,
+            "command": "f=\"../bin/hooks/guard-bash.sh\"; [ ! -f \"$f\" ] || sh \"$f\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 5,
+            "command": "f=\"../bin/hooks/budget-tracker.sh\"; [ ! -f \"$f\" ] || sh \"$f\""
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "timeout": 3,
+        "command": "f=\"../bin/hooks/budget-tracker.sh\"; [ ! -f \"$f\" ] || sh \"$f\" --emit"
+      }
+    ]
+  }
+}

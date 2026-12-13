@@ -1,13 +1,16 @@
 # shellcheck shell=sh
 # ─────────────────────────────────────────────────────────────────────────────
-# bin/hooks/lib.sh — lo común de los hooks de Claude Code del kit. Se carga con «. lib.sh»; no se ejecuta.
+# bin/hooks/lib.sh — lo común de los hooks del kit (Claude Code y Google Antigravity). Se carga con «. lib.sh»; no se ejecuta.
 #
 # Los hooks son barreras contra los errores de un agente que coopera, no contención de un adversario. Todos fallan
-# abiertos (exit 0) ante un error de entorno: sin git, sin lock, sin archivo de fase, JSON roto. Sólo salen con 2
-# cuando una regla casa. Sólo usan sh, awk, sed, git, grep, find y tail (sin jq ni python: el kit corre en Alpine).
+# abiertos (exit 0) ante un error de entorno: sin git, sin lock, sin archivo de fase, JSON roto. En Claude Code salen
+# con 2 al bloquear; en Antigravity salen con 0 e imprimen {"decision":"deny","reason":"..."} en stdout. Sólo usan sh,
+# awk, sed, git, grep, find y tail (sin jq ni python: el kit corre en Alpine).
 # ─────────────────────────────────────────────────────────────────────────────
 NL=$(printf '\n_'); NL=${NL%_}
 HOOK_IN=$(cat 2> /dev/null || true)
+HOOK_HARNESS=claude
+case $HOOK_IN in *'"hookEventName"'*|*'"toolCall"'*) HOOK_HARNESS=agy ;; esac
 
 # json_str CLAVE: el primer valor de cadena de esa clave del payload, desescapado (\" \\ \n \t \/). Lee todo el
 # payload (una línea o varias) y deja de buscar al llegar a "tool_response", para que la salida de una orden no falsee
@@ -54,18 +57,95 @@ json_str() {
         }'
 }
 
-# tool_use_id: TID = el id de la llamada (la última aparición de la clave: en PostToolUse va tras tool_response) o vacío.
+# tool_use_id: TID = el id de la llamada (Claude: tool_use_id; Antigravity: toolCall.id) o vacío.
 # Sin awk: sólo expansiones de parámetros. Sirve para casar el t0 de PreToolUse con el evento de PostToolUse.
 # shellcheck disable=SC2034  # TID lo leen los hooks que hacen «source» de este archivo
 tool_use_id() {
     TID=''
-    case $HOOK_IN in *'"tool_use_id"'*) ;; *) return 0 ;; esac
-    _t=${HOOK_IN##*\"tool_use_id\"}; _t=${_t#*:}; _t=${_t#*\"}; _t=${_t%%\"*}
+    case $HOOK_IN in
+        *'"tool_use_id"'*) _t=${HOOK_IN##*\"tool_use_id\"}; _t=${_t#*:}; _t=${_t#*\"}; _t=${_t%%\"*} ;;
+        *'"toolCall"'*'"id"'*) _t=${HOOK_IN#*\"toolCall\"}; _t=${_t#*\"id\"}; _t=${_t#*:}; _t=${_t#*\"}; _t=${_t%%\"*} ;;
+        *) return 0 ;;
+    esac
     case $_t in ''|*[!A-Za-z0-9_-]*) ;; *) TID=$_t ;; esac
 }
 
-# deny_msg MENSAJE: lo dice a Claude por stderr y bloquea la herramienta (exit 2).
-deny_msg() { printf '[ai-protocol] %s\n' "$1" >&2; exit 2; }
+# Helpers de payload dual-harness (Claude snake_case vs Antigravity camelCase/protojson).
+hook_cwd() { json_str cwd; }
+hook_cmd() { if [ "$HOOK_HARNESS" = agy ]; then json_str CommandLine; else json_str command; fi; }
+hook_path() {
+    if [ "$HOOK_HARNESS" = agy ]; then json_str Path
+    else _hp=$(json_str file_path); [ -n "$_hp" ] || _hp=$(json_str notebook_path); printf '%s' "$_hp"; fi
+}
+hook_sid() {
+    if [ "$HOOK_HARNESS" = agy ]; then json_str conversationId
+    else _hs=$(json_str session_id); [ -n "$_hs" ] || _hs=${CLAUDE_CODE_SESSION_ID:-}; printf '%s' "$_hs"; fi
+}
+hook_tp() { if [ "$HOOK_HARNESS" = agy ]; then json_str transcriptPath; else json_str transcript_path; fi; }
+hook_tool() {
+    if [ "$HOOK_HARNESS" = agy ]; then
+        case $HOOK_IN in *'"toolCall"'*'"name"'*)
+            _ht=${HOOK_IN#*\"toolCall\"}; _ht=${_ht#*\"name\"}; _ht=${_ht#*:}; _ht=${_ht#*\"}; printf '%s' "${_ht%%\"*}" ;; esac
+    else json_str tool_name; fi
+}
+
+# json_escape TEXTO: escapa para valor de cadena JSON (POSIX/busybox awk).
+json_escape() {
+    printf '%s' "$1" | awk '
+        { s = (NR == 1 ? $0 : s "\n" $0) }
+        END {
+            gsub(/\\/, "\\\\", s)
+            gsub(/"/, "\\\"", s)
+            gsub(/\r/, "", s)
+            gsub(/\t/, "\\t", s)
+            gsub(/\n/, "\\n", s)
+            printf "%s", s
+        }'
+}
+
+# deny_msg MENSAJE: bloquea la herramienta según el contrato del harness activo.
+deny_msg() {
+    if [ "$HOOK_HARNESS" = agy ]; then
+        printf '{"decision":"deny","reason":"[ai-protocol] %s"}\n' "$(json_escape "$1")"
+        exit 0
+    fi
+    printf '[ai-protocol] %s\n' "$1" >&2
+    exit 2
+}
+
+# inject_msg MENSAJE: inyecta contexto del sistema (SessionStart / PreInvocation en Antigravity).
+inject_msg() {
+    if [ "$HOOK_HARNESS" = agy ]; then
+        printf '{"injectSteps":[{"systemMessage":{"systemMessage":"%s"}}]}\n' "$(json_escape "$1")"
+        exit 0
+    fi
+    printf '%s\n' "$1"
+    exit 0
+}
+
+# lock_stack: R_STACK = nombre del stack instalado (laravel, nextjs, expo) según .ai/protocol.lock. Sin forks.
+# shellcheck disable=SC2034  # R_STACK lo leen los hooks que cargan lib.sh
+lock_stack() {
+    R_STACK=''
+    [ -f "${R_TOP:-}/.ai/protocol.lock" ] || return 0
+    while read -r _lk _ln _lv; do
+        case $_lk in '#'*|'') continue ;; esac
+        [ "$_lk" = package ] || break
+        [ "$_ln" = core ] && continue
+        R_STACK=$_ln
+        return 0
+    done < "$R_TOP/.ai/protocol.lock" 2> /dev/null
+}
+
+# agy_save_transcript TP SID: guarda la ruta del transcript de Antigravity en $R_RT para session-tokens.sh.
+agy_save_transcript() {
+    [ "$HOOK_HARNESS" = agy ] || return 0
+    [ -n "${1:-}" ] && [ -f "$1" ] && [ -n "${2:-}" ] && [ -n "${R_RT:-}" ] || return 0
+    [ -f "$R_RT/agy-transcript-$2" ] && return 0
+    mkdir -p "$R_RT" 2> /dev/null || return 0
+    printf '%s\n' "$1" > "$R_RT/agy-transcript-$2" 2> /dev/null || true
+    printf '%s\n' "$1" > "$R_RT/agy-last-transcript" 2> /dev/null || true
+}
 
 # repo_info DIR: R_TOP (raíz), R_BR (rama) y R_RT (.git/phase-runtime de este worktree, absoluta) con un solo git.
 # Falla (1) fuera de un repo o sin commits.
@@ -179,11 +259,11 @@ perf_emit() {
 # is_secret RUTA: ¿es un secreto, en cualquier repo y con ruta absoluta? Sólo mira el nombre y unos directorios.
 is_secret() {
     case $1 in
-        */.ssh/*|*/.aws/*|*/.config/gh/*|.ssh/*|.aws/*) return 0 ;;
+        */.ssh/*|*/.aws/*|*/.gnupg/*|*/.config/gh/*|*/.expo/*|*/.docker/config.json|*/.kube/config|*/.npmrc|*/.netrc|.ssh/*|.aws/*|.gnupg/*|.expo/*) return 0 ;;
     esac
     case ${1##*/} in
         .env.example|.env.test""ing) return 1 ;;
-        .env|.env.*|*.pem|*.key|id_rsa*|id_ed25519*|credentials.json|*.p8|*.p12|*.jks|*.keystore) return 0 ;;
+        .env|.env.*|*.pem|*.key|id_rsa*|id_ed25519*|credentials.json|*.p8|*.p12|*.jks|*.keystore|*.mobileprovision) return 0 ;;
     esac
     return 1
 }
