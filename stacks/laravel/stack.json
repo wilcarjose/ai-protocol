@@ -1,8 +1,11 @@
 {
   "name": "laravel",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "core": ">=3.0.0 <4.0.0",
   "files": [
+    ".agents/rules/arquitectura.md",
+    ".agents/rules/rendimiento.md",
+    ".agents/rules/tests.md",
     ".ai/RULES.md",
     ".ai/rules/arquitectura.md",
     ".ai/rules/rendimiento.md",

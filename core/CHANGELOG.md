@@ -3,6 +3,23 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.1.0] — 2026-12-13
+
+Soporte nativo, dual-harness y eficiente en tokens para **Google Antigravity** (sin romper ni duplicar el flujo de Claude Code), más ajustes inspirados en *Unhobbling agent harnesses*.
+
+### Añadido
+
+- `.agents/skills.json`: expone automáticamente las 11 skills de `.claude/skills/` en Antigravity sin duplicar archivos.
+- `.agents/agents/{explorer,medidor,phase-runner,reviewer}.md`: subagentes nativos de Antigravity con tiering de modelos (`flash_lite` para `explorer`, `flash` para `medidor` y 1.ª pasada de `reviewer`, `inherit` para `phase-runner`, y `pro` para la 2.ª pasada sensible de `reviewer`), `subagent: true`, `mainAgent: false` y permisos de herramientas mínimos.
+- `.agents/hooks.json` y modo dual-harness en `bin/hooks/{lib,guard-write,guard-bash,budget-tracker,phase-brief}.sh`: autodetección de payload camelCase/protojson de Antigravity, bloqueo de secretos en `read_file` (`guard-write.sh --read`) y de comandos críticos/de stack sin envoltorio en `guard-bash.sh`, inyección de `phase-brief.sh` en `SessionStart`, fast-path sin forks en `PreInvocation` (`budget-tracker.sh --emit`) y umbrales de contexto calibrados para ventanas de 1M (`AGY_BUDGET_MAX_CONTEXT=450000`, `AGY_EPIC_RELAY_CONTEXT=350000` en `bin/perf-log.sh`).
+- `bin/session-tokens.sh`: detección y análisis de transcripts de Antigravity (`PLANNER_RESPONSE` + subagentes `invoke_subagent`) vía `.git/phase-runtime/agy-last-transcript` y `agy-transcript-<sid>`.
+
+### Cambiado
+
+- `.claude/skills/run-epic/SKILL.md`: revisión por tramo inteligente (revisa en intermedias sólo al alcanzar `EPIC_REVIEW_MAX_FILES` o al tocar rutas sensibles vía `bin/review-route.sh`, y siempre al llegar a `LISTA`), más equivalencias de herramientas/timeouts para Antigravity.
+- `.claude/skills/{plan-epic,plan-phase,review-epic}/SKILL.md`: delegación a `explorer` y `medidor` opcional según contexto (barridos amplios o repos hermanos a subagente; 1–3 archivos conocidos se leen directo).
+- `.claude/skills/{phase,review}/SKILL.md`, `.claude/skills/run-epic/fase.md`, `AGENTS.md`, `CLAUDE.md`, `bin/measure-context.sh`, `bin/check-docs.sh`: equivalencias breves de Antigravity y vigilancia de reglas `.agents/rules/` en el arranque.
+
 ## [3.0.0] — 2026-12-07
 
 ### ⚠ Cambio rompedor

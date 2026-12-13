@@ -1,8 +1,12 @@
 {
   "name": "expo",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "core": ">=3.0.0 <4.0.0",
   "files": [
+    ".agents/rules/arquitectura.md",
+    ".agents/rules/contrato.md",
+    ".agents/rules/plataforma.md",
+    ".agents/rules/tests.md",
     ".ai/RULES.md",
     ".ai/rules/arquitectura.md",
     ".ai/rules/contrato.md",

@@ -1,7 +1,13 @@
 {
   "name": "core",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "files": [
+    ".agents/agents/explorer.md",
+    ".agents/agents/medidor.md",
+    ".agents/agents/phase-runner.md",
+    ".agents/agents/reviewer.md",
+    ".agents/hooks.json",
+    ".agents/skills.json",
     ".ai/WORKFLOW.md",
     ".ai/handoffs/README.md",
     ".ai/stages/README.md",
