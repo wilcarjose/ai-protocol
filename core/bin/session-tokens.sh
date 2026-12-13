@@ -95,7 +95,16 @@ if [ -z "$t" ]; then
         # shellcheck disable=SC2012  # el más reciente; los nombres son UUID
         [ -n "$t" ] || [ -n "$sid" ] || t=$(ls -t "$d"/*.jsonl 2>/dev/null | head -n 1)
     fi
-    if [ -z "$sid" ]; then why="$why (sin CLAUDE_CODE_SESSION_ID: ¿la sesión no es de Claude Code?; ni un .jsonl en $d)"
+    # Antigravity: si no hubo transcript de Claude (sin CLAUDE_CODE_SESSION_ID), leer el último guardado por los hooks.
+    if [ -z "$t" ] && [ -z "$sid" ]; then
+        gd=$(git -C "$ROOT" rev-parse --git-path phase-runtime 2> /dev/null || true)
+        case $gd in ''|/*) ;; *) gd=$ROOT/$gd ;; esac
+        if [ -n "$gd" ] && [ -f "$gd/agy-last-transcript" ]; then
+            read -r at < "$gd/agy-last-transcript" 2> /dev/null || at=''
+            [ -n "$at" ] && [ -f "$at" ] && t=$at
+        fi
+    fi
+    if [ -z "$sid" ]; then why="$why (sin CLAUDE_CODE_SESSION_ID ni transcript de Antigravity en .git/phase-runtime; ni un .jsonl en $d)"
     else why="$why (ni $d ni $base/projects/*/ tienen $sid.jsonl)"; fi
 fi
 # none <motivo>: sin total, lo dice (y lo deja en --out, una vez) y sale 0.
@@ -158,12 +167,68 @@ def agent_kind(path):
     return t if t in TYPES else 'otros'
 
 
+def agy_brain_root(path):
+    """Para .../<cid>/.system_generated/logs/transcript.jsonl devuelve la carpeta brain/ padre, o ''."""
+    norm = os.path.normpath(path)
+    parts = norm.split(os.sep)
+    if len(parts) >= 4 and parts[-1] == 'transcript.jsonl' and parts[-2] == 'logs' and parts[-3] == '.system_generated':
+        return os.sep.join(parts[:-4]) or os.sep
+    return ''
+
+
+def agy_subagents(main):
+    """Descubre subagentes de Antigravity (invoke_subagent) referenciados en transcript.jsonl."""
+    broot = agy_brain_root(main)
+    if not broot:
+        return []
+    main_cid = sid_of(main)
+    found = []
+    seen = {main_cid}
+    pending_types = []
+    uuid_re = re.compile(r'\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b')
+    try:
+        fh = open(main, encoding='utf-8', errors='replace')
+    except OSError:
+        return []
+    with fh:
+        for line in fh:
+            try:
+                j = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(j, dict):
+                continue
+            if j.get('type') == 'PLANNER_RESPONSE':
+                for tc in j.get('tool_calls') or []:
+                    if isinstance(tc, dict) and tc.get('name') == 'invoke_subagent':
+                        args = tc.get('args') or {}
+                        tn = str(args.get('TypeName') or args.get('type_name') or '').strip('"').split(':')[-1].split('/')[-1]
+                        pending_types.append(tn)
+            elif j.get('type') == 'GENERIC':
+                raw = json.dumps(j)
+                if 'conversationId' not in raw and 'invoke_subagent' not in raw:
+                    continue
+                for cid in uuid_re.findall(raw):
+                    if cid in seen:
+                        continue
+                    tp = os.path.join(broot, cid, '.system_generated', 'logs', 'transcript.jsonl')
+                    if os.path.isfile(tp):
+                        seen.add(cid)
+                        tn = pending_types.pop(0) if pending_types else ''
+                        kind = tn if tn in TYPES else 'otros'
+                        found.append(('agent-' + cid[:8], tp, kind))
+    return found
+
+
 def build(main):
-    """Analiza una sesión: su transcript y los de sus subagentes."""
+    """Analiza una sesión (Claude Code o Antigravity): su transcript y los de sus subagentes."""
     base = main[:-6] if main.endswith('.jsonl') else main
-    files = [('sesión', main, 'sesión')] + [
-        (os.path.basename(p)[:-6], p, agent_kind(p)) for p in sorted(glob.glob(os.path.join(base, 'subagents', 'agent-*.jsonl')))
-    ]
+    if agy_brain_root(main):
+        files = [('sesión', main, 'sesión')] + agy_subagents(main)
+    else:
+        files = [('sesión', main, 'sesión')] + [
+            (os.path.basename(p)[:-6], p, agent_kind(p)) for p in sorted(glob.glob(os.path.join(base, 'subagents', 'agent-*.jsonl')))
+        ]
     kind = {o: k for o, _, k in files}
     msgs = {}    # id -> (origen, modelo, usage, herramientas)
     calls = {}   # cada tool_use una vez (por su id, o por su mensaje y su contenido) -> herramienta
@@ -174,15 +239,35 @@ def build(main):
         except OSError:
             continue
         with fh:
-            for line in fh:
+            for idx, line in enumerate(fh):
                 try:
                     j = json.loads(line)
                 except ValueError:
                     continue
                 if not isinstance(j, dict):
                     continue
-                if origin == 'sesión' and isinstance(j.get('timestamp'), str):
-                    stamps.append(j['timestamp'])
+                if origin == 'sesión':
+                    ts = j.get('timestamp') or j.get('created_at')
+                    if isinstance(ts, str):
+                        stamps.append(ts)
+                # Formato Antigravity (PLANNER_RESPONSE)
+                if j.get('type') == 'PLANNER_RESPONSE' and ('input_tokens' in j or 'output_tokens' in j):
+                    u = {
+                        'input_tokens': int(j.get('input_tokens') or 0),
+                        'output_tokens': int(j.get('output_tokens') or 0),
+                        'cache_creation_input_tokens': 0,
+                        'cache_read_input_tokens': int(j.get('cache_read_tokens') or 0),
+                    }
+                    tcs = [c for c in j.get('tool_calls') or [] if isinstance(c, dict)]
+                    tools = []
+                    for ti, c in enumerate(tcs):
+                        tname = c.get('name') or '?'
+                        tools.append(tname)
+                        calls[('agy', origin, j.get('step_index', idx), ti)] = tname
+                    mid = 'agy:%s:%s' % (origin, j.get('step_index', idx))
+                    msgs[mid] = (origin, j.get('model') or '?', u, tools)
+                    continue
+                # Formato Claude Code (message.usage)
                 m = j.get('message')
                 if not isinstance(m, dict) or m.get('role') != 'assistant' or not m.get('id'):
                     continue
@@ -277,7 +362,27 @@ def find_transcript(sid):
     if os.path.isfile(p):
         return p
     g = sorted(glob.glob(os.path.join(cfgbase, 'projects', '*', sid + '.jsonl')))
-    return g[0] if g else ''
+    if g:
+        return g[0]
+    # Antigravity: guardado por los hooks o en ~/.gemini/antigravity*/brain/<sid>/.system_generated/logs/transcript.jsonl
+    try:
+        gd = subprocess.run(['git', '-C', root, 'rev-parse', '--git-path', 'phase-runtime'], capture_output=True, text=True, timeout=20).stdout.strip()
+        if gd:
+            if not os.path.isabs(gd):
+                gd = os.path.join(root, gd)
+            mf = os.path.join(gd, 'agy-transcript-' + sid)
+            if os.path.isfile(mf):
+                at = open(mf, encoding='utf-8').read().strip()
+                if os.path.isfile(at):
+                    return at
+    except (OSError, subprocess.SubprocessError):
+        pass
+    home = os.path.expanduser('~')
+    for app in ('antigravity', 'antigravity-cli', 'antigravity-ide'):
+        at = os.path.join(home, '.gemini', app, 'brain', sid, '.system_generated', 'logs', 'transcript.jsonl')
+        if os.path.isfile(at):
+            return at
+    return ''
 
 
 def epic_sids(slug):
@@ -303,6 +408,10 @@ def epic_sids(slug):
 
 
 def sid_of(path):
+    norm = os.path.normpath(path)
+    parts = norm.split(os.sep)
+    if len(parts) >= 4 and parts[-1] == 'transcript.jsonl' and parts[-2] == 'logs' and parts[-3] == '.system_generated':
+        return parts[-4]
     return os.path.basename(path[:-6] if path.endswith('.jsonl') else path)
 
 

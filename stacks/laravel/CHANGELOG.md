@@ -3,6 +3,14 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [4.1.0] — 2026-12-13
+
+Compatible con el núcleo `>=3.0.0 <4.0.0`.
+
+### Añadido
+
+- `.agents/rules/{arquitectura,rendimiento,tests}.md`: puentes de reglas por ruta (`trigger: glob`) equivalentes a `.claude/rules/` para Google Antigravity, sin coste de arranque.
+
 ## [4.0.0] — 2026-12-07
 
 **Cambio rompedor:** requiere el núcleo `>=3.0.0 <4.0.0` (retirada de `ESPERA_EVIDENCIA` y de las casillas `[humano]`/`[entorno]`

@@ -21,12 +21,13 @@ Argumentos: `$ARGUMENTS`. Una épica que ya existe (`<NN-slug>`), un paquete de 
   épica que lee la hoja de ruta, `.ai/DOMAIN.md` y `FEATURES.md` completos los paga en cada turno. De `.ai/DOMAIN.md`
   y `.ai/BACKLOG.md`, el índice y una línea por fila de `sh bin/phase-context.sh` (el contrato con el repo hermano está
   en `.ai/project/CONTRACT.md`), y enteras sólo las entradas que cita la épica (`--decision`) y las filas de su área
-  (`grep`); de `FEATURES.md` y `GLOSSARY.md`, sólo las filas de su área. Las búsquedas ruidosas (rutas, usos,
-  conteos, el código del repo hermano) van **siempre** al subagente `explorer` (Haiku, sólo lee), con preguntas
-  cerradas. Las mediciones que escriben archivos (copia temporal, build, servidor, sondas) van al subagente `medidor`
-  (Sonnet) con un encargo cerrado (dónde, qué medir y qué devolver: la salida de cada orden y su conclusión), y las
-  sondas de una misma copia van en un solo script, no una orden por turno. `general-purpose` no: hereda el modelo de
-  esta sesión (Opus) y cada medición cuesta de 0,3 a 3M de tokens.
+  (`grep`); de `FEATURES.md` y `GLOSSARY.md`, sólo las filas de su área. Las búsquedas amplias o ruidosas (muchos
+  archivos, conteos transversales o explorar un repo hermano) van al subagente `explorer` (Haiku / `flash_lite`, sólo
+  lee; en paralelo si son frentes independientes), pero si ya conoces los 1–3 archivos exactos léelos directo sin
+  delegar. Las mediciones que escriben archivos (copia temporal, build, servidor, sondas) van al subagente `medidor`
+  (Sonnet / `flash`) con un encargo cerrado (dónde, qué medir y qué devolver: la salida de cada orden y su conclusión),
+  y las sondas de una misma copia van en un solo script, no una orden por turno. `general-purpose` no: hereda el modelo
+  de esta sesión y encarece cada medición.
 - Haz la lectura en frío de `CLAUDE.md §Orden de lectura` con `sh bin/phase-context.sh <NN-slug>`; **si la épica es
   nueva y su carpeta aún no existe, sin argumentos** (con un slug que no existe sale 1). Además, `.ai/PROTOCOL.md` y
   el epic-plan si la épica ya existe. Para una fase, `sh bin/phase-context.sh <epica> <FF>` trae lo que dejó la anterior.

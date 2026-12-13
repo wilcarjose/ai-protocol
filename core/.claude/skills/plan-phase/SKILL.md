@@ -69,9 +69,10 @@ uno o dos entregables, el contrato sin cambios y, si la plantilla lo pide, «Mig
 
 ### Coherencia interna
 
-- **Búsquedas y mediciones, a un subagente.** Lo que sólo lee (rutas, usos, conteos, el código del repo hermano) va a
-  `explorer` (Haiku); lo que escribe o ejecuta en una copia (un build, qué rompería un cambio) va a `medidor` (Sonnet).
-  Nunca a `general-purpose`: hereda Opus. Cada archivo que la fase toca sale de ahí, no de leerlo a mano en esta sesión.
+- **Búsquedas amplias y mediciones, a un subagente (delegación opcional según contexto).** Los barridos amplios o
+  ruidosos (muchas rutas, usos o explorar el repo hermano) van a `explorer` (Haiku / `flash_lite`, en paralelo si son
+  independientes), mientras que 1–3 archivos conocidos se leen directo para evitar doble lectura; lo que escribe o
+  ejecuta en una copia (un build, qué rompería un cambio) va a `medidor` (Sonnet / `flash`), nunca a `general-purpose`.
 - **«No tocar»:** la ruta de una viñeta va al principio, entre comillas invertidas (varias, unidas con «, » o « y »);
   lo demás de la viñeta es prosa y el guardián no la lee. Una ruta de «Crear», «Modificar» o «Borrar» que cae en una
   viñeta de «No tocar» es un error de `bin/check-plan.sh` (P9); una exclusión parcial dice «salvo» o «excepto».

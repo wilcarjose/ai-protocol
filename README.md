@@ -1,6 +1,6 @@
 # ai-protocol — protocolo de trabajo con IA por épicas y fases
 
-Kit para que un proyecto **Laravel**, **Next.js** o **Expo** trabaje con agentes de IA (Claude Code, Cursor, Codex…) desde el
+Kit para que un proyecto **Laravel**, **Next.js** o **Expo** trabaje con agentes de IA (Claude Code, Google Antigravity, Cursor, Codex…) desde el
 primer día. El trabajo se planifica en **épicas** partidas en **fases**. Cada fase se ejecuta en una sesión que empieza
 **en frío** y termina en un PR, y unos archivos `.md` hacen de memoria entre sesiones. Un guardián
 (`bin/check-docs.sh`) comprueba que esa memoria no miente, y un único árbitro (`bin/verify.sh`) decide si el código
@@ -94,6 +94,13 @@ AGENTS.md                 Redirección a CLAUDE.md para Cursor, Codex, aider… 
                           mapa de funcionalidades, zonas sensibles…
   project/verify.conf     La baseline de bin/verify.sh y lo que el stack necesita saber del proyecto. [stack · semilla]
   protocol.lock           Lo que instaló install.sh: versiones, suma y «kit» o «project» por archivo. [install.sh]
+.agents/
+  skills.json             Expone .claude/skills/ a Google Antigravity sin duplicar archivos.         [núcleo · kit]
+  agents/                 Subagentes nativos de Antigravity (explorer, medidor, phase-runner,        [núcleo · kit]
+                          reviewer) con tiering de modelos y permisos mínimos.
+  hooks.json              Hooks de Antigravity (SessionStart, PreToolUse, PostToolUse, PreInvocation)[núcleo · kit]
+                          sobre los mismos scripts dual-harness de bin/hooks/.
+  rules/                  Puentes por ruta (trigger: glob) hacia .ai/rules/ para Antigravity.        [stack · kit]
 .claude/
   skills/                 /phase, /close, /plan-epic, /plan-phase, /run-epic, /review,             [núcleo · kit]
                           /review-epic, /test-epic, /protocol-upgrade, /end-session y /sync-main.

@@ -29,15 +29,15 @@ la memoria que el cierre ya escribió (o una revisión anterior) no es parte del
    comportamiento del producto. El revisor comprueba lo mismo, pero de `.ai/project/` sólo abre lo que el diff toca
    (`.claude/agents/reviewer.md §Qué lees`). Una fase de código en modo normal es siempre completa, y
    `bin/check-docs.sh` rechaza en ella una revisión «reducida».
-4. **El revisor.** Lanza el subagente `reviewer` (`.claude/agents/reviewer.md`) con la ruta de la fase, la base
+4. **El revisor.** Lanza el subagente `reviewer` (`.claude/agents/reviewer.md` o `.agents/agents/reviewer.md`) con la ruta de la fase, la base
    (el hash del paso 1), el número de esta revisión (las que ya tiene «Revisión», más una), `desde` en un seguimiento y `reducida` si lo es.
    Sólo eso: ni tu opinión ni la conversación, que son lo que la revisión tiene que poder contradecir. Corre en
-   Sonnet (su archivo), sea cual sea el contrato de la fase. Si vuelve marcado como parcial y sin el bloque,
-   reanúdalo una vez pidiéndole sólo el bloque. **Opus es una segunda pasada, no el punto de partida:** corre
+   Sonnet (`flash` en Antigravity), sea cual sea el contrato de la fase. Si vuelve marcado como parcial y sin el bloque,
+   reanúdalo una vez pidiéndole sólo el bloque. **Opus (`pro` en Antigravity) es una segunda pasada, no el punto de partida:** corre
    `sh bin/review-route.sh <hash del paso 1>` (suelta); imprime las rutas del diff que
    `.ai/project/SENSITIVE-ZONES.md §Rutas` marca y las migraciones que añaden un drop, un rename o un `->change()`
-   en `up()`. Si imprime algo **y** el informe de Sonnet deja un bloqueante en una de esas rutas, o sigue parcial tras
-   el reintento, lanza el `reviewer` otra vez con `model: opus`, **la misma base** (no el HEAD de la primera pasada
+   en `up()`. Si imprime algo **y** el informe de la primera pasada deja un bloqueante en una de esas rutas, o sigue parcial tras
+   el reintento, lanza el `reviewer` otra vez con `model: opus` (en Antigravity, `Model: "pro"`), **la misma base** (no el HEAD de la primera pasada
    como `desde`: el diff saldría vacío) y esas rutas como `rutas`, para que audite el diff real de esos archivos.
    El informe de esa pasada es el que se escribe (paso 5), con los hallazgos de Sonnet que no repite. Sin salida del
    script, o sin bloqueante en esas rutas, no hay segunda pasada. Un seguimiento usa el modelo de la pasada que
@@ -85,8 +85,8 @@ la última revisión. Cambia respecto a lo de arriba:
 - **Base:** `- **Último revisado:** <hash>` de `## Relevo` (lo anota el checkpoint de `/run-epic`) en `.ai/epics/<NN-slug>/epic-plan.md`; sin él, `git merge-base HEAD
   origin/main`, resuelta a hash corto. No se exige `chore(phase-NN-FF): start` (no existe) ni hay revisión reducida.
 - **Archivos:** `git diff --shortstat <base>..HEAD`; si pasa de `EPIC_REVIEW_MAX_FILES` (40, `.ai/project/verify.conf`),
-  se parte en subtramos por fase, cortando en sus `chore(phase-NN-FF): close`: un revisor por subtramo, con su base, su
-  `hasta` (el close que lo cierra) y el archivo de **esa** fase.
+  se parte en subtramos por fase, cortando en sus `chore(phase-NN-FF): close`: un revisor por subtramo (pueden correr
+  en paralelo), con su base, su `hasta` (el close que lo cierra) y el archivo de **esa** fase.
 - **El revisor** recibe el archivo de la fase (la última del tramo, o la del subtramo), la base, el número de revisión
   y `tramo`. `sh bin/review-route.sh <base>` decide la segunda pasada en Opus igual que arriba.
 - **Se escribe** en `## Revisiones de tramo` del epic-plan (créala), con el formato del revisor; su cabecera es

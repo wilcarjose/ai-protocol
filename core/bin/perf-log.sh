@@ -49,7 +49,10 @@ if [ "$cmd" = gate ]; then
     [ -z "$BF" ] || read -r _ N _ _ _ TOK _ < "$BF" 2> /dev/null || true
     case $N in ''|*[!0-9]*) N=0 ;; esac
     case $TOK in ''|*[!0-9]*) TOK=0 ;; esac
-    MC=$(cfg_num EPIC_RELAY_CONTEXT 140000); MT=$(cfg_num EPIC_RELAY_TOOLS 120)
+    BSID=${BF##*budget-}
+    if [ -n "$BF" ] && [ -f "$R_RT/agy-transcript-$BSID" ]; then MC=$(cfg_num AGY_EPIC_RELAY_CONTEXT 350000)
+    else MC=$(cfg_num EPIC_RELAY_CONTEXT 140000); fi
+    MT=$(cfg_num EPIC_RELAY_TOOLS 120)
     why=''
     [ "$TOK" -lt "$MC" ] || why="contexto $TOK ≥ $MC"
     [ "$N" -lt "$MT" ] || why="${why:+$why; }llamadas $N ≥ $MT"

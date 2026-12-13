@@ -440,6 +440,75 @@ grep -q '^disallowedTools:.*\bAgent\b' "$pr" || bad "$pr no prohíbe Agent"
 grep -q 'run-epic/fase.md' "$pr" || bad "$pr no remite a run-epic/fase.md"
 grep -q 'phase-runner' "$re" || bad "$re no lanza el phase-runner"
 grep -qi 'abre una sesión nueva\|en sesión nueva' "$re" && bad "$re todavía manda abrir una sesión nueva"
+
+# ── 11. Google Antigravity (.agents/) ───────────────────────────────────────
+printf '◆ antigravity (.agents/skills.json, hooks.json, agents/ y rules/ por stack)\n'
+[ -f core/.agents/skills.json ] || bad 'falta core/.agents/skills.json'
+grep -q '"\.claude/skills"' core/.agents/skills.json || bad 'core/.agents/skills.json no apunta a .claude/skills'
+[ -f core/.agents/hooks.json ] || bad 'falta core/.agents/hooks.json'
+# shellcheck disable=SC2016  # texto literal
+grep '"command":' core/.agents/hooks.json | grep -vqF '[ ! -f \"$f\" ] ||' \
+    && bad 'core/.agents/hooks.json: una orden no envuelve el script con [ ! -f "$f" ] ||'
+grep -o 'bin/hooks/[A-Za-z0-9_.-]*\.sh' core/.agents/hooks.json | sort -u | while read -r h; do
+    [ -f "core/$h" ] || bad "core/.agents/hooks.json cita «$h», que no existe en core/"
+    json_list core/core.json files | grep -qxF "$h" || bad "core/.agents/hooks.json cita «$h», que core.json no lista"
+done
+for cf in core/.claude/agents/*.md; do
+    base=${cf##*/}
+    af="core/.agents/agents/$base"
+    [ -f "$af" ] || { bad "$af: falta el subagente de Antigravity equivalente a $cf"; continue; }
+    awk -v file="$af" -v name="${base%.md}" '
+        NR == 1 { if ($0 != "---") { print file ": no empieza con «---»"; exit }; inm = 1; next }
+        inm && $0 == "---" { inm = 0; next }
+        inm && /^[A-Za-z_][A-Za-z0-9_-]*:/ {
+            k = $0; sub(/:.*/, "", k); v = $0; sub(/^[^:]*:[ \t]*/, "", v); gsub(/^"|"$/, "", v)
+            K[k] = 1; V[k] = v
+        }
+        END {
+            if (inm) { print file ": frontmatter sin cerrar"; exit }
+            if (V["name"] != name) print file ": name «" V["name"] "» no es «" name "»"
+            if (V["description"] == "") print file ": falta description"
+            if (V["subagent"] != "true") print file ": falta subagent: true"
+            if (V["mainAgent"] != "false") print file ": falta mainAgent: false"
+            if (V["model"] !~ /^(flash_lite|flash|pro|inherit)$/) print file ": model «" V["model"] "» no es flash_lite|flash|pro|inherit"
+            if (V["tools"] == "") print file ": falta tools"
+            if (V["tools"] ~ /invoke_subagent/) print file ": tools no debe incluir invoke_subagent"
+            if ((name == "explorer" || name == "reviewer") && V["tools"] ~ /(edit_file|write_file)/)
+                print file ": subagente de solo lectura incluye edit_file o write_file"
+        }' "$af" > "$TMPD/agy-agent"
+    while read -r l; do bad "$l"; done < "$TMPD/agy-agent"
+done
+for s in $STACKS; do
+    ard=stacks/$s/.agents/rules
+    for f in "stacks/$s"/.ai/rules/*.md; do
+        [ -f "$ard/${f##*/}" ] || bad "$ard/${f##*/}: falta el puente de Antigravity de ${f#"stacks/$s/"}"
+    done
+    for f in "$ard"/*.md; do
+        [ -f "$f" ] || continue
+        t=${f##*/}
+        [ -f "stacks/$s/.ai/rules/$t" ] || bad "$f: no hay un .ai/rules/$t del que ser puente"
+        awk -v file="$f" -v t="$t" '
+            NR == 1 { if ($0 != "---") { print file ": no empieza con «---»"; bad = 1; exit }; inm = 1; next }
+            inm && $0 == "---" { inm = 0; body = 1; next }
+            inm && /^[A-Za-z_][A-Za-z0-9_-]*:/ {
+                k = $0; sub(/:.*/, "", k); v = $0; sub(/^[^:]*:[ \t]*/, "", v)
+                K[k] = 1; V[k] = v
+                next
+            }
+            body { text = text $0 "\n"; if ($0 ~ /@/) print file ": el cuerpo lleva «@» (un import)"; if (index($0, "`.ai/rules/" t "`")) cita = 1 }
+            END {
+                if (bad) exit
+                if (inm) print file ": el frontmatter no se cierra"
+                if (V["trigger"] != "glob") print file ": trigger debe ser «glob», es «" V["trigger"] "»"
+                if (V["globs"] !~ /^".*\*\*\/.*"$/) print file ": globs debe ir entre comillas con prefijo **/"
+                if (V["globs"] ~ /[{}]/) print file ": globs tiene llaves {} sin expandir: " V["globs"]
+                if (V["description"] == "") print file ": falta description"
+                if (!cita) print file ": el cuerpo no cita `.ai/rules/" t "`"
+                if (length(text) > 600) print file ": el cuerpo ocupa " length(text) " bytes, más de 600"
+            }' "$f" > "$TMPD/agy-bridge"
+        while read -r l; do bad "$l"; done < "$TMPD/agy-bridge"
+    done
+done
 printf '\n'
 FAIL=0
 [ -s "$TMPD/problems" ] && FAIL=1

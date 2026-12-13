@@ -15,7 +15,7 @@ HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
 # shellcheck source=lib.sh disable=SC1091  # shellcheck corre sin -x
 . "$HERE/lib.sh" 2> /dev/null || exit 0
 
-CMD=$(json_str command)
+CMD=$(hook_cmd)
 [ -n "$CMD" ] || exit 0
 AT=$(json_str agent_type)
 
@@ -61,7 +61,7 @@ perf_t0() {
             case $_a in *[[:cntrl:]]*) _a='' ;; ????????????????????????????????????????*) _a=${_a%"${_a#????????????????????????????????????????}"} ;; esac
             _n="bin/$_n$_a" ;;
     esac
-    _c=$(json_str cwd)
+    _c=$(hook_cwd)
     fast_repo_info "$_c" || repo_info "${_c:-.}" || return 0
     in_work && perf_on || return 0
     [ -d "$R_RT" ] || mkdir -p "$R_RT" 2> /dev/null
@@ -177,9 +177,32 @@ if [ "$SKIP" = 0 ]; then
         }' < /dev/null)
     [ -z "$HIT" ] || deny_msg "la orden lee o copia un secreto (.env, llaves, ~/.ssh…): no lo hagas; si hace falta una variable nueva, añádela a \`.env.example\` y dilo en el RESULTADO"
 
-    # 2. El «deny» crítico dentro de envoltorios (fuera de ellos ya decide el deny nativo).
-    if printf '%s' "$CMD" | grep -Eq '(^|[^A-Za-z0-9_-])(bash|sh)[[:space:]]+-c|node[[:space:]]+-[ep]|python3?[[:space:]]+-c|php[[:space:]]+-r|(^|[^A-Za-z0-9_-])(eval|xargs)([[:space:]]|$)'; then
-        if printf '%s' "$CMD" | grep -Eq 'git[[:space:]]+push[^;|&]*([[:space:]]-f|[[:space:]]--force|[[:space:]]\+|:|[[:space:]/]main([^A-Za-z0-9_-]|$)|[[:space:]]-d([[:space:]]|$)|--delete|--mirror|--all|--tags)|git[[:space:]]+reset[[:space:]]+--hard|rm[[:space:]]+-[a-z]*(rf|fr)|rm[[:space:]]+-r[[:space:]]+-f|gh[[:space:]]+pr[[:space:]]+merge|gh[[:space:]]+api[^;|&]*(statuses|check-runs)|git[[:space:]]+remote|php[[:space:]]+artisan[[:space:]]+(migrate:fresh|db:wipe)|(^|[^A-Za-z0-9_-])eas(-cli)?[[:space:]]+(build|update|submit)'; then
+    # 2. El «deny» crítico: en Claude dentro de envoltorios (fuera ya decide el deny nativo); en Antigravity siempre.
+    CRIT_RE='git[[:space:]]+push[^;|&]*([[:space:]]-f|[[:space:]]--force|[[:space:]]\+|:|[[:space:]/]main([^A-Za-z0-9_-]|$)|[[:space:]]-d([[:space:]]|$)|--delete|--mirror|--all|--tags)|git[[:space:]]+reset[[:space:]]+--hard|rm[[:space:]]+-[a-z]*(rf|fr)|rm[[:space:]]+-r[[:space:]]+-f|gh[[:space:]]+pr[[:space:]]+merge|gh[[:space:]]+api[^;|&]*(statuses|check-runs)|git[[:space:]]+remote|php[[:space:]]+artisan[[:space:]]+(migrate:fresh|db:wipe)|(^|[^A-Za-z0-9_-])eas(-cli)?[[:space:]]+(build|update|submit)'
+    if [ "$HOOK_HARNESS" = agy ]; then
+        if printf '%s' "$CMD" | grep -Eq "$CRIT_RE|(^|[[:space:];|&(])(wget|ssh)([[:space:]]|$)"; then
+            deny_msg "orden denegada por el protocolo (push forzado o a main, reset --hard, rm -rf, gh pr merge, status a mano, git remote, migrate:fresh, eas build, wget/ssh…): STOP & ASK"
+        fi
+        WCWD=$(hook_cwd)
+        if fast_repo_info "${WCWD:-}" || repo_info "${WCWD:-.}"; then
+            lock_stack
+            case $R_STACK in
+                laravel)
+                    if printf '%s' "$CMD" | grep -Eq '(^|[[:space:];|&(])composer[[:space:]]+remove([[:space:]]|$)'; then
+                        deny_msg "composer remove está denegado por el protocolo (stack laravel): STOP & ASK"
+                    fi ;;
+                nextjs)
+                    if printf '%s' "$CMD" | grep -Eq '(^|[[:space:];|&(])(npm[[:space:]]+(audit[[:space:]]+fix|install|uninstall|update)|yarn[[:space:]]+add|pnpm[[:space:]]+add|npx[[:space:]]+prettier)([[:space:]]|$)'; then
+                        deny_msg "la orden está denegada por el protocolo (stack nextjs: usa npm ci o npm i --save-exact): STOP & ASK"
+                    fi ;;
+                expo)
+                    if printf '%s' "$CMD" | grep -Eq '(^|[[:space:];|&(])(npm[[:space:]]+(audit[[:space:]]+fix|install|uninstall|update)|yarn[[:space:]]+add|pnpm[[:space:]]+add|eas[[:space:]]|npx[[:space:]]+(--yes[[:space:]]+)?eas-cli|npx[[:space:]]+expo[[:space:]]+(login|prebuild|run))([[:space:]]|$)'; then
+                        deny_msg "la orden está denegada por el protocolo (stack expo: usa npm ci / npm i --save-exact; eas/prebuild/run los lanza la persona): STOP & ASK"
+                    fi ;;
+            esac
+        fi
+    elif printf '%s' "$CMD" | grep -Eq '(^|[^A-Za-z0-9_-])(bash|sh)[[:space:]]+-c|node[[:space:]]+-[ep]|python3?[[:space:]]+-c|php[[:space:]]+-r|(^|[^A-Za-z0-9_-])(eval|xargs)([[:space:]]|$)'; then
+        if printf '%s' "$CMD" | grep -Eq "$CRIT_RE"; then
             deny_msg "la orden esconde, dentro de bash -c, node -e o similar, algo que settings.json deniega (push forzado o a main, reset --hard, rm -rf, gh pr merge, status a mano, git remote, migrate:fresh, eas build…): STOP & ASK"
         fi
     fi
@@ -187,7 +210,7 @@ if [ "$SKIP" = 0 ]; then
     # 3. En una fase, escribir un archivo del kit o de «No tocar» sin pasar por Edit/Write.
     case $CMD in
         *writeFileSync*|*appendFileSync*|*copyFileSync*|*renameSync*|*rmSync*|*unlinkSync*|*'sed -i'*|*tee*|*'>'*)
-            WCWD=$(json_str cwd)
+            WCWD=$(hook_cwd)
             if repo_info "${WCWD:-.}" && in_work && [ -f "$R_TOP/.ai/protocol.lock" ]; then
                 LOCKF=$R_TOP/.ai/protocol.lock
                 phase_file

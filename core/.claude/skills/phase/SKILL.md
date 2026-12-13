@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # /phase — ejecutar una fase
 
-Argumentos: `$ARGUMENTS`. Sin argumentos, la fase activa de `.ai/STATE.md`. Con argumentos, `<epica>` (el slug de su
+Argumentos (`$ARGUMENTS`, o los que indique la persona). Sin argumentos, la fase activa de `.ai/STATE.md`. Con argumentos, `<epica>` (el slug de su
 carpeta, `01-auth`) y `<FF>` (`01`, o `03b` si es una fase insertada): la activa; si no, dilo y para.
 El archivo de la fase es `.ai/epics/<epica>/phase-<FF>.md`.
 
@@ -83,7 +83,7 @@ la fase. Una pregunta en el Paso A no cambia el estado.
    con `timeout` delante (lo saca de los permisos). Una pregunta que la fase no responde es STOP & ASK. Una orden que
    el `allow` autoriza tal cual (en Next.js, `npm i --save-exact <paquete>@<versión>`) va sin redirección ni tubería.
 4. **Sin `sleep`** (y órdenes sueltas, `cierre.md §Entrega`): para esperar a un proceso largo, `run_in_background`
-   y su aviso.
+   y su aviso (en Antigravity, `run_command` con `NotificationTimeoutSeconds` y wakeup reactivo).
 5. Si te bloqueas: STOP & ASK (§Estado de una fase dice cuándo pasa a `BLOQUEADA`).
 6. Al terminar las filas, con el último `--fast` y los tests de sus «Criterios de éxito» en verde: `/review` y
    después **un solo** `bash bin/verify.sh` completo (§Verificación). Su salida es la evidencia del cierre: el Paso C
@@ -201,7 +201,7 @@ La **única** regla sobre commits; los demás archivos la citan.
 
 ## Tope de la fase
 
-`bin/hooks/budget-tracker.sh` cuenta las llamadas (150; 80 si es `ligero`) y el contexto (185k tokens), y avisa al 75 % y al tope (se afinan en `.ai/project/verify.conf`: `BUDGET_MAX_TOOLS`, `BUDGET_MAX_TOOLS_LIGHT`, `BUDGET_MAX_CONTEXT`).
+`bin/hooks/budget-tracker.sh` cuenta las llamadas (150; 80 si es `ligero`) y el contexto (185k tokens en Claude; 450k en Antigravity), y avisa al 75 % y al tope (se afinan en `.ai/project/verify.conf`: `BUDGET_MAX_TOOLS`, `BUDGET_MAX_TOOLS_LIGHT`, `BUDGET_MAX_CONTEXT`, `AGY_BUDGET_MAX_CONTEXT`).
 Al tope, cierra `BLOQUEADA` (qué filas están hechas, qué falta y dónde quedó) y sigue en sesión nueva; dos veces → `/plan-phase`.
 Salvo si llega con todas las filas commiteadas y el `bash bin/verify.sh` completo en verde: sólo quedan los pasos de
 `cierre.md`, que se terminan en esta sesión, y el RESULTADO lo dice.

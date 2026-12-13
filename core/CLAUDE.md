@@ -1,7 +1,7 @@
 # Protocolo de trabajo con IA
 
 > Punto de entrada de cualquier sesión de IA en este repositorio: qué leer, qué no se hace y dónde vive cada cosa.
-> Es del kit `ai-protocol`, como `.ai/RULES.md`, `.ai/rules/`, `.ai/WORKFLOW.md` y `.claude/`, y lo actualiza
+> Es del kit `ai-protocol`, como `.ai/RULES.md`, `.ai/rules/`, `.ai/WORKFLOW.md`, `.claude/` y `.agents/`, y lo actualiza
 > `install.sh --upgrade`. Lo que decide este proyecto vive en `.ai/project/`, que el instalador no toca nunca.
 >
 > Jerarquía si algo choca: `.ai/RULES.md` > `.ai/WORKFLOW.md` > las skills > este archivo. **Cada regla vive en un
@@ -14,7 +14,7 @@
 2. `sh bin/phase-context.sh [<epica> <FF>]`: lo que dejó la fase anterior, el contexto operativo, lo decidido
    (**no se vuelve a preguntar**; `--decision`) y el backlog. `.ai/DOMAIN.md` y `.ai/BACKLOG.md` no se leen
    enteros; el resto de `.ai/project/`, cuando una regla lo cita.
-3. `.ai/RULES.md`: el núcleo de las reglas de código. Los temas de `.ai/rules/` se leen cuando la fase los cita o cuando Claude Code carga su puente de `.claude/rules/`.
+3. `.ai/RULES.md`: el núcleo de las reglas de código. Los temas de `.ai/rules/` se leen cuando la fase los cita o cuando el cliente carga su puente de `.claude/rules/` o `.agents/rules/`.
 4. `.ai/WORKFLOW.md`: cuándo parar, cómo preguntar y cómo verificar.
 5. El archivo de la fase activa y lo que cite en «Contexto que debes leer antes».
 6. **El código real**, antes de citar un documento como evidencia de algo: si discrepan, gana el código y lo
