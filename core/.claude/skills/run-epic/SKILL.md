@@ -7,16 +7,16 @@ disable-model-invocation: true
 
 # /run-epic — una épica, una rama, un PR
 
-Argumentos: `$ARGUMENTS` (el slug de la épica). Sólo vale si su `epic-plan.md` dice `> **Ejecución:** run-epic`
-(sin `Rama base`: `sh bin/check-plan.sh <slug>` lo comprueba, P10). Si no lo dice, pregunta (`AskUserQuestion`) entre
+Argumentos (`$ARGUMENTS`, o el slug indicado por la persona). Sólo vale si su `epic-plan.md` dice `> **Ejecución:** run-epic`
+(sin `Rama base`: `sh bin/check-plan.sh <slug>` lo comprueba, P10). Si no lo dice, pregunta (`AskUserQuestion` / `ask_question`) entre
 convertirla en una sesión de planificación (`.claude/skills/plan-epic/SKILL.md §Ejecución con run-epic`) y usar `/phase`.
 
-**Eres el orquestador.** No implementas ni lees código: lanzas un agente `phase-runner` por fase (`.claude/agents/phase-runner.md`,
+**Eres el orquestador.** No implementas ni lees código: lanzas un agente `phase-runner` por fase (`.claude/agents/phase-runner.md` o `.agents/agents/phase-runner.md`,
 que sigue `.claude/skills/run-epic/fase.md`), revisas, preguntas y cierras. **No te detienes nunca, salvo en un STOP & ASK**
-(`.ai/WORKFLOW.md §STOP & ASK`): el ejecutor no puede preguntar, devuelve `STOP` y preguntas tú (`AskUserQuestion`); el estado
+(`.ai/WORKFLOW.md §STOP & ASK`): el ejecutor no puede preguntar, devuelve `STOP` y preguntas tú (`AskUserQuestion` / `ask_question`); el estado
 queda en el archivo de la fase. Cada orden, suelta (`.claude/skills/phase/cierre.md §Entrega`).
 
-Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES`, `EPIC_RELAY_CONTEXT`, `EPIC_RELAY_TOOLS`,
+Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES`, `EPIC_RELAY_CONTEXT` (en Antigravity, `AGY_EPIC_RELAY_CONTEXT`), `EPIC_RELAY_TOOLS`,
 `EPIC_REVIEW_MAX_FILES`, `EPIC_MAX_CODE_FILES` (0 = sin tope), `PERF_LOG`. Los hooks anotan el log de desempeño solos.
 
 ## Paso A — único, al empezar
@@ -40,12 +40,11 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
 
 ## Bucle de fases (para cada fase pendiente del mapa, hasta que no queden)
 
-1. `inicio` = `git rev-parse --short HEAD`. Lanza `Agent(subagent_type: phase-runner)` **en primer plano** con la línea
+1. `inicio` = `git rev-parse --short HEAD`. Lanza `Agent(subagent_type: phase-runner)` (en Antigravity, `invoke_subagent` con `TypeName: "phase-runner"`, en el mismo árbol; no uses `run_workflow` para el bucle, porque impide preguntar ante un `STOP`) con la línea
    `épica <slug> · fase <FF> · inicio <hash> · última: sí|no · modo: fase`.
 2. Según la **primera palabra** de la respuesta:
-   - **`HECHA`** → revisión del tramo (§Revisión). Con bloqueantes: `phase-runner` en modo `arreglo` con la ruta de esa
-     sección, y la revisión vuelve a pasar como seguimiento. Después anota `Último revisado`.
-   - **`STOP`** o **`ROJO`** → `AskUserQuestion` con la pregunta y las opciones del ejecutor. La respuesta se escribe bajo la
+   - **`HECHA`** → revisa el tramo (§Revisión) **sólo** si el tramo acumulado desde `Último revisado` (o el `merge-base` con `origin/main`) alcanza `EPIC_REVIEW_MAX_FILES` (40 archivos) o si `sh bin/review-route.sh <base>` reporta rutas sensibles/migración destructiva; si no, acumula la fase en el tramo y sigue sin revisión intermedia (se revisa en el siguiente corte o en `LISTA`). Cuando revisa y hay bloqueantes: `phase-runner` en modo `arreglo` con la ruta de esa sección, seguimiento, y anota `Último revisado`.
+   - **`STOP`** o **`ROJO`** → `AskUserQuestion` (o `ask_question`) con la pregunta y las opciones del ejecutor. La respuesta se escribe bajo la
      pregunta, en la fase, y se commitea `chore(epic-<NN>): answer`. Se relanza un `phase-runner` nuevo para la misma fase:
      reanuda por los commits.
    - **Salida parcial** (`maxTurns`) o sin palabra clave → se relanza una vez para la misma fase. La segunda vez,
@@ -68,8 +67,7 @@ modo `arreglo`; tú no tocas código.
 
 1. `/review` del último tramo y sus arreglos (§Revisión).
 2. El único `bash bin/verify.sh` completo, con su salida entera a `.ai/epics/<slug>/evidence/epic-verify.txt` (redirigida, y
-   después `tail -n 3` del archivo, cada orden suelta). Tarda ~5 min: lánzalo con `timeout: 600000` (el de la herramienta, el
-   de Bash por defecto es de 120 s) o en segundo plano (`run_in_background`) y espera con `Monitor`. Si sale rojo: `phase-runner` en modo `arreglo` con esa ruta y otro verify completo, hasta 3 intentos (`phase/SKILL.md
+   después `tail -n 3` del archivo, cada orden suelta). Tarda ~5 min: lánzalo con `timeout: 600000` o en segundo plano (`run_in_background` + `Monitor`; en Antigravity, `run_command` con `WaitMsBeforeAsync: 10000` y `NotificationTimeoutSeconds: 600`, espera reactiva). Si sale rojo: `phase-runner` en modo `arreglo` con esa ruta y otro verify completo, hasta 3 intentos (`phase/SKILL.md
    §Verificación`). Al tercer rojo: `sh bin/close-phase.sh VERIFICACION_ROJA --epic-run`, push, PR `--draft` y para: se
    reanuda con `/run-epic <slug>`.
 3. `sh bin/close-phase.sh HECHA --epic-run -m "<línea>"`, `sh bin/check-docs.sh --strict` y `chore(phase-<NN>-<FF>): close`,
