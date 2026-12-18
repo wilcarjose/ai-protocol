@@ -1209,8 +1209,10 @@ test_verify_deps() {
         && git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false commit -q --allow-empty -m base \
         && sed -n '/^related_gate() {/,/^}/p' "$d/bin/verify.sh" > rg.sh
     npx() { printf 'npx %s\n' "$*"; }
-    # shellcheck disable=SC1091,SC2034  # rg.sh se genera arriba y RELATED lo lee related_gate
-    RELATED=HEAD; . ./rg.sh
+    # shellcheck disable=SC2034  # RELATED lo lee related_gate
+    RELATED=HEAD
+    # shellcheck disable=SC1091  # rg.sh se genera arriba
+    . ./rg.sh
     o1=$(related_gate)
     mkdir -p src && printf 'x\n' > src/a.ts && printf 'x\n' > README.md && git add -A \
         && git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false commit -q -m 'feat: a'
