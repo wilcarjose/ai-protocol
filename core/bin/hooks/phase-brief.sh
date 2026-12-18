@@ -14,7 +14,12 @@ CWD=$(hook_cwd)
 repo_info "${CWD:-.}" || { [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0; }
 SID=$(hook_sid); [ -n "$SID" ] || SID=nosesion
 case $SID in *[!A-Za-z0-9_-]*) SID=nosesion ;; esac
-[ "$HOOK_HARNESS" != agy ] || agy_save_transcript "$(hook_tp)" "$SID"
+if [ "$HOOK_HARNESS" = agy ]; then
+    TP=$(hook_tp)
+    agy_session_role "$TP" "$SID"
+    agy_save_transcript "$TP" "$SID"
+    case $AGY_ROLE in sub:*) printf '{}\n'; exit 0 ;; esac
+fi
 in_work || { [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0; }
 phase_file
 if in_phase; then _e=${R_BR#phase/}; E=${_e%%/*}; FF=${_e#*/}; else E=${R_BR#epic/}; FF=; fi

@@ -16,7 +16,7 @@ HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
 . "$HERE/lib.sh" 2> /dev/null || exit 0
 
 CMD=$(hook_cmd)
-[ -n "$CMD" ] || exit 0
+[ -n "$CMD" ] || allow_exit
 AT=$(json_str agent_type)
 
 # Log de desempeño (perf-log.sh): en una rama de trabajo, un script de bin/ o un git commit guarda su t0 en
@@ -222,12 +222,27 @@ if [ "$SKIP" = 0 ]; then
 fi
 
 # 4. Los subagentes de sólo lectura. agent_type puede traer un espacio de nombres (p. ej. «equipo:reviewer»).
+if [ -z "$AT" ] && [ "$HOOK_HARNESS" = agy ]; then
+    if [ -z "${R_RT:-}" ]; then
+        WCWD=$(hook_cwd)
+        fast_repo_info "${WCWD:-}" || repo_info "${WCWD:-.}" || true
+    fi
+    SID=$(hook_sid)
+    [ -n "$SID" ] || SID=nosesion
+    case $SID in *[!A-Za-z0-9_-]*) SID=$(printf '%s' "$SID" | tr -c 'A-Za-z0-9_-' _) ;; esac
+    agy_session_role "$(hook_tp)" "$SID"
+    case $AGY_ROLE in
+        sub:reviewer) AT=reviewer ;;
+        sub:explorer) AT=explorer ;;
+    esac
+fi
 case $AT in
     reviewer|explorer|*:reviewer|*:explorer|*/reviewer|*/explorer)
         V=$(quoted ro)
         if [ -n "$V" ]; then
             AGENT=${AT##*[:/]}
-            deny_msg "el agente \`$AGENT\` solo lee (\`.claude/agents/$AGENT.md\`): «$V» escribe o cambia el repo"
+            CFG_DIR=.claude; [ "$HOOK_HARNESS" != agy ] || CFG_DIR=.agents
+            deny_msg "el agente \`$AGENT\` solo lee (\`$CFG_DIR/agents/$AGENT.md\`): «$V» escribe o cambia el repo"
         fi ;;
 esac
-exit 0
+allow_exit

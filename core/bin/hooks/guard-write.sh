@@ -19,7 +19,7 @@ READ_ONLY=0
 [ "${1:-}" = --read ] && READ_ONLY=1
 
 P=$(hook_path)
-[ -n "$P" ] || exit 0
+[ -n "$P" ] || allow_exit
 
 if is_secret "$P"; then
     if [ "$READ_ONLY" = 1 ]; then
@@ -27,7 +27,7 @@ if is_secret "$P"; then
     fi
     deny_msg "\`$P\` es un secreto: no lo edites; si hace falta una variable nueva, añádela a \`.env.example\` y dilo en el RESULTADO"
 fi
-[ "$READ_ONLY" = 0 ] || exit 0
+[ "$READ_ONLY" = 0 ] || allow_exit
 
 # La ruta absoluta (si es relativa, desde el cwd del payload) y el primer directorio que exista.
 CWD=$(hook_cwd)
@@ -35,15 +35,15 @@ case $P in /*) ABS=$P ;; *) ABS=${CWD:-.}/$P ;; esac
 D=${ABS%/*}
 [ -n "$D" ] || D=/
 while [ ! -d "$D" ] && [ "$D" != / ] && [ "$D" != . ]; do D=${D%/*}; [ -n "$D" ] || D=/; done
-[ -d "$D" ] || exit 0
+[ -d "$D" ] || allow_exit
 
-repo_info "$D" || exit 0
+repo_info "$D" || allow_exit
 # La ruta normalizada: el directorio que existe resuelto con cd -P (así se van los «..») más lo que falta, relativa
 # a la raíz del repo. Fuera del repo, sólo valía la regla de secretos.
 REST=${ABS#"$D"}
-D=$(cd -P "$D" 2> /dev/null && pwd) || exit 0
+D=$(cd -P "$D" 2> /dev/null && pwd) || allow_exit
 FULL=$D$REST
-case $FULL in "$R_TOP"/*) ;; *) exit 0 ;; esac
+case $FULL in "$R_TOP"/*) ;; *) allow_exit ;; esac
 TARGET=${FULL#"$R_TOP"/}
 
 if [ "$HOOK_HARNESS" = agy ]; then
@@ -60,12 +60,12 @@ if [ "$HOOK_HARNESS" = agy ]; then
     fi
 fi
 
-in_work || exit 0
+in_work || allow_exit
 
 LOCKF=$R_TOP/.ai/protocol.lock
-[ -f "$LOCKF" ] || exit 0
+[ -f "$LOCKF" ] || allow_exit
 phase_file
 PHF=$R_PH
-HIT=$(prot_awk path) || exit 0
+HIT=$(prot_awk path) || allow_exit
 [ -n "$HIT" ] && prot_deny "$HIT"
-exit 0
+allow_exit
