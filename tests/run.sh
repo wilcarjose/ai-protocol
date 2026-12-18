@@ -1209,10 +1209,12 @@ test_verify_deps() {
         && git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false commit -q --allow-empty -m base \
         && sed -n '/^related_gate() {/,/^}/p' "$d/bin/verify.sh" > rg.sh
     npx() { printf 'npx %s\n' "$*"; }
+    # shellcheck disable=SC1091,SC2034  # rg.sh se genera arriba y RELATED lo lee related_gate
     RELATED=HEAD; . ./rg.sh
     o1=$(related_gate)
     mkdir -p src && printf 'x\n' > src/a.ts && printf 'x\n' > README.md && git add -A \
         && git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false commit -q -m 'feat: a'
+    # shellcheck disable=SC2034  # RELATED lo lee related_gate
     RELATED=HEAD~1; o2=$(related_gate)
     unset -f npx; cd "$ROOT" || true
     if [ "$o1" = 'sin archivos de código: nada que probar' ] && printf '%s\n' "$o2" | grep -qE '^npx (--no-install jest --ci --passWithNoTests --findRelatedTests|vitest related) src/a\.ts( --run --reporter=dot --passWithNoTests)?$' \
@@ -1724,21 +1726,21 @@ test_run_epic_contract() {
         ok 'check-plan P10: una épica a medias (01 y 02 HECHA) pasa y cuenta sólo lo pendiente'
     else fail "check-plan P10: la épica a medias no pasa (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
     # Core 3.0.0 (docs/plan-test-epic.md §Contrato nuevo): una fase en ESPERA_EVIDENCIA es error y dice cómo salir.
-    cp "$e/phase-02.md" "$WORK/p02.bak"; cp .ai/STATE.md "$WORK/state.bak"
+    cp "$e/phase-02.md" "$WORK/$KIT-p02.bak"; cp .ai/STATE.md "$WORK/$KIT-state.bak"
     edit "$e/phase-02.md" 's/^> \*\*Estado:\*\* .*/> **Estado:** ESPERA_EVIDENCIA/'
     edit .ai/STATE.md 's/^| 02-paquete | 02 | HECHA |/| 02-paquete | 02 | ESPERA_EVIDENCIA |/'
     out=$(sh bin/check-docs.sh --strict 2>&1); rc=$?
     if [ "$rc" = 1 ] && printf '%s\n' "$out" | grep -qF 'ESPERA_EVIDENCIA, estado que se retiró en core 3.0.0. Para salir: pasa la fase a HECHA'; then
         ok 'check-docs: una fase en ESPERA_EVIDENCIA es error y dice cómo salir (HECHA, casilla de épica o BACKLOG)'
     else fail "check-docs no rechaza la ESPERA_EVIDENCIA con la salida (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
-    cp "$WORK/state.bak" .ai/STATE.md
+    cp "$WORK/$KIT-state.bak" .ai/STATE.md
     # P10 rechaza las casillas [humano]/[entorno] de fase (una fase abierta; las HECHA no se miran).
-    sed 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/; s/^- \[x\]/- [ ] [humano]/' "$e/phase-02.md" > "$WORK/p02.tmp" && cp "$WORK/p02.tmp" "$e/phase-02.md"
+    sed 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/; s/^- \[x\]/- [ ] [humano]/' "$e/phase-02.md" > "$WORK/$KIT-p02.tmp" && cp "$WORK/$KIT-p02.tmp" "$e/phase-02.md"
     out=$(sh bin/check-plan.sh 02-paquete 2>&1); rc=$?
     if [ "$rc" = 1 ] && printf '%s\n' "$out" | grep -qF 'phase-02: casilla [humano]/[entorno] de fase; dejaron de existir en core 3.0.0'; then
         ok 'check-plan P10: una casilla [humano]/[entorno] de fase es error y remite a §Contrato nuevo'
     else fail "check-plan P10 no rechaza la casilla [humano]/[entorno] (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
-    cp "$WORK/p02.bak" "$e/phase-02.md"
+    cp "$WORK/$KIT-p02.bak" "$e/phase-02.md"
     out=$(EPIC_MAX_PHASES=0 sh bin/check-plan.sh 02-paquete 2>&1); rc=$?
     [ "$rc" = 0 ] && ok 'check-plan P10: un tope 0 inválido vuelve al de por defecto' || fail "check-plan P10: EPIC_MAX_PHASES=0 (salió $rc)"
     for f in 01 02; do edit "$e"/phase-"$f".md 's/^> \*\*Estado:\*\* .*/> **Estado:** LISTA_PARA_EJECUTAR/'; done
@@ -2412,9 +2414,11 @@ E"
     t=$(date +%s); gc() { GIT_AUTHOR_DATE="$1 +0000" GIT_COMMITTER_DATE="$1 +0000" git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false commit -q --allow-empty -m "$2"; }
     gc $((t - 600)) 'chore(epic-05): start'; gc $((t - 500)) 'feat(billing): totals'; gc $((t - 300)) 'chore(phase-05-01): close'
     gc $((t - 200)) 'chore(epic-05): resume'; gc $((t - 100)) 'chore(phase-05-02): close'
-    printf '%s\tctx\tsp\t60000\t5\t-\n%s\tctx\tsp\t90000\t10\t-\n' "$((t - 550))" "$((t - 310))" >> "$TSV"
-    printf '%s\tagent\tsp\tphase-runner\tclaude-sonnet-5-5\t120/5000/150000\n' "$((t - 290))" >> "$TSV"
-    printf '%s\tagent\tsp\treviewer\tm\t10/20\n' "$((t - 280))" >> "$TSV"
+    {
+        printf '%s\tctx\tsp\t60000\t5\t-\n%s\tctx\tsp\t90000\t10\t-\n' "$((t - 550))" "$((t - 310))"
+        printf '%s\tagent\tsp\tphase-runner\tclaude-sonnet-5-5\t120/5000/150000\n' "$((t - 290))"
+        printf '%s\tagent\tsp\treviewer\tm\t10/20\n' "$((t - 280))"
+    } >> "$TSV"
     rep=$(sh "$PL" report 05-perf)
     if printf '%s\n' "$rep" | grep -q '^| 05-01 | .*| 5m00s | 2 | 2m00s/5000/150000 |$' \
         && printf '%s\n' "$rep" | grep -q '^| 05-02 .*| 1 | — |$' \
@@ -3096,10 +3100,12 @@ test_antigravity() {
         rtp="$broot/$rcid/.system_generated/logs/transcript_full.jsonl"
         ptp="$broot/$pcid/.system_generated/logs/transcript_full.jsonl"
         mkdir -p "${mtp%/*}" "${rtp%/*}" "${ptp%/*}"
-        printf '{"type":"USER_INPUT","source":"USER_EXPLICIT","created_at":"2026-12-17T10:00:00Z","content":"/run-epic 01-demo"}\n' > "$mtp"
-        printf '{"type":"PLANNER_RESPONSE","step_index":1,"created_at":"2026-12-17T10:00:05Z","model":"gemini-4-neon-medium","input_tokens":50000,"cache_read_tokens":10000,"output_tokens":400,"tool_calls":[{"name":"invoke_subagent","args":{"TypeName":"\\"phase-runner\\""}},{"name":"invoke_subagent","args":{"TypeName":"\\"reviewer\\""}}]}\n' >> "$mtp"
-        printf '{"type":"GENERIC","step_index":2,"content":"conversationId: %s"}\n' "$pcid" >> "$mtp"
-        printf '{"type":"GENERIC","step_index":3,"content":"conversationId: %s"}\n' "$rcid" >> "$mtp"
+        {
+            printf '{"type":"USER_INPUT","source":"USER_EXPLICIT","created_at":"2026-12-17T10:00:00Z","content":"/run-epic 01-demo"}\n'
+            printf '{"type":"PLANNER_RESPONSE","step_index":1,"created_at":"2026-12-17T10:00:05Z","model":"gemini-4-neon-medium","input_tokens":50000,"cache_read_tokens":10000,"output_tokens":400,"tool_calls":[{"name":"invoke_subagent","args":{"TypeName":"\\"phase-runner\\""}},{"name":"invoke_subagent","args":{"TypeName":"\\"reviewer\\""}}]}\n'
+            printf '{"type":"GENERIC","step_index":2,"content":"conversationId: %s"}\n' "$pcid"
+            printf '{"type":"GENERIC","step_index":3,"content":"conversationId: %s"}\n' "$rcid"
+        } > "$mtp"
 
         printf '{"type":"SYSTEM_MESSAGE","source":"SYSTEM_SDK","created_at":"2026-12-17T10:00:10Z","content":"# Revisor de una fase\\nRevisor de solo lectura"}\n' > "$rtp"
         printf '{"type":"PLANNER_RESPONSE","step_index":1,"created_at":"2026-12-17T10:01:10Z","model":"gemini-4-flash","input_tokens":20000,"cache_read_tokens":5000,"output_tokens":300,"tool_calls":[{"name":"run_command"}]}\n' >> "$rtp"

@@ -412,6 +412,7 @@ grep -q '^model: sonnet$' core/.claude/agents/reviewer.md || bad 'core/.claude/a
 te=core/.claude/skills/test-epic/SKILL.md
 [ -f "$te" ] || bad "$te no existe"
 grep -q '"\.claude/skills/test-epic/SKILL\.md"' core/core.json || bad 'core/core.json no entrega .claude/skills/test-epic/SKILL.md'
+# shellcheck disable=SC2016  # las comillas invertidas son texto literal de Markdown
 grep -q '`/test-epic <NN-slug>`' core/CLAUDE.md || bad 'core/CLAUDE.md no anuncia /test-epic'
 grep -q '^disable-model-invocation: true$' "$te" || bad "$te no es de invocación manual (disable-model-invocation)"
 grep -q 'AskUserQuestion' "$te" || bad "$te no pregunta con AskUserQuestion"

@@ -159,7 +159,7 @@ awk -F'|' '/^## Mapa de fases/ { m = 1; next } m && /^## / { m = 0 }
     m && /^\|/ { e = $2; p = $3; s = $4; gsub(/[ \t`]/, "", e); gsub(/[ \t`]/, "", p); gsub(/[ \t`]/, "", s)
                  if (s == "POSPUESTA" && p ~ /^[0-9][0-9][a-z]?$/) print s, e, p }' "$STATE" > "$TMPD/waiting"
 : > "$TMPD/body-pospuestas"
-while read -r s e p; do
+while read -r _s e p; do
     f=$AI/epics/$e/phase-$p.md
     mot=$(sed -n 's/^> \*\*Pospuesta:\*\* *//p' "$f" 2> /dev/null | head -n 1)
     printf '%s\n' "- $e/$p — ${mot:-pospuesta}" >> "$TMPD/body-pospuestas"
