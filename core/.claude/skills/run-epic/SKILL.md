@@ -17,7 +17,7 @@ que sigue `.claude/skills/run-epic/fase.md`), revisas, preguntas y cierras. **No
 queda en el archivo de la fase. Cada orden, suelta (`.claude/skills/phase/cierre.md §Entrega`).
 
 Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES`, `EPIC_RELAY_CONTEXT` (en Antigravity, `AGY_EPIC_RELAY_CONTEXT`), `EPIC_RELAY_TOOLS`,
-`EPIC_REVIEW_MAX_FILES`, `EPIC_MAX_CODE_FILES` (0 = sin tope), `PERF_LOG`. Los hooks anotan el log de desempeño solos.
+`EPIC_REVIEW_MAX_FILES` (en Antigravity, `AGY_EPIC_REVIEW_MAX_FILES`, defecto 80), `EPIC_MAX_CODE_FILES` (0 = sin tope), `PERF_LOG`. Los hooks anotan el log de desempeño solos.
 
 ## Paso A — único, al empezar
 
@@ -40,10 +40,10 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
 
 ## Bucle de fases (para cada fase pendiente del mapa, hasta que no queden)
 
-1. `inicio` = `git rev-parse --short HEAD`. Lanza `Agent(subagent_type: phase-runner)` (en Antigravity, `invoke_subagent` con `TypeName: "phase-runner"`, en el mismo árbol; no uses `run_workflow` para el bucle, porque impide preguntar ante un `STOP`) con la línea
+1. `inicio` = `git rev-parse --short HEAD`. Lanza `Agent(subagent_type: phase-runner)` (en Antigravity, `invoke_subagent` con `TypeName: "phase-runner"`, en el mismo árbol; no uses `run_workflow` para el bucle, porque impide preguntar ante un `STOP`; si la fase lleva `> **Modo:** ligero` o es documental/mecánica y el orquestador corre en un modelo de mayor coste o cuota restringida como `Neon` o `Claude`, pasa `Model: "flash"` explícitamente y deja `inherit` en el resto, o corre el `/run-epic` completo en `Gemini 4 Hydrogen (Medium)`) con la línea
    `épica <slug> · fase <FF> · inicio <hash> · última: sí|no · modo: fase`.
 2. Según la **primera palabra** de la respuesta:
-   - **`HECHA`** → revisa el tramo (§Revisión) **sólo** si el tramo acumulado desde `Último revisado` (o el `merge-base` con `origin/main`) alcanza `EPIC_REVIEW_MAX_FILES` (40 archivos) o si `sh bin/review-route.sh <base>` reporta rutas sensibles/migración destructiva; si no, acumula la fase en el tramo y sigue sin revisión intermedia (se revisa en el siguiente corte o en `LISTA`). Cuando revisa y hay bloqueantes: `phase-runner` en modo `arreglo` con la ruta de esa sección, seguimiento, y anota `Último revisado`.
+   - **`HECHA`** → revisa el tramo (§Revisión) **sólo** si el tramo acumulado desde `Último revisado` (o el `merge-base` con `origin/main`) alcanza `EPIC_REVIEW_MAX_FILES` (40 archivos; en Antigravity, `AGY_EPIC_REVIEW_MAX_FILES`, 80) o si `sh bin/review-route.sh <base>` reporta rutas sensibles/migración destructiva; si no, acumula la fase en el tramo y sigue sin revisión intermedia (se revisa en el siguiente corte o en `LISTA`). Cuando revisa y hay bloqueantes: `phase-runner` en modo `arreglo` con la ruta de esa sección, seguimiento, y anota `Último revisado`.
    - **`STOP`** o **`ROJO`** → `AskUserQuestion` (o `ask_question`) con la pregunta y las opciones del ejecutor. La respuesta se escribe bajo la
      pregunta, en la fase, y se commitea `chore(epic-<NN>): answer`. Se relanza un `phase-runner` nuevo para la misma fase:
      reanuda por los commits.

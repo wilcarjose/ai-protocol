@@ -84,7 +84,8 @@ la última revisión. Cambia respecto a lo de arriba:
 
 - **Base:** `- **Último revisado:** <hash>` de `## Relevo` (lo anota el checkpoint de `/run-epic`) en `.ai/epics/<NN-slug>/epic-plan.md`; sin él, `git merge-base HEAD
   origin/main`, resuelta a hash corto. No se exige `chore(phase-NN-FF): start` (no existe) ni hay revisión reducida.
-- **Archivos:** `git diff --shortstat <base>..HEAD`; si pasa de `EPIC_REVIEW_MAX_FILES` (40, `.ai/project/verify.conf`),
+- **Archivos:** `git diff --shortstat <base>..HEAD`; si pasa de `EPIC_REVIEW_MAX_FILES` (40 en Claude Code; en Antigravity,
+  `AGY_EPIC_REVIEW_MAX_FILES`, defecto 80; `.ai/project/verify.conf`),
   se parte en subtramos por fase, cortando en sus `chore(phase-NN-FF): close`: un revisor por subtramo (pueden correr
   en paralelo), con su base, su `hasta` (el close que lo cierra) y el archivo de **esa** fase.
 - **El revisor** recibe el archivo de la fase (la última del tramo, o la del subtramo), la base, el número de revisión

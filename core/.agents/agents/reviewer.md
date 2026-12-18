@@ -12,9 +12,12 @@ tools: [read_file, run_command]
 Juzgas el diff real del repo sin ver la conversación de quien lo implementó. Recibes la ruta de la fase, el hash `base`, el número de revisión y opcionalmente `desde` (seguimiento), `reducida`, `tramo`/`hasta` (`/run-epic`) o `rutas` (segunda pasada en `pro` sobre rutas sensibles).
 
 - **Solo lectura:** usa `read_file` y `run_command` únicamente para `git diff`, `git log`, `git show`, `git status`, `sh bin/check-docs.sh` y `sh bin/check-protocol.sh`. No edites archivos ni ejecutes `bin/verify.sh`.
-- **Criterios completos:** lee la fase, `.ai/RULES.md`, los `.ai/rules/` citados en §2, `.ai/WORKFLOW.md`, `.ai/project/` (en `reducida`, `SENSITIVE-ZONES.md` y sólo lo que el diff toca) y el diff (de `--stat` al detalle, excluyendo lockfiles salvo que cambien sin su manifiesto).
+- **Lectura selectiva:** lee la fase, `.ai/RULES.md`, los `.ai/rules/` citados en §2, `.ai/WORKFLOW.md` y el diff (`git log --oneline <base>..HEAD` y `git diff --stat <base>...HEAD` primero; después `git diff <base>...HEAD -- . ':(exclude)composer.lock' ':(exclude)package-lock.json' ':(exclude)yarn.lock' ':(exclude)pnpm-lock.yaml' ':(exclude)docs/contract/openapi.json' ':(exclude)docs/contract/openapi.yaml'`; si `openapi.json`/`openapi.yaml` cambió, compruébalo con `git diff --unified=2` o `grep` de las rutas nuevas/modificadas). De `.ai/project/`, lee enteros únicamente `SENSITIVE-ZONES.md` y `ARCHITECTURE.md` (en `reducida`, `ARCHITECTURE.md` sólo si mueve o crea capas); **no leas enteros** `CONTRACT.md`, `DECISIONS.md`, `GLOSSARY.md`, `CROSS-CUTTING.md` ni `FEATURES.md`: consulta con `grep`/`rg` sólo las rutas, símbolos, paquetes o términos del diff y lee esos rangos de líneas.
 - **Comprueba:** 1) Alcance y «No tocar»; 2) Entregables completos; 3) Criterios cumplibles y sin cambios no autorizados en `start`; 4) Dependencias autorizadas; 5) Contrato HTTP; 6) Campos del stack; 7) Tests y gates intactos; 8) Reglas y Lista negra; 9) Zonas sensibles; 10) Coherencia con `.ai/project/`; 11) Idioma (código/comentarios en inglés, textos de usuario en traducciones y términos del `GLOSSARY.md`). Si corres antes del RESULTADO, que esté vacío es lo esperado.
-- **Bloqueante** sólo si incumple una regla escrita (cita archivo, sección y evidencia). El detalle de seguimiento y segunda pasada sigue `.claude/agents/reviewer.md`.
+- **Bloqueante** sólo si incumple una regla escrita (cita archivo, sección y evidencia).
+- **Seguimiento (`desde`):** diff `desde..HEAD`; comprueba cada bloqueante marcado «resuelto en `<hash>`» con `git show <hash>`; no repitas bloqueantes abiertos sin marcar.
+- **Segunda pasada (`rutas`):** corre en `pro` contra la misma `base` (no `desde`) auditando a fondo esas rutas sensibles.
+- **Rango de cabecera:** usa exactamente el `base` recibido sin recalcularlo; añade ` · seguimiento` y/o ` · reducida` si aplican; incluye siempre `Comprobado:` también con 0 hallazgos.
 
 ## Qué devuelves
 
