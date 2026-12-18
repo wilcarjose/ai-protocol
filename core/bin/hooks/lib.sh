@@ -160,14 +160,17 @@ lock_stack() {
 }
 
 # agy_session_role TP SID: clasifica una sesión de Antigravity en AGY_ROLE (main, sub:phase-runner, sub:reviewer,
-# sub:explorer, sub:medidor, sub:other o unknown). Cachea en $R_RT/agy-role-$SID salvo si es unknown.
+# sub:explorer, sub:medidor, sub:other o unknown). Cachea en $R_RT/agy-role-$SID salvo si es unknown o sub:other.
+# En transcripts reales de subagente las primeras líneas sólo traen «[Message] ... sender=<PARENT_UUID>» y el encargo:
+# busca el TypeName del invoke_subagent en el transcript del padre ($R_RT/agy-transcript-$PARENT_UUID), con respaldo
+# por firmas del prompt inicial y encabezados sintéticos.
 # shellcheck disable=SC2034  # AGY_ROLE lo leen los hooks que cargan lib.sh
 agy_session_role() {
     AGY_ROLE=unknown
     [ "$HOOK_HARNESS" = agy ] || { AGY_ROLE=main; return 0; }
     if [ -n "${R_RT:-}" ] && [ -n "${2:-}" ] && [ -f "$R_RT/agy-role-$2" ]; then
         read -r AGY_ROLE < "$R_RT/agy-role-$2" 2> /dev/null || AGY_ROLE=''
-        case $AGY_ROLE in ''|unknown) AGY_ROLE=unknown ;; *) return 0 ;; esac
+        case $AGY_ROLE in ''|unknown|sub:other) AGY_ROLE=unknown ;; *) return 0 ;; esac
     fi
     if [ -n "${1:-}" ] && [ -s "$1" ]; then
         _ar_head=$(head -n 3 "$1" 2> /dev/null || true)
@@ -175,20 +178,92 @@ agy_session_role() {
             *'"type":"USER_INPUT"'*|*'"type": "USER_INPUT"'*|*'"source":"USER_EXPLICIT"'*|*'"source": "USER_EXPLICIT"'*)
                 AGY_ROLE=main ;;
             *'"source":"SYSTEM_SDK"'*|*'"source": "SYSTEM_SDK"'*|*'"type":"SYSTEM_MESSAGE"'*|*'"type": "SYSTEM_MESSAGE"'*)
+                _ar_tn=''
+                _ar_psid=''
                 case $_ar_head in
-                    *'# Revisor de una fase'*|*'.claude/agents/reviewer.md'*|*'Revisor de solo lectura'*) AGY_ROLE=sub:reviewer ;;
-                    *'# Explorador'*|*'Explorador económico'*) AGY_ROLE=sub:explorer ;;
-                    *'# Ejecutor de una fase'*|*'run-epic/fase.md'*) AGY_ROLE=sub:phase-runner ;;
-                    *'# Medidor'*|*'Medidor en flash'*) AGY_ROLE=sub:medidor ;;
-                    *) AGY_ROLE=sub:other ;;
+                    *sender=*)
+                        _ar_tmp=${_ar_head#*sender=}
+                        _ar_tmp=${_ar_tmp%%[!A-Za-z0-9_-]*}
+                        case $_ar_tmp in [0-9a-fA-F]*-*-*-*-*) _ar_psid=$_ar_tmp ;; esac ;;
+                esac
+                if [ -z "$_ar_psid" ] && [ -n "${R_RT:-}" ] && [ -f "$R_RT/agy-last-main-sid" ]; then
+                    read -r _ar_psid < "$R_RT/agy-last-main-sid" 2> /dev/null || _ar_psid=''
+                fi
+                _ar_ptp=''
+                if [ -n "$_ar_psid" ] && [ -n "${R_RT:-}" ] && [ -f "$R_RT/agy-transcript-$_ar_psid" ]; then
+                    read -r _ar_ptp < "$R_RT/agy-transcript-$_ar_psid" 2> /dev/null || _ar_ptp=''
+                    case $_ar_ptp in
+                        */transcript_full.jsonl)
+                            [ ! -s "${_ar_ptp%/*}/transcript.jsonl" ] || _ar_ptp=${_ar_ptp%/*}/transcript.jsonl ;;
+                    esac
+                fi
+                if [ -n "$_ar_ptp" ] && [ -s "$_ar_ptp" ] && [ -n "${2:-}" ]; then
+                    _ar_tn=$(awk -v sid="$2" -v psid="$_ar_psid" '
+                        BEGIN {
+                            h = "[0-9a-fA-F]"; h4 = h h h h; h8 = h4 h4
+                            ure = h8 "-" h4 "-" h4 "-" h4 "-" h8 h4
+                            if (psid != "") seen[psid] = 1
+                            qh = 0; qt = 0
+                        }
+                        index($0, "PLANNER_RESPONSE") > 0 && index($0, "\"tool_calls\"") > 0 && index($0, "\"invoke_subagent\"") > 0 {
+                            s = substr($0, index($0, "\"tool_calls\""))
+                            while ((k = index(s, "\"invoke_subagent\"")) > 0) {
+                                s = substr(s, k + 17)
+                                nxt = index(s, "\"invoke_subagent\"")
+                                chunk = (nxt > 0) ? substr(s, 1, nxt - 1) : s
+                                if (match(chunk, /"(TypeName|type_name)"[ \t]*:[ \t]*"(\\"|[^"])*"/)) {
+                                    t = substr(chunk, RSTART, RLENGTH)
+                                    sub(/^"[^"]*"[ \t]*:[ \t]*"/, "", t)
+                                    sub(/"$/, "", t)
+                                    gsub(/\\"/, "", t)
+                                    sub(/^.*[:\/]/, "", t)
+                                    q[++qt] = t
+                                } else {
+                                    q[++qt] = ""
+                                }
+                            }
+                            next
+                        }
+                        index($0, "GENERIC") > 0 && (index($0, "conversationId") > 0 || index($0, "invoke_subagent") > 0) {
+                            p = index($0, "conversationId")
+                            s = (p > 0) ? substr($0, p) : $0
+                            while (match(s, ure)) {
+                                u = substr(s, RSTART, RLENGTH)
+                                s = substr(s, RSTART + RLENGTH)
+                                if (u in seen) continue
+                                seen[u] = 1
+                                tn = (qh < qt) ? q[++qh] : ""
+                                if (u == sid) { print tn; exit }
+                            }
+                        }' "$_ar_ptp" 2> /dev/null || true)
+                fi
+                case $_ar_tn in
+                    phase-runner|reviewer|explorer|medidor) AGY_ROLE=sub:$_ar_tn ;;
+                    *)
+                        case $_ar_head in
+                            *'# Revisor de una fase'*|*'.claude/agents/reviewer.md'*|*'Revisor de solo lectura'*) AGY_ROLE=sub:reviewer ;;
+                            *'# Explorador'*|*'Explorador económico'*) AGY_ROLE=sub:explorer ;;
+                            *'# Ejecutor de una fase'*|*'run-epic/fase.md'*|*'modo: fase'*|*'modo: arreglo'*) AGY_ROLE=sub:phase-runner ;;
+                            *'# Medidor'*|*'Medidor en flash'*) AGY_ROLE=sub:medidor ;;
+                            *)
+                                case $_ar_head in
+                                    *'revisión:'*|*'revisi\u00f3n:'*)
+                                        case $_ar_head in *'base:'*) AGY_ROLE=sub:reviewer ;; *) AGY_ROLE=sub:other ;; esac ;;
+                                    *) AGY_ROLE=sub:other ;;
+                                esac ;;
+                        esac ;;
                 esac ;;
             *)
                 AGY_ROLE=main ;;
         esac
-        if [ "$AGY_ROLE" != unknown ] && [ -n "${R_RT:-}" ] && [ -n "${2:-}" ]; then
-            mkdir -p "$R_RT" 2> /dev/null || true
-            printf '%s\n' "$AGY_ROLE" > "$R_RT/agy-role-$2" 2> /dev/null || true
-        fi
+        case $AGY_ROLE in
+            unknown|sub:other) ;;
+            *)
+                if [ -n "${R_RT:-}" ] && [ -n "${2:-}" ]; then
+                    mkdir -p "$R_RT" 2> /dev/null || true
+                    printf '%s\n' "$AGY_ROLE" > "$R_RT/agy-role-$2" 2> /dev/null || true
+                fi ;;
+        esac
     fi
 }
 

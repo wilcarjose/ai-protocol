@@ -3212,6 +3212,78 @@ test_antigravity() {
                 && ok 'antigravity: perf-log report sintetiza ## Agentes desde transcripts' \
                 || fail "antigravity: perf-log report no sintetizó ## Agentes ($rep)"
         fi
+
+        # 9. Transcripts realistas de subagente (sin texto de .agents/agents/*.md; resueltos vía transcript del padre)
+        git switch -q phase/01-demo/01
+        m2cid="33333333-2222-3333-4444-555555555555"
+        r2cid="dddddddd-1111-2222-3333-444444444444"
+        e2cid="eeeeeeee-1111-2222-3333-444444444444"
+        p2cid="ffffffff-1111-2222-3333-444444444444"
+        m2tp_full="$broot/$m2cid/.system_generated/logs/transcript_full.jsonl"
+        m2tp_compact="$broot/$m2cid/.system_generated/logs/transcript.jsonl"
+        r2tp="$broot/$r2cid/.system_generated/logs/transcript_full.jsonl"
+        e2tp="$broot/$e2cid/.system_generated/logs/transcript_full.jsonl"
+        p2tp="$broot/$p2cid/.system_generated/logs/transcript_full.jsonl"
+        mkdir -p "${m2tp_full%/*}" "${r2tp%/*}" "${e2tp%/*}" "${p2tp%/*}"
+        printf '{"type":"USER_INPUT","source":"USER_EXPLICIT","content":"/run-epic 01-demo"}\n' > "$m2tp_full"
+        {
+            printf '{"type":"USER_INPUT","source":"USER_EXPLICIT","content":"/run-epic 01-demo"}\n'
+            printf '{"type":"PLANNER_RESPONSE","step_index":1,"tool_calls":[{"name":"invoke_subagent","args":{"TypeName":"\\"reviewer\\"","Prompt":"revisa"}},{"name":"invoke_subagent","args":{"TypeName":"\\"explorer\\"","Prompt":"explora"}},{"name":"invoke_subagent","args":{"TypeName":"\\"phase-runner\\"","Prompt":"ejecuta"}}]}\n'
+            printf '{"type":"GENERIC","step_index":2,"content":"conversationId: %s"}\n' "$r2cid"
+            printf '{"type":"GENERIC","step_index":3,"content":"conversationId: %s"}\n' "$e2cid"
+            printf '{"type":"GENERIC","step_index":4,"content":"conversationId: %s"}\n' "$p2cid"
+        } > "$m2tp_compact"
+        printf '{"type":"SYSTEM_MESSAGE","source":"SYSTEM_SDK","content":"[Message] from parent sender=%s: revisa el diff"}\n' "$m2cid" > "$r2tp"
+        printf '{"type":"SYSTEM_MESSAGE","source":"SYSTEM_SDK","content":"[Message] from parent sender=%s: busca rutas"}\n' "$m2cid" > "$e2tp"
+        printf '{"type":"SYSTEM_MESSAGE","source":"SYSTEM_SDK","content":"[Message] from parent sender=%s: ejecuta la tarea"}\n' "$m2cid" > "$p2tp"
+
+        # Registrar el padre vía SessionStart apuntando a transcript_full.jsonl (lib.sh debe preferir transcript.jsonl)
+        printf '{"hookEventName":"SessionStart","conversationId":"%s","cwd":"%s","transcriptPath":"%s"}' "$m2cid" "$ar" "$m2tp_full" \
+            | sh "$ar/bin/hooks/phase-brief.sh" > /dev/null
+
+        out_r2=$(printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"rr1","name":"run_command","args":{"CommandLine":"rm -f foo"}}}' "$r2cid" "$ar" "$r2tp" \
+            | sh "$ar/bin/hooks/guard-bash.sh")
+        out_r2_ok=$(printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"rr2","name":"run_command","args":{"CommandLine":"git status"}}}' "$r2cid" "$ar" "$r2tp" \
+            | sh "$ar/bin/hooks/guard-bash.sh")
+        printf '%s' "$out_r2" | grep -q '"decision":"deny"' && printf '%s' "$out_r2" | grep -q '.agents/agents/reviewer.md' && [ "$out_r2_ok" = '{}' ] \
+            && ok 'antigravity: sub:reviewer realista (sin agents/*.md) bloquea escritura y permite lectura' \
+            || fail "antigravity: sub:reviewer realista falló (deny=$out_r2 ok=$out_r2_ok)"
+
+        out_e2=$(printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"er1","name":"run_command","args":{"CommandLine":"touch foo"}}}' "$e2cid" "$ar" "$e2tp" \
+            | sh "$ar/bin/hooks/guard-bash.sh")
+        out_e2_ok=$(printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"er2","name":"run_command","args":{"CommandLine":"git diff"}}}' "$e2cid" "$ar" "$e2tp" \
+            | sh "$ar/bin/hooks/guard-bash.sh")
+        printf '%s' "$out_e2" | grep -q '"decision":"deny"' && printf '%s' "$out_e2" | grep -q '.agents/agents/explorer.md' && [ "$out_e2_ok" = '{}' ] \
+            && ok 'antigravity: sub:explorer realista (sin agents/*.md) bloquea escritura y permite lectura' \
+            || fail "antigravity: sub:explorer realista falló (deny=$out_e2 ok=$out_e2_ok)"
+
+        printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"pr2","name":"run_command","args":{"CommandLine":"sh bin/verify.sh --fast"}}}' "$p2cid" "$ar" "$p2tp" \
+            | sh "$ar/bin/hooks/guard-bash.sh" > /dev/null
+        printf '{"hookEventName":"PostToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"pr2","name":"run_command"}}' "$p2cid" "$ar" "$p2tp" \
+            | sh "$ar/bin/hooks/budget-tracker.sh" > /dev/null
+        [ ! -f "$ar/.git/phase-runtime/budget-$p2cid" ] && [ ! -f "$ar/.git/phase-runtime/t0-pr2" ] \
+            && grep -q "	script	$p2cid	bin/verify.sh --fast	" "$ar/.git/phase-runtime/perf-phase_01-demo_01.tsv" \
+            && ok 'antigravity: sub:phase-runner realista (sin agents/*.md) cierra t0 en budget-tracker' \
+            || fail 'antigravity: sub:phase-runner realista no cerró t0 o creó budget'
+
+        # Respaldo por firmas del prompt inicial sin transcript del padre
+        rfb_cid="99999999-1111-2222-3333-444444444444"
+        pfb_cid="88888888-1111-2222-3333-444444444444"
+        rfb_tp="$broot/$rfb_cid/.system_generated/logs/transcript_full.jsonl"
+        pfb_tp="$broot/$pfb_cid/.system_generated/logs/transcript_full.jsonl"
+        mkdir -p "${rfb_tp%/*}" "${pfb_tp%/*}"
+        printf '{"type":"SYSTEM_MESSAGE","source":"SYSTEM_SDK","content":"revisión: fase 01 · base: abc123"}\n' > "$rfb_tp"
+        printf '{"type":"SYSTEM_MESSAGE","source":"SYSTEM_SDK","content":"épica 01-demo · fase 01 · modo: arreglo"}\n' > "$pfb_tp"
+        out_rfb=$(printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"rfb1","name":"run_command","args":{"CommandLine":"rm -f bar"}}}' "$rfb_cid" "$ar" "$rfb_tp" \
+            | sh "$ar/bin/hooks/guard-bash.sh")
+        printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"pfb1","name":"run_command","args":{"CommandLine":"sh bin/verify.sh --fast"}}}' "$pfb_cid" "$ar" "$pfb_tp" \
+            | sh "$ar/bin/hooks/guard-bash.sh" > /dev/null
+        printf '{"hookEventName":"PostToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"pfb1","name":"run_command"}}' "$pfb_cid" "$ar" "$pfb_tp" \
+            | sh "$ar/bin/hooks/budget-tracker.sh" > /dev/null
+        printf '%s' "$out_rfb" | grep -q '"decision":"deny"' \
+            && grep -q "	script	$pfb_cid	bin/verify.sh --fast	" "$ar/.git/phase-runtime/perf-phase_01-demo_01.tsv" \
+            && ok 'antigravity: respaldo por firmas del prompt inicial (revisión+base / modo: arreglo)' \
+            || fail "antigravity: respaldo por firmas del prompt falló (out_rfb=$out_rfb)"
     )
 }
 

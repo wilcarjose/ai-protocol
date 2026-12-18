@@ -3,6 +3,14 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [4.1.1] — 2026-12-17
+
+Compatible con el núcleo `>=3.0.0 <4.0.0`.
+
+### Añadido
+
+- `.ai/rules/tests.md` (§1 Tests): regla de no declarar funciones ni constantes globales sin espacio de nombres en archivos de Pest; usar *closures* locales o auxiliares con espacio de nombres en `tests/Support/` (#365).
+
 ## [4.1.0] — 2026-12-13
 
 Compatible con el núcleo `>=3.0.0 <4.0.0`.

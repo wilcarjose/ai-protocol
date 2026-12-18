@@ -3,6 +3,12 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.2.1] — 2026-12-17
+
+### Corregido
+
+- `bin/hooks/lib.sh` (`agy_session_role`): en transcripts reales de Antigravity el subagente no incluye el texto de `.agents/agents/*.md`, sino `[Message] ... sender=<PARENT_UUID>` y el encargo del padre. Ahora extrae `PARENT_UUID` de `sender=<UUID>` (con respaldo en `agy-last-main-sid`), lee el transcript del padre (`agy-transcript-$PARENT_UUID`, prefiriendo `transcript.jsonl` si coexiste con `transcript_full.jsonl`) y resuelve con `awk` POSIX el `TypeName` del `invoke_subagent` que creó a `$SID` (`phase-runner`, `reviewer`, `explorer`, `medidor`), manteniendo respaldo por firmas del prompt inicial (`modo: fase`/`modo: arreglo`, `revisión:` + `base:`) y los encabezados sintéticos. Así `guard-bash.sh` §4 bloquea escrituras en `reviewer`/`explorer` reales y `budget-tracker.sh` cierra `perf_close_t0` para `phase-runner`.
+
 ## [3.2.0] — 2026-12-17
 
 Correcciones de seguridad, telemetría y optimización de tokens en **Google Antigravity** (sin alterar el contrato de Claude Code).
