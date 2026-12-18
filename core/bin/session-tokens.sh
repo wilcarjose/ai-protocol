@@ -87,21 +87,27 @@ if [ -z "$t" ]; then
     sid=${CLAUDE_CODE_SESSION_ID:-}
     if [ -n "$sid" ] && [ -f "$d/$sid.jsonl" ]; then
         t=$d/$sid.jsonl
-    else
+    elif [ -n "$sid" ]; then
         # El id de la sesión es único: si la carpeta del proyecto no lo tiene (otra ruta, un worktree, otro nombre de
         # carpeta), se busca en todas.
         # shellcheck disable=SC2012  # el primero; los nombres son UUID
-        [ -z "$sid" ] || t=$(ls "$base"/projects/*/"$sid".jsonl 2>/dev/null | head -n 1)
+        t=$(ls "$base"/projects/*/"$sid".jsonl 2>/dev/null | head -n 1)
+    else
+        # Sin CLAUDE_CODE_SESSION_ID: comparar el último transcript de Claude Code con agy-last-transcript por fecha.
         # shellcheck disable=SC2012  # el más reciente; los nombres son UUID
-        [ -n "$t" ] || [ -n "$sid" ] || t=$(ls -t "$d"/*.jsonl 2>/dev/null | head -n 1)
-    fi
-    # Antigravity: si no hubo transcript de Claude (sin CLAUDE_CODE_SESSION_ID), leer el último guardado por los hooks.
-    if [ -z "$t" ] && [ -z "$sid" ]; then
+        ct=$(ls -t "$d"/*.jsonl 2>/dev/null | head -n 1)
+        at=''
         gd=$(git -C "$ROOT" rev-parse --git-path phase-runtime 2> /dev/null || true)
         case $gd in ''|/*) ;; *) gd=$ROOT/$gd ;; esac
         if [ -n "$gd" ] && [ -f "$gd/agy-last-transcript" ]; then
             read -r at < "$gd/agy-last-transcript" 2> /dev/null || at=''
-            [ -n "$at" ] && [ -f "$at" ] && t=$at
+            [ -n "$at" ] && [ -f "$at" ] || at=''
+        fi
+        if [ -n "$ct" ] && [ -n "$at" ]; then
+            # shellcheck disable=SC2012  # comparación portable de mtime sin depender de test -nt
+            if [ "$(ls -dt "$at" "$ct" 2>/dev/null | head -n 1)" = "$at" ]; then t=$at; else t=$ct; fi
+        else
+            t=${at:-$ct}
         fi
     fi
     if [ -z "$sid" ]; then why="$why (sin CLAUDE_CODE_SESSION_ID ni transcript de Antigravity en .git/phase-runtime; ni un .jsonl en $d)"
@@ -128,6 +134,7 @@ main, mode, out, epic, root, cfgbase, projdir = sys.argv[1:8]
 KEYS = ('input_tokens', 'output_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens')
 NAMES = ('input', 'output', 'cache_creation', 'cache_read')
 TYPES = ('sesión', 'phase-runner', 'reviewer', 'otros')
+AGY_TRANSCRIPTS = ('transcript.jsonl', 'transcript_full.jsonl')
 
 
 def vec(u):
@@ -168,10 +175,10 @@ def agent_kind(path):
 
 
 def agy_brain_root(path):
-    """Para .../<cid>/.system_generated/logs/transcript.jsonl devuelve la carpeta brain/ padre, o ''."""
+    """Para .../<cid>/.system_generated/logs/transcript[_full].jsonl devuelve la carpeta brain/ padre, o ''."""
     norm = os.path.normpath(path)
     parts = norm.split(os.sep)
-    if len(parts) >= 4 and parts[-1] == 'transcript.jsonl' and parts[-2] == 'logs' and parts[-3] == '.system_generated':
+    if len(parts) >= 4 and parts[-1] in AGY_TRANSCRIPTS and parts[-2] == 'logs' and parts[-3] == '.system_generated':
         return os.sep.join(parts[:-4]) or os.sep
     return ''
 
@@ -212,6 +219,8 @@ def agy_subagents(main):
                     if cid in seen:
                         continue
                     tp = os.path.join(broot, cid, '.system_generated', 'logs', 'transcript.jsonl')
+                    if not os.path.isfile(tp):
+                        tp = os.path.join(broot, cid, '.system_generated', 'logs', 'transcript_full.jsonl')
                     if os.path.isfile(tp):
                         seen.add(cid)
                         tn = pending_types.pop(0) if pending_types else ''
@@ -379,9 +388,10 @@ def find_transcript(sid):
         pass
     home = os.path.expanduser('~')
     for app in ('antigravity', 'antigravity-cli', 'antigravity-ide'):
-        at = os.path.join(home, '.gemini', app, 'brain', sid, '.system_generated', 'logs', 'transcript.jsonl')
-        if os.path.isfile(at):
-            return at
+        for fname in AGY_TRANSCRIPTS:
+            at = os.path.join(home, '.gemini', app, 'brain', sid, '.system_generated', 'logs', fname)
+            if os.path.isfile(at):
+                return at
     return ''
 
 
@@ -410,7 +420,7 @@ def epic_sids(slug):
 def sid_of(path):
     norm = os.path.normpath(path)
     parts = norm.split(os.sep)
-    if len(parts) >= 4 and parts[-1] == 'transcript.jsonl' and parts[-2] == 'logs' and parts[-3] == '.system_generated':
+    if len(parts) >= 4 and parts[-1] in AGY_TRANSCRIPTS and parts[-2] == 'logs' and parts[-3] == '.system_generated':
         return parts[-4]
     return os.path.basename(path[:-6] if path.endswith('.jsonl') else path)
 
@@ -451,6 +461,13 @@ if not paths:
         with open(out, 'w', encoding='utf-8') as fh:
             fh.write(m + '\n' + (warn + '\n' if warn else ''))
     sys.exit(0)
+child_sids = set()
+for sid, tp in paths:
+    if agy_brain_root(tp):
+        for _, sub_tp, _ in agy_subagents(tp):
+            child_sids.add(sid_of(sub_tp))
+if child_sids:
+    paths = [(sid, tp) for sid, tp in paths if sid not in child_sids]
 parts = [(sid, build(tp)) for sid, tp in paths]
 total = [0] * 4
 by_model, by_kind = {}, {}
