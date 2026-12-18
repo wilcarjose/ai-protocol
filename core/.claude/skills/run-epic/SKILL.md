@@ -49,6 +49,7 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
      reanuda por los commits.
    - **Salida parcial** (`maxTurns`) o sin palabra clave → se relanza una vez para la misma fase. La segunda vez,
      `AskUserQuestion`: «la fase NN es demasiado grande: ¿la divido con `/plan-phase` o sigo?».
+   - **Cuota agotada / `429` (`RESOURCE_EXHAUSTED`) en `phase-runner` o `reviewer`**, o aviso preventivo de cuota (`budget-tracker.sh`): **no** reintentes a ciegas ni recomiendes revisar en el hilo principal si el error afecta al mismo pool. Primero asegura el estado (`## Relevo` si aplica, `git push -u origin epic/<slug>` si hay commits sin subir y `sh bin/resume-state.sh save` con `--workflow run-epic --args <slug> --reason 429_subagent --reset <tiempo> --step <paso exacto> --next <primera acción> --source agent`), y luego pregunta (`AskUserQuestion` / `ask_question`) poniendo como opción `(Recommended)` **pausar hasta el reset y retomar con `/continue`** (y como secundarias cambiar de pool de modelo o revisar en esta sesión sólo si la persona lo pide).
    - **`LISTA`** → §Última fase.
 3. **Checkpoint, nunca un corte.** `sh bin/perf-log.sh gate <slug>`: lee la primera palabra.
    - `SEGUIR`: sigue con la fase siguiente.

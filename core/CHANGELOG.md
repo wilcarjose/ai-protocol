@@ -3,6 +3,21 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.3.0] — 2026-12-18
+
+Pausa ordenada por límite de cuota (5 h / semanal / `429 RESOURCE_EXHAUSTED`) y reanudación en sesión nueva con `/continue` (dual-harness: Google Antigravity y Claude Code).
+
+### Añadido
+
+- `bin/resume-state.sh`: CLI POSIX (`save`, `show`, `clear`, `quota-update`) que guarda y contrasta el relevo efímero de pausa en `.git/phase-runtime/resume.md` (fuera del árbol versionado; nunca ensucia PRs), autodetecta el flujo si no existe archivo y lee `rate_limits` del `statusLine` de Claude Code sin depender de `jq`.
+- `bin/hooks/on-quota-stop.sh` y hook `Stop` en `.agents/hooks.json`: red de seguridad determinista (0 tokens) que guarda `resume.md` con ruta del transcript ante cierres por `429` / `RESOURCE_EXHAUSTED` / límite de cuota o tope de presupuesto, sin pisar un relevo recién escrito por la IA ni activarse en subagentes.
+- `.claude/skills/pause/SKILL.md` (`/pause`) y `.claude/skills/continue/SKILL.md` (`/continue`): skills bajo demanda (`disable-model-invocation: true`, expuestas también en Antigravity vía `.agents/skills.json`) para pausar limpiamente y retomar en sesión nueva `/run-epic`, `/phase`, `/plan-epic`, `/plan-phase` y `/review` desde el paso exacto.
+
+### Cambiado
+
+- `bin/hooks/budget-tracker.sh`: detección preventiva de cuota de cuenta (5 h y 7 d, `QUOTA_PAUSE_5H=90` / `QUOTA_PAUSE_7D=95`) con antirrebote de 5 min en todas las ramas (incluida planificación en `main` / `chore/plan-*`), sin afectar el conteo de presupuesto de fase ni añadir procesos cuando no hay caché de cuota.
+- `.claude/skills/{run-epic,phase,plan-epic,review}/SKILL.md`, `CLAUDE.md` y `docs/modos.md`: protocolo explícito ante `429` en subagentes (guardar estado y recomendar pausar para `/continue` antes de degradar a la misma sesión), pausa durante planificación y documentación del puente `statusLine`.
+
 ## [3.2.2] — 2026-12-17
 
 ### Corregido

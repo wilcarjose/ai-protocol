@@ -1,6 +1,6 @@
 {
   "name": "expo",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "core": ">=3.0.0 <4.0.0",
   "files": [
     ".agents/rules/arquitectura.md",

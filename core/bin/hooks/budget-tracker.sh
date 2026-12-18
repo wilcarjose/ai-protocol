@@ -68,8 +68,65 @@ if [ "$HOOK_HARNESS" = agy ]; then
     esac
 fi
 
-# Sólo las ramas de trabajo: main y las demás salen sin contar presupuesto.
-case $R_BR in phase/*/*|epic/?*) ;; *) [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0 ;; esac
+# Sólo las ramas de trabajo cuentan presupuesto de herramientas/contexto, pero el aviso preventivo de cuota de cuenta
+# (5h / 7d, alimentado por statusLine vía bin/resume-state.sh quota-update) aplica en cualquier rama, incluida planificación.
+QMSG=''
+QF=''
+if [ -f "$R_RT/quota-state" ]; then
+    QF="$R_RT/quota-state"
+elif [ -f "${CLAUDE_QUOTA_STATE:-${HOME:-/tmp}/.claude/ai-protocol-quota}" ]; then
+    QF="${CLAUDE_QUOTA_STATE:-${HOME:-/tmp}/.claude/ai-protocol-quota}"
+fi
+if [ -n "$QF" ]; then
+    QTS=0; Q5=-1; QR5=0; Q7=-1; QR7=0
+    read -r QTS Q5 QR5 Q7 QR7 < "$QF" 2> /dev/null || true
+    case $QTS in ''|*[!0-9]*) QTS=0 ;; esac
+    case $Q5 in ''|*[!0-9-]*) Q5=-1 ;; esac
+    case $Q7 in ''|*[!0-9-]*) Q7=-1 ;; esac
+    NOW=$(date +%s 2> /dev/null || printf '0')
+    if [ "$NOW" -gt 0 ] && [ "$QTS" -gt 0 ] && [ $((NOW - QTS)) -le 600 ]; then
+        T5=$(cfg_num QUOTA_PAUSE_5H 90)
+        T7=$(cfg_num QUOTA_PAUSE_7D 95)
+        QHIT=0; QRESET=''
+        if [ "$Q5" -ge "$T5" ] 2> /dev/null; then
+            QHIT=1
+            [ "${QR5:-0}" -gt "$NOW" ] 2> /dev/null && QRESET="en ~$(((QR5 - NOW + 59) / 60))m"
+        fi
+        if [ "$Q7" -ge "$T7" ] 2> /dev/null; then
+            QHIT=1
+            if [ -z "$QRESET" ] && [ "${QR7:-0}" -gt "$NOW" ] 2> /dev/null; then
+                QRESET="en ~$(((QR7 - NOW + 59) / 60))m"
+            fi
+        fi
+        if [ "$QHIT" -eq 1 ]; then
+            QWF="$R_RT/quota-warn-$SID"
+            QLAST=0
+            [ ! -f "$QWF" ] || read -r QLAST < "$QWF" 2> /dev/null || QLAST=0
+            case $QLAST in ''|*[!0-9]*) QLAST=0 ;; esac
+            if [ "$QLAST" -eq 0 ] || [ $((NOW - QLAST)) -ge 300 ]; then
+                mkdir -p "$R_RT" 2> /dev/null || true
+                printf '%s\n' "$NOW" > "$QWF" 2> /dev/null || true
+                QDESC=''
+                [ "$Q5" -ge 0 ] 2> /dev/null && QDESC="5h: ${Q5}%"
+                [ "$Q7" -ge 0 ] 2> /dev/null && QDESC="${QDESC:+$QDESC / }7d: ${Q7}%"
+                QMSG="Cuota de sesión casi agotada (${QDESC}${QRESET:+ · reset $QRESET}): termina la unidad atómica en curso, guarda el estado con sh bin/resume-state.sh save (y git push si estás en rama de trabajo) y detente para retomar en sesión nueva con /continue."
+            fi
+        fi
+    fi
+fi
+
+# Sólo las ramas de trabajo: main y las demás salen tras emitir un aviso de cuota si lo hubo.
+case $R_BR in
+    phase/*/*|epic/?*) ;;
+    *)
+        if [ "$HOOK_HARNESS" = agy ]; then
+            [ -z "$QMSG" ] || { mkdir -p "$R_RT" 2> /dev/null; printf '%s\n' "$QMSG" > "$R_RT/agy-msg-$SID" 2> /dev/null || true; }
+            printf '{}\n'
+        elif [ -n "$QMSG" ]; then
+            printf '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"%s"}}\n' "$(json_escape "$QMSG")"
+        fi
+        exit 0 ;;
+esac
 
 # perf_close_t0: cierra el t0 que dejó guard-bash (script o commit) con su evento; usa SID.
 perf_close_t0() {
@@ -111,7 +168,7 @@ if [ "$B" != "$R_BR" ]; then
     in_work || { [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0; }
     N=0; CTXN=0; EX=0; LTOK=0; PF=''; TOPE=$(cfg_num BUDGET_MAX_TOOLS 150)
     mkdir -p "$R_RT" 2> /dev/null || { [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0; }
-    find "$R_RT" \( -name 'budget-*' -mtime +7 -o -name 't0-*' -mtime +1 -o -name 'agy-msg-*' -mtime +1 -o -name 'agy-transcript-*' -mtime +7 -o -name 'agy-role-*' -mtime +7 -o -name 'perf-*.tsv' -mtime +14 \) -exec rm -f {} + 2> /dev/null
+    find "$R_RT" \( -name 'budget-*' -mtime +7 -o -name 't0-*' -mtime +1 -o -name 'agy-msg-*' -mtime +1 -o -name 'agy-transcript-*' -mtime +7 -o -name 'agy-role-*' -mtime +7 -o -name 'quota-warn-*' -mtime +7 -o -name 'perf-*.tsv' -mtime +14 \) -exec rm -f {} + 2> /dev/null
     if in_phase; then
         phase_file
         if [ -n "$R_PH" ] && grep -q '^> \*\*Modo:\*\* *ligero' "$R_PH" 2> /dev/null; then TOPE=$(cfg_num BUDGET_MAX_TOOLS_LIGHT 80); fi
@@ -177,12 +234,15 @@ if [ "$PF" = 1 ]; then
     fi
 fi
 
+if [ -n "$QMSG" ]; then
+    MSG="${MSG:+$MSG }$QMSG"
+fi
 [ -d "$R_RT" ] || mkdir -p "$R_RT" 2> /dev/null
 printf '%s %s %s %s %s %s %s\n' "$R_BR" "$N" "$TOPE" "$CTXN" "$EX" "$LTOK" "$PF" > "$ST" 2> /dev/null || { [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0; }
 if [ "$HOOK_HARNESS" = agy ]; then
     [ -z "$MSG" ] || printf '%s\n' "$MSG" > "$R_RT/agy-msg-$SID" 2> /dev/null || true
     printf '{}\n'
 else
-    [ -z "$MSG" ] || printf '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"%s"}}\n' "$MSG"
+    [ -z "$MSG" ] || printf '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"%s"}}\n' "$(json_escape "$MSG")"
 fi
 exit 0

@@ -3287,6 +3287,154 @@ test_antigravity() {
     )
 }
 
+test_quota_resume() {
+    printf '◆ quota-resume (resume-state.sh, aviso preventivo en budget-tracker y hook Stop on-quota-stop)\n'
+    qr="$WORK/quota-repo"
+    mkdir -p "$qr"
+    sh "$ROOT/install.sh" --stack laravel --target "$qr" > /dev/null 2>&1 \
+        && ok 'quota-resume: install.sh instala /pause, /continue, resume-state.sh y on-quota-stop.sh' \
+        || { fail 'quota-resume: install.sh falló'; return; }
+    for f in .claude/skills/pause/SKILL.md .claude/skills/continue/SKILL.md bin/resume-state.sh bin/hooks/on-quota-stop.sh; do
+        [ -f "$qr/$f" ] && grep -qF " $f" "$qr/.ai/protocol.lock" \
+            || fail "quota-resume: falta $f o no está en protocol.lock"
+    done
+
+    (
+        cd "$qr" || exit 1
+        git init -q -b main
+        git config user.name test; git config user.email test@example.com
+        mkdir -p .ai/epics/42-tenant-subdomain
+        printf '# Epic 42\n> **Ejecución:** run-epic\n' > .ai/epics/42-tenant-subdomain/epic-plan.md
+        printf '# Fase 04\n> **Estado:** EN_CURSO\n' > .ai/epics/42-tenant-subdomain/phase-04.md
+        printf '# Estado\n- **Épica activa:** `42-tenant-subdomain`\n- **Fase activa:** `04`\n' > .ai/STATE.md
+        git add -A && git commit -q -m 'chore(protocol): init'
+
+        # 1. Autodetección sin resume.md en main con borrador de planificación, en phase/ y en epic/
+        printf 'draft\n' > .ai/epics/42-tenant-subdomain/phase-05.md
+        s_plan=$(sh "$qr/bin/resume-state.sh" show)
+        printf '%s' "$s_plan" | grep -q 'workflow_sugerido:\*\* plan-epic' \
+            && printf '%s' "$s_plan" | grep -q 'args_sugeridos:\*\* 42-tenant-subdomain' \
+            && ok 'quota-resume: show autodetecta planificación sucia en main' \
+            || fail "quota-resume: autodetección planificación falló ($s_plan)"
+        rm -f .ai/epics/42-tenant-subdomain/phase-05.md
+
+        git switch -q -c epic/42-tenant-subdomain
+        s_epic=$(sh "$qr/bin/resume-state.sh" show)
+        printf '%s' "$s_epic" | grep -q 'workflow_sugerido:\*\* run-epic' \
+            && printf '%s' "$s_epic" | grep -q 'args_sugeridos:\*\* 42-tenant-subdomain' \
+            && ok 'quota-resume: show autodetecta run-epic en rama epic/<slug>' \
+            || fail "quota-resume: autodetección run-epic falló ($s_epic)"
+
+        # 2. save / show (con contraste en vivo) / clear, sin ensuciar git status
+        sh "$qr/bin/resume-state.sh" save \
+            --workflow run-epic --args 42-tenant-subdomain --reason 429_subagent \
+            --reset '~2h 7m' --step 'fase 04 cerrada; pendiente /review tramo 4' \
+            --notes 'reviewer devolvió 429 en flash e inherit' \
+            --next 'ejecutar /review tramo 4 y seguir con fases 05 y 06' --source agent > /dev/null
+        [ -z "$(git status --short)" ] \
+            && ok 'quota-resume: save escribe fuera del árbol (git status limpio)' \
+            || fail "quota-resume: save ensució git status ($(git status --short))"
+        s_saved=$(sh "$qr/bin/resume-state.sh" show)
+        printf '%s' "$s_saved" | grep -q 'reason:\*\* 429_subagent' \
+            && printf '%s' "$s_saved" | grep -q 'reset:\*\* ~2h 7m' \
+            && printf '%s' "$s_saved" | grep -q 'pendiente /review tramo 4' \
+            && printf '%s' "$s_saved" | grep -q '## Contraste en vivo' \
+            && ok 'quota-resume: show imprime relevo completo y contraste en vivo' \
+            || fail "quota-resume: show no devolvió el relevo esperado ($s_saved)"
+
+        # 3. on-quota-stop.sh NO pisa un resume.md recién escrito por agent (≤ 180 s)
+        broot="$WORK/qr-brain"
+        mcid="44444444-1111-2222-3333-444444444444"
+        rcid="55555555-1111-2222-3333-444444444444"
+        mtp="$broot/$mcid/.system_generated/logs/transcript.jsonl"
+        rtp="$broot/$rcid/.system_generated/logs/transcript.jsonl"
+        mkdir -p "${mtp%/*}" "${rtp%/*}"
+        printf '{"type":"USER_INPUT","source":"USER_EXPLICIT","content":"/run-epic 42-tenant-subdomain"}\n' > "$mtp"
+        printf '{"type":"SYSTEM_MESSAGE","source":"SYSTEM_SDK","content":"# Revisor de una fase"}\n' > "$rtp"
+        out_keep=$(printf '{"hookEventName":"Stop","conversationId":"%s","cwd":"%s","transcriptPath":"%s","terminationReason":"ERROR","error":"RESOURCE_EXHAUSTED (code 429) resets in ~2h 7m","lastUserInput":"/run-epic 42-tenant-subdomain"}' "$mcid" "$qr" "$mtp" \
+            | sh "$qr/bin/hooks/on-quota-stop.sh")
+        [ "$out_keep" = '{}' ] && grep -q 'source:\*\* agent' "$qr/.git/phase-runtime/resume.md" \
+            && ok 'quota-resume: on-quota-stop respeta resume.md reciente escrito por agent' \
+            || fail "quota-resume: on-quota-stop sobrescribió resume.md de agent (out=$out_keep)"
+
+        # 4. clear + on-quota-stop.sh en Antigravity: NO_TOOL_CALL no guarda; sub:reviewer no guarda; ERROR 429 de main SÍ guarda
+        sh "$qr/bin/resume-state.sh" clear > /dev/null
+        [ ! -f "$qr/.git/phase-runtime/resume.md" ] || fail 'quota-resume: clear no borró resume.md'
+
+        out_ok=$(printf '{"hookEventName":"Stop","conversationId":"%s","cwd":"%s","transcriptPath":"%s","terminationReason":"NO_TOOL_CALL","error":"","lastUserInput":"/run-epic 42-tenant-subdomain"}' "$mcid" "$qr" "$mtp" \
+            | sh "$qr/bin/hooks/on-quota-stop.sh")
+        [ "$out_ok" = '{}' ] && [ ! -f "$qr/.git/phase-runtime/resume.md" ] \
+            && ok 'quota-resume: on-quota-stop ignora Stop normal (NO_TOOL_CALL)' \
+            || fail "quota-resume: on-quota-stop escribió en NO_TOOL_CALL (out=$out_ok)"
+
+        out_sub=$(printf '{"hookEventName":"Stop","conversationId":"%s","cwd":"%s","transcriptPath":"%s","terminationReason":"ERROR","error":"RESOURCE_EXHAUSTED (code 429)"}' "$rcid" "$qr" "$rtp" \
+            | sh "$qr/bin/hooks/on-quota-stop.sh")
+        [ "$out_sub" = '{}' ] && [ ! -f "$qr/.git/phase-runtime/resume.md" ] \
+            && ok 'quota-resume: on-quota-stop ignora subagentes en Antigravity' \
+            || fail "quota-resume: on-quota-stop escribió desde subagente (out=$out_sub)"
+
+        out_429=$(printf '{"hookEventName":"Stop","conversationId":"%s","cwd":"%s","transcriptPath":"%s","terminationReason":"ERROR","error":"RESOURCE_EXHAUSTED (code 429) resets in ~2h 7m","lastUserInput":"/run-epic 42-tenant-subdomain"}' "$mcid" "$qr" "$mtp" \
+            | sh "$qr/bin/hooks/on-quota-stop.sh")
+        [ "$out_429" = '{}' ] && [ -f "$qr/.git/phase-runtime/resume.md" ] \
+            && grep -q 'source:\*\* hook-stop' "$qr/.git/phase-runtime/resume.md" \
+            && grep -q 'workflow:\*\* run-epic' "$qr/.git/phase-runtime/resume.md" \
+            && grep -q 'args:\*\* 42-tenant-subdomain' "$qr/.git/phase-runtime/resume.md" \
+            && grep -q 'reset:\*\* ~2h 7m' "$qr/.git/phase-runtime/resume.md" \
+            && grep -qF "$mtp" "$qr/.git/phase-runtime/resume.md" \
+            && ok 'quota-resume: on-quota-stop guarda snapshot determinista ante 429 en Antigravity' \
+            || fail "quota-resume: on-quota-stop falló en 429 Antigravity (out=$out_429)"
+        sh "$qr/bin/resume-state.sh" clear > /dev/null
+
+        # 5. quota-update (puente statusLine de Claude Code) + aviso preventivo en budget-tracker (incluso en main) + Stop en Claude
+        git switch -q main
+        now_ep=$(date +%s)
+        fut5=$((now_ep + 2400))
+        fut7=$((now_ep + 86400))
+        qfile="$WORK/claude-quota-state"
+        qout=$(printf '{"cwd":"%s","context_window":{"used_percentage":99.9},"rate_limits":{"five_hour":{"used_percentage":92.4,"resets_at":%d},"seven_day":{"used_percentage":41.0,"resets_at":%d}}}' "$qr" "$fut5" "$fut7" \
+            | CLAUDE_QUOTA_STATE="$qfile" sh "$qr/bin/resume-state.sh" quota-update --print)
+        [ "$qout" = '5h:92% 7d:41%' ] \
+            && ok 'quota-resume: quota-update extrae five_hour/seven_day sin confundir context_window' \
+            || fail "quota-resume: quota-update devolvió «$qout»"
+
+        # budget-tracker en main (planificación) avisa la primera vez y aplica antirrebote en la segunda
+        bt1=$(printf '{"session_id":"cs1","cwd":"%s","tool_name":"Read"}' "$qr" \
+            | CLAUDE_QUOTA_STATE="$qfile" sh "$qr/bin/hooks/budget-tracker.sh")
+        bt2=$(printf '{"session_id":"cs1","cwd":"%s","tool_name":"Read"}' "$qr" \
+            | CLAUDE_QUOTA_STATE="$qfile" sh "$qr/bin/hooks/budget-tracker.sh")
+        printf '%s' "$bt1" | grep -q 'additionalContext' && printf '%s' "$bt1" | grep -q '5h: 92%' && printf '%s' "$bt1" | grep -q '/continue' && [ -z "$bt2" ] \
+            && ok 'quota-resume: budget-tracker avisa cuota 5h en main (planificación) con antirrebote' \
+            || fail "quota-resume: budget-tracker cuota falló (bt1=$bt1 bt2=$bt2)"
+
+        # Stop en Claude Code con cuota >= 90 guarda resume.md; con cuota baja no guarda
+        out_cs=$(printf '{"session_id":"cs1","cwd":"%s","transcript_path":"/tmp/cs1.jsonl","stop_reason":"end_turn"}' "$qr" \
+            | CLAUDE_QUOTA_STATE="$qfile" sh "$qr/bin/hooks/on-quota-stop.sh")
+        [ -z "$out_cs" ] && [ -f "$qr/.git/phase-runtime/resume.md" ] \
+            && grep -q 'reason:\*\* quota_5h' "$qr/.git/phase-runtime/resume.md" \
+            && ok 'quota-resume: on-quota-stop en Claude Code guarda resume.md al cruzar umbral de cuota' \
+            || fail "quota-resume: on-quota-stop Claude Code falló (out=$out_cs)"
+
+        sh "$qr/bin/resume-state.sh" clear > /dev/null
+        printf '%s 20 %s 10 %s\n' "$now_ep" "$fut5" "$fut7" > "$qr/.git/phase-runtime/quota-state"
+        printf '%s 20 %s 10 %s\n' "$now_ep" "$fut5" "$fut7" > "$qfile"
+        out_cs_low=$(printf '{"session_id":"cs2","cwd":"%s","stop_reason":"end_turn"}' "$qr" \
+            | CLAUDE_QUOTA_STATE="$qfile" sh "$qr/bin/hooks/on-quota-stop.sh")
+        [ -z "$out_cs_low" ] && [ ! -f "$qr/.git/phase-runtime/resume.md" ] \
+            && ok 'quota-resume: on-quota-stop en Claude Code no escribe con cuota baja' \
+            || fail "quota-resume: on-quota-stop Claude Code escribió con cuota baja (out=$out_cs_low)"
+
+        # Caché caducada (> 10 min) no dispara aviso preventivo en budget-tracker
+        old_ep=$((now_ep - 1200))
+        printf '%s 99 %s 99 %s\n' "$old_ep" "$fut5" "$fut7" > "$qr/.git/phase-runtime/quota-state"
+        printf '%s 99 %s 99 %s\n' "$old_ep" "$fut5" "$fut7" > "$qfile"
+        bt_old=$(printf '{"session_id":"cs3","cwd":"%s","tool_name":"Read"}' "$qr" \
+            | CLAUDE_QUOTA_STATE="$qfile" sh "$qr/bin/hooks/budget-tracker.sh")
+        [ -z "$bt_old" ] \
+            && ok 'quota-resume: budget-tracker ignora caché de cuota caducada' \
+            || fail "quota-resume: budget-tracker disparó con caché caducada ($bt_old)"
+    )
+}
+
 for k in $KITS; do group run_kit "$k"; done
 group test_ci_status
 group test_nextjs_gate_rules
@@ -3295,6 +3443,7 @@ group test_structure
 group test_hooks
 group test_hooks_epic
 group test_antigravity
+group test_quota_resume
 group test_perf_log
 group test_review_route
 group test_doctor

@@ -3,6 +3,14 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.2.0] — 2026-12-18
+
+Compatible con el núcleo `>=3.0.0 <4.0.0`.
+
+### Añadido
+
+- `.claude/settings.json`: permiso `Bash(sh bin/resume-state.sh*)` y hook `Stop` (`bin/hooks/on-quota-stop.sh`) para pausa/reanudación por cuota con `/pause` y `/continue` (núcleo 3.3.0).
+
 ## [2.1.0] — 2026-12-13
 
 Compatible con el núcleo `>=3.0.0 <4.0.0`.

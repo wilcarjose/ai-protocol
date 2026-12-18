@@ -401,3 +401,12 @@ Según mediciones reales con el kit en Antigravity (pool nativo de Gemini ~90 M 
 - `/run-epic` estructural o complejo → `Gemini 4 Neon (Medium)` (o `Orchestrator`), pasando `Model: "flash"` en `phase-runner` para fases ligeras.
 - `/plan-epic` y `/review-epic` → `Gemini 4 Neon (Medium)` o `Claude Sonnet 5.5` (sesión única de ~4–6 M tokens con ~96 % de caché, sin pausas > 5 min por subagentes).
 - **Evitar `/run-epic` completo sobre Claude en Google AI Pro:** la cuota de terceros es reducida (~7.5 M tokens por ventana de 5 h), `phase-runner` hereda el modelo del orquestador y las esperas > 5 min de cada fase vencen el TTL de caché de 5 min de Anthropic.
+
+### Pausa por cuota (5 h / semanal) y reanudación con `/continue`
+
+El protocolo distingue el **tope de contexto de la sesión** (que vigila `budget-tracker.sh`) de la **cuota de cuenta (ventana de 5 h y semanal)**:
+
+- **Pausa manual o ante `429` en subagente:** `/pause` asegura lo ya hecho (checkpoint y `git push` en ramas de trabajo, o inventario de borradores y decisiones en planificación) y guarda el relevo efímero en `.git/phase-runtime/resume.md` (`sh bin/resume-state.sh save`), fuera del árbol versionado.
+- **Corte abrupto (0 tokens):** el hook `Stop` (`bin/hooks/on-quota-stop.sh`, activo en Claude Code y Antigravity) detecta cierres por `429` / `RESOURCE_EXHAUSTED` / `rate limit` o tope de presupuesto y vuelca automáticamente `resume.md` (sin pisar uno recién escrito por la IA) con la ruta del transcript.
+- **Aviso preventivo en Claude Code (`statusLine`):** en cuentas de suscripción (Pro/Max), Claude Code envía `rate_limits` (`five_hour` y `seven_day`) al `statusLine`. Encadenar `sh bin/resume-state.sh quota-update --print` dentro de `~/.claude/statusline.sh` actualiza la caché local para que `budget-tracker.sh` avise antes del corte al cruzar `QUOTA_PAUSE_5H` (defecto `90`) o `QUOTA_PAUSE_7D` (defecto `95`), incluso durante `/plan-epic` en `main`.
+- **Reanudación:** al restablecerse la cuota, abre una sesión nueva y ejecuta `/continue`: contrasta `.git/phase-runtime/resume.md` contra `git` y `.ai/STATE.md` (o autodetecta si no hay archivo) y continúa exactamente en el paso interrumpido.
