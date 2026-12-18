@@ -13,6 +13,7 @@ on:
       - 'install.sh'
       - 'tests/lib.sh'
       - 'tests/e2e-expo.sh'
+      - 'tests/fixtures/expo/**'
       - 'tests/fixtures/expo-e2e/**'
       - 'tests/fixtures/stages/**'
       - '.github/workflows/e2e-expo.yml'
