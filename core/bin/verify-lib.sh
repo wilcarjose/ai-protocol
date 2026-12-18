@@ -64,9 +64,12 @@ verify_init() {
             --fast) FAST=1 ;;
             --all) ALL=1 ;;
             --related)
-                [ $# -ge 2 ] && git rev-parse --verify -q "$2^{commit}" > /dev/null 2>&1 \
-                    || { echo "uso: bash bin/verify.sh [--fast | --all | --related <rev>]  («${2:-}» no es una revisión de git)" >&2; exit 2; }
-                RELATED=$2; FAST=1; shift ;;
+                if [ $# -ge 2 ] && git rev-parse --verify -q "$2^{commit}" > /dev/null 2>&1; then
+                    # shellcheck disable=SC2034  # RELATED lo lee bin/verify.sh
+                    RELATED=$2; FAST=1; shift
+                else
+                    echo "uso: bash bin/verify.sh [--fast | --all | --related <rev>]  («${2:-}» no es una revisión de git)" >&2; exit 2
+                fi ;;
         esac
         shift
     done

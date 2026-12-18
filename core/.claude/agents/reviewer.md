@@ -26,17 +26,20 @@ que se pretendía.
    respuestas. Si el RESULTADO ya tiene evidencia (te lanzan desde `/close`), también.
 2. `.ai/RULES.md` y los temas de `.ai/rules/` que cita el §2 de la fase.
 3. `.ai/WORKFLOW.md`: sobre todo §Criterios de parada y §Obediencia arquitectónica.
-4. `.ai/project/`: `ARCHITECTURE.md`, `CONTRACT.md`, `SENSITIVE-ZONES.md`, `DECISIONS.md` y `GLOSSARY.md`. En una
-   revisión **reducida**, sólo `SENSITIVE-ZONES.md`, porque sin él no se puede comprobar el punto 9, y de los demás
-   el que cubre algo que el diff toca: `CONTRACT.md` si toca rutas, verbos o campos; `ARCHITECTURE.md` si crea o
-   mueve capas o carpetas; `DECISIONS.md` si cambia un paquete o una versión; `GLOSSARY.md` si nombra algo del
-   dominio. Todo lo demás lo comprueba igual.
+4. `.ai/project/` (**lectura selectiva por defecto**): lee enteros únicamente `SENSITIVE-ZONES.md` y `ARCHITECTURE.md`
+   (en una revisión **reducida**, sólo `SENSITIVE-ZONES.md`, y `ARCHITECTURE.md` únicamente si crea o mueve capas o
+   carpetas). De `CONTRACT.md`, `DECISIONS.md`, `GLOSSARY.md`, `CROSS-CUTTING.md` y `FEATURES.md`, **no los leas
+   enteros**: consulta con `grep`/`rg` sólo las rutas, símbolos, paquetes o términos que aparecen en el diff y lee
+   únicamente los fragmentos que correspondan (por rango de líneas). Todo lo demás se comprueba igual.
 5. El diff, de lo barato a lo caro: `git log --oneline <base>..HEAD` y `git diff --stat <base>...HEAD` primero, que
    ya dicen qué archivos tocó la fase (alcance, dependencias y zonas sensibles se ven ahí), y después
    `git diff <base>...HEAD -- . ':(exclude)composer.lock' ':(exclude)package-lock.json' ':(exclude)yarn.lock'
-   ':(exclude)pnpm-lock.yaml'`. Un lockfile no se lee entero: si cambia, su manifiesto (`composer.json`,
-   `package.json`) lo explica y es lo que se revisa; si cambia el lockfile y su manifiesto no, abre sólo
-   `git diff <base>...HEAD -- <lockfile>`, porque eso es una dependencia que nadie declaró.
+   ':(exclude)pnpm-lock.yaml' ':(exclude)docs/contract/openapi.json' ':(exclude)docs/contract/openapi.yaml'`. Un
+   lockfile no se lee entero: si cambia, su manifiesto (`composer.json`, `package.json`) lo explica y es lo que se
+   revisa; si cambia el lockfile y su manifiesto no, abre sólo `git diff <base>...HEAD -- <lockfile>`, porque eso es
+   una dependencia que nadie declaró. Tampoco leas entero `docs/contract/openapi.json` ni `openapi.yaml`: si
+   `git diff --stat` muestra que cambió y el contrato lo exige, compruébalo con
+   `git diff --unified=2 -- docs/contract/openapi.json` o `grep` de las rutas nuevas o modificadas.
 
 **Seguimiento.** El diff que lees es `desde..HEAD`, no el de la fase entera: lo anterior ya lo revisó la revisión
 que figura en «Revisión», y repetirlo es lo que encarece cada vuelta. En las órdenes de arriba, `<base>` es `desde`.

@@ -61,7 +61,7 @@ NOCOM='
 if [ "${1:-}" = --decision ]; then
     [ $# -eq 2 ] && [ -n "$2" ] || usage
     awk -v q="$2" '
-        /^#{2,3} / { f = (substr($0, 1, 4) == "### " && index($0, q) > 0); if (f) { n++; print "" } }
+        /^###? / { f = (substr($0, 1, 4) == "### " && index($0, q) > 0); if (f) { n++; print "" } }
         f { print }
         END { exit n ? 0 : 1 }' "$AI/DOMAIN.md" "$ARC_DOM" && exit 0
     printf '✗ phase-context: ninguna decisión de DOMAIN.md ni de .ai/archive/DOMAIN.md tiene «%s» en el título\n' "$2" >&2

@@ -21,10 +21,12 @@ Argumentos: `$ARGUMENTS`. Una épica que ya existe (`<NN-slug>`), un paquete de 
   épica que lee la hoja de ruta, `.ai/DOMAIN.md` y `FEATURES.md` completos los paga en cada turno. De `.ai/DOMAIN.md`
   y `.ai/BACKLOG.md`, el índice y una línea por fila de `sh bin/phase-context.sh` (el contrato con el repo hermano está
   en `.ai/project/CONTRACT.md`), y enteras sólo las entradas que cita la épica (`--decision`) y las filas de su área
-  (`grep`); de `FEATURES.md` y `GLOSSARY.md`, sólo las filas de su área. Las búsquedas amplias o ruidosas (muchos
-  archivos, conteos transversales o explorar un repo hermano) van al subagente `explorer` (Haiku / `flash_lite`, sólo
-  lee; en paralelo si son frentes independientes), pero si ya conoces los 1–3 archivos exactos léelos directo sin
-  delegar. Las mediciones que escriben archivos (copia temporal, build, servidor, sondas) van al subagente `medidor`
+  (`grep`); de `FEATURES.md` y `GLOSSARY.md`, sólo las filas de su área. Las búsquedas amplias o ruidosas —barridos
+  iniciales de `.ai/BACKLOG.md` (filas abiertas/diferidas), `FEATURES.md`, búsquedas transversales de símbolos, conteos
+  o explorar un repo hermano— van al subagente `explorer` (Haiku / `flash_lite`, sólo lee; en paralelo si son frentes
+  independientes) antes de hacer `grep`/`read_file` masivos en el hilo principal; pero si ya conoces los 1–3 archivos
+  exactos léelos directo sin delegar. Las mediciones que escriben archivos (copia temporal, build, servidor, sondas) van
+  al subagente `medidor`
   (Sonnet / `flash`) con un encargo cerrado (dónde, qué medir y qué devolver: la salida de cada orden y su conclusión),
   y las sondas de una misma copia van en un solo script, no una orden por turno. `general-purpose` no: hereda el modelo
   de esta sesión y encarece cada medición.

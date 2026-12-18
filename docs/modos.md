@@ -392,3 +392,12 @@ con Composer o Node). Termina igual que en el VPS: push de la rama de la fase y 
 El VPS es el modo por defecto: está siempre encendido, su entorno es el mismo para todas las fases y se parece al de
 staging, y lo manejas desde el teléfono. La nube es el respaldo cuando el VPS no está disponible. El local conviene
 para depurar a mano con el agente al lado.
+
+### Elección de modelo en Google Antigravity (Google AI Pro)
+
+Según mediciones reales con el kit en Antigravity (pool nativo de Gemini ~90 M tokens/ventana frente a cuota separada de terceros para Claude ~7.5 M tokens/ventana):
+
+- `/run-epic` de correcciones o fases bien acotadas → `Gemini 4 Hydrogen (Medium)`.
+- `/run-epic` estructural o complejo → `Gemini 4 Neon (Medium)` (o `Orchestrator`), pasando `Model: "flash"` en `phase-runner` para fases ligeras.
+- `/plan-epic` y `/review-epic` → `Gemini 4 Neon (Medium)` o `Claude Sonnet 5.5` (sesión única de ~4–6 M tokens con ~96 % de caché, sin pausas > 5 min por subagentes).
+- **Evitar `/run-epic` completo sobre Claude en Google AI Pro:** la cuota de terceros es reducida (~7.5 M tokens por ventana de 5 h), `phase-runner` hereda el modelo del orquestador y las esperas > 5 min de cada fase vencen el TTL de caché de 5 min de Anthropic.

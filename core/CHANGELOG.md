@@ -3,6 +3,25 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.2.0] — 2026-12-17
+
+Correcciones de seguridad, telemetría y optimización de tokens en **Google Antigravity** (sin alterar el contrato de Claude Code).
+
+### Corregido
+
+- `bin/hooks/lib.sh` (`json_str`): decodificación POSIX/busybox-safe de escapes ASCII `\u00XX` de Go `protojson` (`\u0026`, `\u003c`, `\u003e`, etc.), restaurando la detección de redirecciones, heredocs, encadenamientos tras `git commit` y limpieza de comandos en `perf_t0`.
+- `bin/hooks/{lib,guard-write,guard-bash}.sh`: salida JSON `{}` consistente vía `allow_exit` en `PreToolUse` allow para Antigravity.
+- `bin/hooks/{lib,budget-tracker,phase-brief,guard-bash}.sh`: clasificación y aislamiento de sesión principal vs subagentes (`agy_session_role`, caché `agy-role-<sid>` con limpieza a 7 días y `agy-last-main-sid`); los subagentes dejan de ensuciar `budget-*`/`agy-last-transcript`, `phase-brief.sh` no se inyecta en subagentes, `phase-runner` sigue cerrando `t0` y `guard-bash.sh` §4 vuelve a hacer cumplir el modo solo lectura de `reviewer`/`explorer` en Antigravity.
+- `bin/session-tokens.sh`: soporte de `transcript_full.jsonl` además de `transcript.jsonl`, desempate por fecha (`mtime`) frente a transcripts antiguos de Claude Code y deduplicación de subagentes en `--epic`.
+- `bin/perf-log.sh`: `gate` prioriza `agy-last-main-sid` y `report` sintetiza filas `agent` (`## Agentes` y columna `ejecutor`) desde los transcripts de Antigravity cuando no hay eventos `SubagentStop`.
+
+### Cambiado
+
+- `.agents/hooks.json` y `bin/hooks/budget-tracker.sh`: `PostToolUse` excluye herramientas de UI (`update_focus`, `update_steps`, `manage_task`, `manage_subagents`) y `PreInvocation --emit` usa extracción rápida sin forks de `awk` ni `git` cuando no hay aviso pendiente.
+- `.agents/agents/reviewer.md` y `.claude/agents/reviewer.md`: lectura selectiva por defecto de `.ai/project/` (enteros sólo `SENSITIVE-ZONES.md` y `ARCHITECTURE.md`), exclusión de `docs/contract/openapi.{json,yaml}` del diff completo y `.agents/agents/reviewer.md` autocontenido sin referenciar `.claude/agents/reviewer.md`.
+- `.claude/skills/{review,run-epic,plan-epic,review-epic}/SKILL.md`: soporte de `AGY_EPIC_REVIEW_MAX_FILES` (defecto `80`), delegación `Model: "flash"` opcional en fases ligeras de `/run-epic`, refuerzo de `explorer` (`flash_lite`) en barridos iniciales y guía de modelos en `docs/modos.md`.
+- `bin/end-session.sh`: salida silenciosa (`exit 0`) cuando se invoca en Antigravity sin variables de Claude Code.
+
 ## [3.1.0] — 2026-12-13
 
 Soporte nativo, dual-harness y eficiente en tokens para **Google Antigravity** (sin romper ni duplicar el flujo de Claude Code), más ajustes inspirados en *Unhobbling agent harnesses*.

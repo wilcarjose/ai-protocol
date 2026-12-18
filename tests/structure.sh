@@ -412,6 +412,7 @@ grep -q '^model: sonnet$' core/.claude/agents/reviewer.md || bad 'core/.claude/a
 te=core/.claude/skills/test-epic/SKILL.md
 [ -f "$te" ] || bad "$te no existe"
 grep -q '"\.claude/skills/test-epic/SKILL\.md"' core/core.json || bad 'core/core.json no entrega .claude/skills/test-epic/SKILL.md'
+# shellcheck disable=SC2016  # las comillas invertidas son texto literal de Markdown
 grep -q '`/test-epic <NN-slug>`' core/CLAUDE.md || bad 'core/CLAUDE.md no anuncia /test-epic'
 grep -q '^disable-model-invocation: true$' "$te" || bad "$te no es de invocación manual (disable-model-invocation)"
 grep -q 'AskUserQuestion' "$te" || bad "$te no pregunta con AskUserQuestion"
@@ -449,6 +450,10 @@ grep -q '"\.claude/skills"' core/.agents/skills.json || bad 'core/.agents/skills
 # shellcheck disable=SC2016  # texto literal
 grep '"command":' core/.agents/hooks.json | grep -vqF '[ ! -f \"$f\" ] ||' \
     && bad 'core/.agents/hooks.json: una orden no envuelve el script con [ ! -f "$f" ] ||'
+awk '/"PostToolUse"/ { p = 1 } p && /"matcher"[ \t]*:[ \t]*"\*"/ { print "bad"; exit } p && /"PreInvocation"/ { p = 0 }' core/.agents/hooks.json | grep -q bad \
+    && bad 'core/.agents/hooks.json: PostToolUse no debe usar "matcher": "*" (cuenta herramientas de UI)'
+grep -qF '.claude/agents/reviewer.md' core/.agents/agents/reviewer.md \
+    && bad 'core/.agents/agents/reviewer.md no debe citar .claude/agents/reviewer.md (duplica instrucciones)'
 grep -o 'bin/hooks/[A-Za-z0-9_.-]*\.sh' core/.agents/hooks.json | sort -u | while read -r h; do
     [ -f "core/$h" ] || bad "core/.agents/hooks.json cita «$h», que no existe en core/"
     json_list core/core.json files | grep -qxF "$h" || bad "core/.agents/hooks.json cita «$h», que core.json no lista"

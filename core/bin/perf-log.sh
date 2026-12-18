@@ -43,14 +43,19 @@ PB=$(printf '%s' "$R_BR" | tr -c 'A-Za-z0-9._-' _)
 TSV=$R_RT/perf-$PB.tsv
 
 if [ "$cmd" = gate ]; then
+    BF=''
+    if [ -f "$R_RT/agy-last-main-sid" ]; then
+        read -r MSID < "$R_RT/agy-last-main-sid" 2> /dev/null || MSID=''
+        [ -n "$MSID" ] && [ -f "$R_RT/budget-$MSID" ] && BF="$R_RT/budget-$MSID"
+    fi
     # shellcheck disable=SC2012  # nombres controlados (budget-<sesión>)
-    BF=$(ls -t "$R_RT"/budget-* 2> /dev/null | head -n 1)
+    [ -n "$BF" ] || BF=$(ls -t "$R_RT"/budget-* 2> /dev/null | head -n 1)
     N=0; TOK=0
     [ -z "$BF" ] || read -r _ N _ _ _ TOK _ < "$BF" 2> /dev/null || true
     case $N in ''|*[!0-9]*) N=0 ;; esac
     case $TOK in ''|*[!0-9]*) TOK=0 ;; esac
     BSID=${BF##*budget-}
-    if [ -n "$BF" ] && [ -f "$R_RT/agy-transcript-$BSID" ]; then MC=$(cfg_num AGY_EPIC_RELAY_CONTEXT 350000)
+    if [ -n "$BF" ] && { [ -f "$R_RT/agy-transcript-$BSID" ] || [ -f "$R_RT/agy-last-main-sid" ]; }; then MC=$(cfg_num AGY_EPIC_RELAY_CONTEXT 350000)
     else MC=$(cfg_num EPIC_RELAY_CONTEXT 140000); fi
     MT=$(cfg_num EPIC_RELAY_TOOLS 120)
     why=''
@@ -76,7 +81,154 @@ if [ -n "$B" ] && [ "$B" != "$(git -C "$R_TOP" rev-parse HEAD 2> /dev/null)" ]; 
 # shellcheck disable=SC2086  # RANGE vacío o una sola palabra
 GL=$(git -C "$R_TOP" log --reverse --format='%ct%x09%h%x09%s' $RANGE 2> /dev/null | awk -F '\t' -v nn="$NN" '
     $3 ~ ("^chore\\(epic-" nn "\\): (start|resume)") || $3 ~ ("^chore\\(phase-" nn "-[0-9A-Za-z]+\\): close$") || $3 ~ /^[a-z]+(\([^)]*\))?!?: / { print "G\t" $0 }')
-{ printf '%s\n' "$GL"; [ ! -f "$TSV" ] || sed 's/^/E\t/' "$TSV"; } | awk -F '\t' -v mode="$mode" -v nn="$NN" -v slug="$slug" -v br="$R_BR" '
+AGY_AGENTS=''
+if [ -f "$TSV" ] && ! grep -q '	agent	' "$TSV" 2> /dev/null && command -v python3 > /dev/null 2>&1; then
+    _has_agy=0
+    for _at in "$R_RT"/agy-transcript-*; do [ -f "$_at" ] && _has_agy=1 && break; done
+    if [ "$_has_agy" = 1 ]; then
+        AGY_AGENTS=$(python3 -I - "$R_RT" "$TSV" 2> /dev/null <<'PY' || true
+import datetime, json, os, re, sys
+
+rt, tsv = sys.argv[1], sys.argv[2]
+uuid_re = re.compile(r'\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b')
+TRANS = ('transcript.jsonl', 'transcript_full.jsonl')
+
+
+def parse_ts(s):
+    if not isinstance(s, str) or not s:
+        return None
+    m = re.match(r'^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:?\d{2})?$', s.strip())
+    if not m:
+        return None
+    base, frac, tz = m.group(1), m.group(2) or '', m.group(3) or 'Z'
+    if tz == 'Z':
+        tz = '+00:00'
+    elif len(tz) == 5:
+        tz = tz[:3] + ':' + tz[3:]
+    iso = base.replace(' ', 'T') + ('.' + (frac + '000000')[:6] if frac else '') + tz
+    try:
+        return datetime.datetime.fromisoformat(iso).timestamp()
+    except ValueError:
+        return None
+
+
+def brain_root(p):
+    parts = os.path.normpath(p).split(os.sep)
+    if len(parts) >= 4 and parts[-1] in TRANS and parts[-2] == 'logs' and parts[-3] == '.system_generated':
+        return os.sep.join(parts[:-4]) or os.sep
+    return ''
+
+
+def pick_transcript(broot, cid, fallback=''):
+    for fn in TRANS:
+        p = os.path.join(broot, cid, '.system_generated', 'logs', fn)
+        if os.path.isfile(p):
+            return p
+    return fallback if os.path.isfile(fallback) else ''
+
+
+sids = []
+try:
+    with open(tsv, encoding='utf-8', errors='replace') as fh:
+        for line in fh:
+            f = line.rstrip('\n').split('\t')
+            if len(f) > 2 and f[2] and f[2] != 'nosesion' and f[2] not in sids:
+                sids.append(f[2])
+except OSError:
+    sys.exit(0)
+
+emitted = set()
+for sid in sids:
+    mf = os.path.join(rt, 'agy-transcript-' + sid)
+    if not os.path.isfile(mf):
+        continue
+    try:
+        raw_tp = open(mf, encoding='utf-8').read().strip()
+    except OSError:
+        continue
+    broot = brain_root(raw_tp)
+    if not broot:
+        continue
+    tp = pick_transcript(broot, sid, raw_tp)
+    if not tp:
+        continue
+    seen = {sid}
+    pending = []
+    children = []
+    try:
+        with open(tp, encoding='utf-8', errors='replace') as fh:
+            for line in fh:
+                try:
+                    j = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(j, dict):
+                    continue
+                if j.get('type') == 'PLANNER_RESPONSE':
+                    for tc in j.get('tool_calls') or []:
+                        if isinstance(tc, dict) and tc.get('name') == 'invoke_subagent':
+                            args = tc.get('args') or {}
+                            tn = str(args.get('TypeName') or args.get('type_name') or '').strip('"').split(':')[-1].split('/')[-1]
+                            pending.append(tn)
+                elif j.get('type') == 'GENERIC':
+                    raw = json.dumps(j)
+                    if 'conversationId' not in raw and 'invoke_subagent' not in raw:
+                        continue
+                    for cid in uuid_re.findall(raw):
+                        if cid in seen:
+                            continue
+                        sub_tp = pick_transcript(broot, cid)
+                        if sub_tp:
+                            seen.add(cid)
+                            tn = pending.pop(0) if pending else 'other'
+                            children.append((cid, sub_tp, tn or 'other'))
+    except OSError:
+        continue
+    for cid, sub_tp, tn in children:
+        if cid in emitted:
+            continue
+        emitted.add(cid)
+        ts_list = []
+        model = ''
+        steps = {}
+        try:
+            with open(sub_tp, encoding='utf-8', errors='replace') as fh:
+                for idx, line in enumerate(fh):
+                    try:
+                        j = json.loads(line)
+                    except ValueError:
+                        continue
+                    if not isinstance(j, dict):
+                        continue
+                    tval = parse_ts(j.get('created_at') or j.get('timestamp'))
+                    if tval is not None:
+                        ts_list.append(tval)
+                    if j.get('type') == 'PLANNER_RESPONSE':
+                        if not model and j.get('model'):
+                            model = str(j.get('model'))
+                        if 'input_tokens' in j or 'output_tokens' in j:
+                            sk = j.get('step_index', idx)
+                            steps[sk] = (int(j.get('output_tokens') or 0), int(j.get('input_tokens') or 0) + int(j.get('cache_read_tokens') or 0))
+        except OSError:
+            continue
+        if ts_list:
+            t0, t1 = min(ts_list), max(ts_list)
+            epoch_fin = int(t1)
+            dur = max(0, int(t1 - t0))
+        else:
+            try:
+                epoch_fin = int(os.path.getmtime(sub_tp))
+            except OSError:
+                epoch_fin = 0
+            dur = 0
+        out = sum(v[0] for v in steps.values())
+        cmax = max((v[1] for v in steps.values()), default=0)
+        print('E\t%d\tagent\t%s\t%s\t%s\t%d/%d/%d' % (epoch_fin, sid, tn, model or '?', dur, out, cmax))
+PY
+        )
+    fi
+fi
+{ printf '%s\n' "$GL"; [ ! -f "$TSV" ] || sed 's/^/E\t/' "$TSV"; [ -z "$AGY_AGENTS" ] || printf '%s\n' "$AGY_AGENTS"; } | awk -F '\t' -v mode="$mode" -v nn="$NN" -v slug="$slug" -v br="$R_BR" '
     function dur(s) { return sprintf("%dm%02ds", s / 60, s % 60) }
     function runner(t) { return t == "phase-runner" || t ~ /[:\/]phase-runner$/ }
     $1 == "G" { ng++; gt[ng] = $2; gh[ng] = $3; gs[ng] = $4; next }

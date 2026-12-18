@@ -283,9 +283,9 @@ test_phase_context() {
     # archivada, que cuenta para el siguiente #.
     # shellcheck disable=SC2016  # las comillas invertidas son las del Markdown
     printf '%s\n' '### 2026-01-03 — El paquete, `02-paquete` (sesión de planificación)' '' 'Texto de la épica.' '' \
-        '### 2026-01-04 — Transversal (sesión de planificación)' '' 'Texto transversal.' > "$WORK/pctx.dec"
-    awk -v f="$WORK/pctx.dec" '/^## / { s = $0 } s == "## Decisiones tomadas" && /^Ninguna todavía\.$/ { while ((getline l < f) > 0) print l; next } { print }' \
-        "$d/.ai/DOMAIN.md" > "$WORK/pctx.dom" && cp "$WORK/pctx.dom" "$d/.ai/DOMAIN.md"
+        '### 2026-01-04 — Transversal (sesión de planificación)' '' 'Texto transversal.' > "$WORK/$KIT-pctx.dec"
+    awk -v f="$WORK/$KIT-pctx.dec" '/^## / { s = $0 } s == "## Decisiones tomadas" && /^Ninguna todavía\.$/ { while ((getline l < f) > 0) print l; next } { print }' \
+        "$d/.ai/DOMAIN.md" > "$WORK/$KIT-pctx.dom" && cp "$WORK/$KIT-pctx.dom" "$d/.ai/DOMAIN.md"
     printf '| 7 | %s | api | interno | 02 | Hallazgo de la épica. | — | abierto |\n| 8 | %s | api | interno | — | Un hallazgo que no sale. | — | diferido — cuando haya un consumidor |\n' \
         "$DATE" "$DATE" >> "$d/.ai/BACKLOG.md"
     printf '| 9 | %s | api | — | — | Archivada. | 01/01 | cerrado — 01/01 |\n' "$DATE" >> "$d/.ai/archive/BACKLOG.md"
@@ -306,8 +306,8 @@ test_phase_context() {
     else fail '--decision no imprime la decisión o no falla sin ella'; fi
     (cd "$d" && sh bin/phase-context.sh 99-nada > /dev/null 2>&1); r1=$?
     (cd "$d" && sh bin/phase-context.sh 02-paquete 3 > /dev/null 2>&1); r2=$?
-    (cd "$d" && sh bin/phase-context.sh 02-paquete 04 > "$WORK/pctx.new" 2>&1); r3=$?
-    if [ "$r1" = 1 ] && [ "$r2" = 2 ] && [ "$r3" = 0 ] && grep -q 'la fase aún no existe' "$WORK/pctx.new"; then
+    (cd "$d" && sh bin/phase-context.sh 02-paquete 04 > "$WORK/$KIT-pctx.new" 2>&1); r3=$?
+    if [ "$r1" = 1 ] && [ "$r2" = 2 ] && [ "$r3" = 0 ] && grep -q 'la fase aún no existe' "$WORK/$KIT-pctx.new"; then
         ok 'una épica que no existe sale 1, un uso mal 2, y una fase por planificar se acepta'
     else fail "phase-context.sh: épica inexistente $r1 (1), uso $r2 (2), fase por planificar $r3 (0)"; fi
 }
@@ -440,8 +440,8 @@ test_installer() {
     printf '| 2 | %s | fase 01/01 | Prueba. | núcleo | enviada — ai-protocol#901 |\n' "$DATE" >> "$up/.ai/PROTOCOL.md"
     printf '| 3 | %s | fase 01/01 | Prueba. | stack | enviada — ai-protocol#90 |\n' "$DATE" >> "$up/.ai/PROTOCOL.md"
     kit_copy "$WORK/$KIT-kit2"
-    edit "$WORK/$KIT-kit2/core/core.json" 's/"version": ".*"/"version": "2.99.0"/'
-    awk_edit "$WORK/$KIT-kit2/core/CHANGELOG.md" "!d && /^## \\[/ { print \"## [2.99.0] — $DATE\\n\\n- Arreglo (#901).\\n\"; d = 1 } 1"
+    edit "$WORK/$KIT-kit2/core/core.json" 's/"version": ".*"/"version": "3.99.0"/'
+    awk_edit "$WORK/$KIT-kit2/core/CHANGELOG.md" "!d && /^## \\[/ { print \"## [3.99.0] — $DATE\\n\\n- Arreglo (#901).\\n\"; d = 1 } 1"
     printf '\nNovedad del kit.\n' >> "$WORK/$KIT-kit2/core/.ai/WORKFLOW.md"
     printf '\nNovedad del kit.\n' >> "$WORK/$KIT-kit2/core/CLAUDE.md"
     rm -r "$WORK/$KIT-kit2/core/.claude/skills/close"
@@ -471,7 +471,7 @@ test_installer() {
     if [ "$(sha "$up/.ai/STATE.md")" = "$state" ]; then ok '--upgrade no toca la memoria (.ai/STATE.md)'
     else fail '--upgrade modificó .ai/STATE.md'; fi
     if printf '%s\n' "$out" | grep -qF '#2  enviada — ai-protocol#901' && ! printf '%s\n' "$out" | grep -qF '#3  enviada' \
-       && printf '%s\n' "$out" | grep -qF "aplicada — kit core 2.99.0 + $KIT"; then
+       && printf '%s\n' "$out" | grep -qF "aplicada — kit core 3.99.0 + $KIT"; then
         ok '--upgrade avisa de la fila «enviada» cuyo issue cita el CHANGELOG.md nuevo, y no de la otra'
     else
         fail '--upgrade no avisó de la fila #2 (ai-protocol#901) o avisó de la #3 (ai-protocol#90):'
@@ -955,8 +955,8 @@ test_upgrade() {
     # su bin/protocol-upgrade.sh se distingue en lo que imprime. El mayor sube el stack a 9.0.0.
     k2="$WORK/$KIT-upkit2"
     kit_copy "$k2"
-    edit "$k2/core/core.json" 's/"version": ".*"/"version": "2.99.0"/'
-    awk_edit "$k2/core/CHANGELOG.md" "!d && /^## \\[/ { print \"## [2.99.0] — $DATE\\n\\n- Arreglo (#901).\\n\\n### Al actualizar un proyecto\\n\\n- Crea el script del proyecto.\\n\"; d = 1 } 1"
+    edit "$k2/core/core.json" 's/"version": ".*"/"version": "3.99.0"/'
+    awk_edit "$k2/core/CHANGELOG.md" "!d && /^## \\[/ { print \"## [3.99.0] — $DATE\\n\\n- Arreglo (#901).\\n\\n### Al actualizar un proyecto\\n\\n- Crea el script del proyecto.\\n\"; d = 1 } 1"
     printf '\nNovedad del kit.\n' >> "$k2/core/.ai/WORKFLOW.md"
     printf '\nNovedad del kit.\n' >> "$k2/core/CLAUDE.md"
     edit "$k2/core/bin/protocol-upgrade.sh" 's/^echo "◆ protocol-upgrade: /echo "◆ protocol-upgrade (kit nuevo): /'
@@ -971,11 +971,11 @@ test_upgrade() {
     : > "$WORK/$KIT-upgh.log"
     out=$(upgrade "$d" "$k2"); rc=$?
     first=$(awk '/^\|---/ { getline; print; exit }' "$d/.ai/archive/PROTOCOL.md")
-    if [ "$rc" -eq 0 ] && on_main "$d" && grep -qx 'package core 2.99.0' "$d/.ai/protocol.lock" \
+    if [ "$rc" -eq 0 ] && on_main "$d" && grep -qx 'package core 3.99.0' "$d/.ai/protocol.lock" \
        && printf '%s\n' "$out" | grep -qF '◆ protocol-upgrade (kit nuevo): ' \
        && printf '%s\n' "$out" | grep -qF '◆ al actualizar un proyecto' \
-       && printf '%s\n' "$out" | grep -qxF '  core 2.99.0:' && printf '%s\n' "$out" | grep -qxF '    - Crea el script del proyecto.' \
-       && printf '%s\n' "$first" | grep -q "^| 2 | .* | núcleo | aplicada — kit core 2.99.0 + $KIT $stack_v |\$" \
+       && printf '%s\n' "$out" | grep -qxF '  core 3.99.0:' && printf '%s\n' "$out" | grep -qxF '    - Crea el script del proyecto.' \
+       && printf '%s\n' "$first" | grep -q "^| 2 | .* | núcleo | aplicada — kit core 3.99.0 + $KIT $stack_v |\$" \
        && ! grep -q '^| 2 |' "$d/.ai/PROTOCOL.md" && grep -q '^| 3 | .* | enviada — ai-protocol#90 |$' "$d/.ai/PROTOCOL.md" \
        && grep -q '^pr create ' "$WORK/$KIT-upgh.log" && grep -q '^pr merge ' "$WORK/$KIT-upgh.log" \
        && [ -z "$(git -C "$d" branch --list 'protocol/*')" ] && [ -z "$(git -C "$d" ls-remote --heads origin 'protocol/*')" ] \
@@ -985,7 +985,7 @@ test_upgrade() {
         fail "protocol-upgrade no fusionó el upgrade menor (salida $rc):"; { printf '%s\n' "$out"; cat "$WORK/$KIT-upgh.log"; } | sed 's/^/      /'
     fi
     out=$(upgrade "$d" "$k2"); rc=$?
-    if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -qF '✓ al día: core 2.99.0'; then ok 'otra vez: al día, sin hacer nada'
+    if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -qF '✓ al día: core 3.99.0'; then ok 'otra vez: al día, sin hacer nada'
     else fail "una segunda vuelta no dice «al día» (salida $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
 
     # Un proyecto que viene de antes de core 2.22.0: el upgrade fija EVIDENCE_FROM en su verify.conf (la regla de la
@@ -998,11 +998,12 @@ test_upgrade() {
     edit "$d/.ai/protocol.lock" 's/^package core .*/package core 2.21.0/'; up_git "$d" commit -qam old-core; up_git "$d" push -q
     : > "$WORK/$KIT-upgh.log"
     out=$(upgrade "$d" "$k2"); rc=$?
-    if [ "$rc" -eq 0 ] && grep -q "^EVIDENCE_FROM=$(date +%Y-%m-%d)\$" "$d/.ai/project/verify.conf" \
+    vconf=$(git -C "$d" show "protocol/upgrade-core-3.99.0-$KIT-$stack_v:.ai/project/verify.conf" 2> /dev/null || cat "$d/.ai/project/verify.conf")
+    if [ "$rc" -eq 0 ] && printf '%s\n' "$vconf" | grep -q "^EVIDENCE_FROM=$(date +%Y-%m-%d)\$" \
        && printf '%s\n' "$out" | grep -qF 'EVIDENCE_FROM='; then
         ok 'desde antes de core 2.22.0: el upgrade fija EVIDENCE_FROM en .ai/project/verify.conf'
     else fail "el upgrade no fijó EVIDENCE_FROM en un proyecto anterior a core 2.22.0 (salida $rc):"; printf '%s\n' "$out" | sed 's/^/      /'; fi
-    if grep -q "^CLOSE_FROM=$(date +%Y-%m-%d)\$" "$d/.ai/project/verify.conf" && printf '%s\n' "$out" | grep -qF 'CLOSE_FROM='; then
+    if printf '%s\n' "$vconf" | grep -q "^CLOSE_FROM=$(date +%Y-%m-%d)\$" && printf '%s\n' "$out" | grep -qF 'CLOSE_FROM='; then
         ok 'desde antes de core 2.59.0: el upgrade fija CLOSE_FROM en .ai/project/verify.conf'
     else fail 'el upgrade no fijó CLOSE_FROM en un proyecto anterior a core 2.59.0'; fi
 
@@ -1208,10 +1209,14 @@ test_verify_deps() {
         && git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false commit -q --allow-empty -m base \
         && sed -n '/^related_gate() {/,/^}/p' "$d/bin/verify.sh" > rg.sh
     npx() { printf 'npx %s\n' "$*"; }
-    RELATED=HEAD; . ./rg.sh
+    # shellcheck disable=SC2034  # RELATED lo lee related_gate
+    RELATED=HEAD
+    # shellcheck disable=SC1091  # rg.sh se genera arriba
+    . ./rg.sh
     o1=$(related_gate)
     mkdir -p src && printf 'x\n' > src/a.ts && printf 'x\n' > README.md && git add -A \
         && git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false commit -q -m 'feat: a'
+    # shellcheck disable=SC2034  # RELATED lo lee related_gate
     RELATED=HEAD~1; o2=$(related_gate)
     unset -f npx; cd "$ROOT" || true
     if [ "$o1" = 'sin archivos de código: nada que probar' ] && printf '%s\n' "$o2" | grep -qE '^npx (--no-install jest --ci --passWithNoTests --findRelatedTests|vitest related) src/a\.ts( --run --reporter=dot --passWithNoTests)?$' \
@@ -1723,21 +1728,21 @@ test_run_epic_contract() {
         ok 'check-plan P10: una épica a medias (01 y 02 HECHA) pasa y cuenta sólo lo pendiente'
     else fail "check-plan P10: la épica a medias no pasa (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
     # Core 3.0.0 (docs/plan-test-epic.md §Contrato nuevo): una fase en ESPERA_EVIDENCIA es error y dice cómo salir.
-    cp "$e/phase-02.md" "$WORK/p02.bak"; cp .ai/STATE.md "$WORK/state.bak"
+    cp "$e/phase-02.md" "$WORK/$KIT-p02.bak"; cp .ai/STATE.md "$WORK/$KIT-state.bak"
     edit "$e/phase-02.md" 's/^> \*\*Estado:\*\* .*/> **Estado:** ESPERA_EVIDENCIA/'
     edit .ai/STATE.md 's/^| 02-paquete | 02 | HECHA |/| 02-paquete | 02 | ESPERA_EVIDENCIA |/'
     out=$(sh bin/check-docs.sh --strict 2>&1); rc=$?
     if [ "$rc" = 1 ] && printf '%s\n' "$out" | grep -qF 'ESPERA_EVIDENCIA, estado que se retiró en core 3.0.0. Para salir: pasa la fase a HECHA'; then
         ok 'check-docs: una fase en ESPERA_EVIDENCIA es error y dice cómo salir (HECHA, casilla de épica o BACKLOG)'
     else fail "check-docs no rechaza la ESPERA_EVIDENCIA con la salida (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
-    cp "$WORK/state.bak" .ai/STATE.md
+    cp "$WORK/$KIT-state.bak" .ai/STATE.md
     # P10 rechaza las casillas [humano]/[entorno] de fase (una fase abierta; las HECHA no se miran).
-    sed 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/; s/^- \[x\]/- [ ] [humano]/' "$e/phase-02.md" > "$WORK/p02.tmp" && cp "$WORK/p02.tmp" "$e/phase-02.md"
+    sed 's/^> \*\*Estado:\*\* .*/> **Estado:** EN_CURSO/; s/^- \[x\]/- [ ] [humano]/' "$e/phase-02.md" > "$WORK/$KIT-p02.tmp" && cp "$WORK/$KIT-p02.tmp" "$e/phase-02.md"
     out=$(sh bin/check-plan.sh 02-paquete 2>&1); rc=$?
     if [ "$rc" = 1 ] && printf '%s\n' "$out" | grep -qF 'phase-02: casilla [humano]/[entorno] de fase; dejaron de existir en core 3.0.0'; then
         ok 'check-plan P10: una casilla [humano]/[entorno] de fase es error y remite a §Contrato nuevo'
     else fail "check-plan P10 no rechaza la casilla [humano]/[entorno] (salió $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
-    cp "$WORK/p02.bak" "$e/phase-02.md"
+    cp "$WORK/$KIT-p02.bak" "$e/phase-02.md"
     out=$(EPIC_MAX_PHASES=0 sh bin/check-plan.sh 02-paquete 2>&1); rc=$?
     [ "$rc" = 0 ] && ok 'check-plan P10: un tope 0 inválido vuelve al de por defecto' || fail "check-plan P10: EPIC_MAX_PHASES=0 (salió $rc)"
     for f in 01 02; do edit "$e"/phase-"$f".md 's/^> \*\*Estado:\*\* .*/> **Estado:** LISTA_PARA_EJECUTAR/'; done
@@ -2411,9 +2416,11 @@ E"
     t=$(date +%s); gc() { GIT_AUTHOR_DATE="$1 +0000" GIT_COMMITTER_DATE="$1 +0000" git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false commit -q --allow-empty -m "$2"; }
     gc $((t - 600)) 'chore(epic-05): start'; gc $((t - 500)) 'feat(billing): totals'; gc $((t - 300)) 'chore(phase-05-01): close'
     gc $((t - 200)) 'chore(epic-05): resume'; gc $((t - 100)) 'chore(phase-05-02): close'
-    printf '%s\tctx\tsp\t60000\t5\t-\n%s\tctx\tsp\t90000\t10\t-\n' "$((t - 550))" "$((t - 310))" >> "$TSV"
-    printf '%s\tagent\tsp\tphase-runner\tclaude-sonnet-5-5\t120/5000/150000\n' "$((t - 290))" >> "$TSV"
-    printf '%s\tagent\tsp\treviewer\tm\t10/20\n' "$((t - 280))" >> "$TSV"
+    {
+        printf '%s\tctx\tsp\t60000\t5\t-\n%s\tctx\tsp\t90000\t10\t-\n' "$((t - 550))" "$((t - 310))"
+        printf '%s\tagent\tsp\tphase-runner\tclaude-sonnet-5-5\t120/5000/150000\n' "$((t - 290))"
+        printf '%s\tagent\tsp\treviewer\tm\t10/20\n' "$((t - 280))"
+    } >> "$TSV"
     rep=$(sh "$PL" report 05-perf)
     if printf '%s\n' "$rep" | grep -q '^| 05-01 | .*| 5m00s | 2 | 2m00s/5000/150000 |$' \
         && printf '%s\n' "$rep" | grep -q '^| 05-02 .*| 1 | — |$' \
@@ -2968,8 +2975,8 @@ test_antigravity() {
         out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"t2","name":"read_file","args":{"Path":"%s/.env.example"}}}' "$ar" "$ar" \
             | sh "$ar/bin/hooks/guard-write.sh" --read)
         rc=$?
-        [ "$rc" -eq 0 ] && [ -z "$out" ] \
-            && ok 'antigravity: guard-write --read permite .env.example' \
+        [ "$rc" -eq 0 ] && [ "$out" = '{}' ] \
+            && ok 'antigravity: guard-write --read permite .env.example con {}' \
             || fail "antigravity: guard-write --read bloqueó .env.example (rc=$rc out=$out)"
 
         # 2. guard-write bloquea .agents/hooks.json y «No tocar»
@@ -2994,7 +3001,32 @@ test_antigravity() {
 
         out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"tb2","name":"run_command","args":{"CommandLine":"git status"}}}' "$ar" \
             | sh "$ar/bin/hooks/guard-bash.sh")
-        [ -z "$out" ] && ok 'antigravity: guard-bash permite git status' || fail "antigravity: guard-bash bloqueó git status ($out)"
+        [ "$out" = '{}' ] && ok 'antigravity: guard-bash permite git status con {}' || fail "antigravity: guard-bash bloqueó git status ($out)"
+
+        # 3b. Escapes Unicode \u00XX de Go protojson en CommandLine
+        out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"tu1","name":"run_command","args":{"CommandLine":"echo x \\u003e .ai/protocol.lock"}}}' "$ar" \
+            | sh "$ar/bin/hooks/guard-bash.sh")
+        printf '%s' "$out" | grep -q '"decision":"deny"' \
+            && ok 'antigravity: guard-bash decodifica \\u003e y bloquea .ai/protocol.lock' \
+            || fail "antigravity: guard-bash no bloqueó \\u003e .ai/protocol.lock ($out)"
+
+        out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"tu2","name":"run_command","args":{"CommandLine":"echo x \\u003e config/app.php"}}}' "$ar" \
+            | sh "$ar/bin/hooks/guard-bash.sh")
+        printf '%s' "$out" | grep -q '"decision":"deny"' \
+            && ok 'antigravity: guard-bash decodifica \\u003e y bloquea No tocar' \
+            || fail "antigravity: guard-bash no bloqueó \\u003e config/app.php ($out)"
+
+        out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"tu3","name":"run_command","args":{"CommandLine":"git commit -m \\"ok\\" \\u0026\\u0026 rm -rf /tmp/x"}}}' "$ar" \
+            | sh "$ar/bin/hooks/guard-bash.sh")
+        printf '%s' "$out" | grep -q '"decision":"deny"' \
+            && ok 'antigravity: guard-bash decodifica \\u0026\\u0026 tras git commit' \
+            || fail "antigravity: guard-bash no bloqueó git commit \\u0026\\u0026 rm -rf ($out)"
+
+        out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"tu4","name":"run_command","args":{"CommandLine":"cat \\u003c\\u003c'\''EOF'\''\\nrm -rf /\\nEOF"}}}' "$ar" \
+            | sh "$ar/bin/hooks/guard-bash.sh")
+        [ "$out" = '{}' ] \
+            && ok 'antigravity: guard-bash permite heredoc con \\u003c\\u003c' \
+            || fail "antigravity: guard-bash bloqueó heredoc con \\u003c\\u003c ($out)"
 
         # 4. Transcript sintético de Antigravity (200k NO salta en 450k; 460k SÍ salta y --emit inyecta una sola vez)
         broot="$WORK/agy-brain"
@@ -3060,6 +3092,125 @@ test_antigravity() {
                 || fail "antigravity: session-tokens.sh falló ($st_out)"
         else
             ok 'antigravity: sin python3 (Alpine) se omite el parser de session-tokens.sh'
+        fi
+
+        # 6. Aislamiento de subagentes (main vs reviewer vs phase-runner), UI exclusion y perf_t0 con \u003e\u0026
+        mcid="22222222-2222-3333-4444-555555555555"
+        rcid="bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee"
+        pcid="cccccccc-bbbb-cccc-dddd-eeeeeeeeeeee"
+        mtp="$broot/$mcid/.system_generated/logs/transcript_full.jsonl"
+        rtp="$broot/$rcid/.system_generated/logs/transcript_full.jsonl"
+        ptp="$broot/$pcid/.system_generated/logs/transcript_full.jsonl"
+        mkdir -p "${mtp%/*}" "${rtp%/*}" "${ptp%/*}"
+        {
+            printf '{"type":"USER_INPUT","source":"USER_EXPLICIT","created_at":"2026-12-17T10:00:00Z","content":"/run-epic 01-demo"}\n'
+            printf '{"type":"PLANNER_RESPONSE","step_index":1,"created_at":"2026-12-17T10:00:05Z","model":"gemini-4-neon-medium","input_tokens":50000,"cache_read_tokens":10000,"output_tokens":400,"tool_calls":[{"name":"invoke_subagent","args":{"TypeName":"\\"phase-runner\\""}},{"name":"invoke_subagent","args":{"TypeName":"\\"reviewer\\""}}]}\n'
+            printf '{"type":"GENERIC","step_index":2,"content":"conversationId: %s"}\n' "$pcid"
+            printf '{"type":"GENERIC","step_index":3,"content":"conversationId: %s"}\n' "$rcid"
+        } > "$mtp"
+
+        printf '{"type":"SYSTEM_MESSAGE","source":"SYSTEM_SDK","created_at":"2026-12-17T10:00:10Z","content":"# Revisor de una fase\\nRevisor de solo lectura"}\n' > "$rtp"
+        printf '{"type":"PLANNER_RESPONSE","step_index":1,"created_at":"2026-12-17T10:01:10Z","model":"gemini-4-flash","input_tokens":20000,"cache_read_tokens":5000,"output_tokens":300,"tool_calls":[{"name":"run_command"}]}\n' >> "$rtp"
+
+        printf '{"type":"SYSTEM_MESSAGE","source":"SYSTEM_SDK","created_at":"2026-12-17T10:00:10Z","content":"# Ejecutor de una fase\\nSigue run-epic/fase.md"}\n' > "$ptp"
+        printf '{"type":"PLANNER_RESPONSE","step_index":1,"created_at":"2026-12-17T10:02:10Z","model":"gemini-4-hydrogen-medium","input_tokens":30000,"cache_read_tokens":10000,"output_tokens":500,"tool_calls":[{"name":"run_command"}]}\n' >> "$ptp"
+
+        # SessionStart: main sí recibe phase-brief y fija agy-last-main-sid; reviewer NO recibe phase-brief
+        out_m=$(printf '{"hookEventName":"SessionStart","conversationId":"%s","cwd":"%s","transcriptPath":"%s"}' "$mcid" "$ar" "$mtp" \
+            | sh "$ar/bin/hooks/phase-brief.sh")
+        out_r=$(printf '{"hookEventName":"SessionStart","conversationId":"%s","cwd":"%s","transcriptPath":"%s"}' "$rcid" "$ar" "$rtp" \
+            | sh "$ar/bin/hooks/phase-brief.sh")
+        printf '%s' "$out_m" | grep -q 'Estado de la fase' && [ "$out_r" = '{}' ] \
+            && ok 'antigravity: phase-brief inyecta a main y omite subagente reviewer' \
+            || fail "antigravity: phase-brief falló (main=$out_m rev=$out_r)"
+
+        # budget-tracker: cuenta main, ignora update_focus, NO crea budget para reviewer ni phase-runner, NO pisa agy-last-transcript
+        printf '{"hookEventName":"PostToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"m1","name":"read_file"}}' "$mcid" "$ar" "$mtp" \
+            | sh "$ar/bin/hooks/budget-tracker.sh" > /dev/null
+        read -r _ n_before _ < "$ar/.git/phase-runtime/budget-$mcid"
+        printf '{"hookEventName":"PostToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"m2","name":"update_focus"}}' "$mcid" "$ar" "$mtp" \
+            | sh "$ar/bin/hooks/budget-tracker.sh" > /dev/null
+        read -r _ n_after _ < "$ar/.git/phase-runtime/budget-$mcid"
+        [ "$n_before" -eq 1 ] && [ "$n_after" -eq 1 ] \
+            && ok 'antigravity: budget-tracker ignora herramientas de UI (update_focus)' \
+            || fail "antigravity: update_focus incrementó budget ($n_before -> $n_after)"
+
+        printf '{"hookEventName":"PostToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"r1","name":"read_file"}}' "$rcid" "$ar" "$rtp" \
+            | sh "$ar/bin/hooks/budget-tracker.sh" > /dev/null
+        printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"p1","name":"run_command","args":{"CommandLine":"bash bin/verify.sh --fast 2\\u003e\\u00261"}}}' "$pcid" "$ar" "$ptp" \
+            | sh "$ar/bin/hooks/guard-bash.sh" > /dev/null
+        printf '{"hookEventName":"PostToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"p1","name":"run_command"}}' "$pcid" "$ar" "$ptp" \
+            | sh "$ar/bin/hooks/budget-tracker.sh" > /dev/null
+        last_tp=$(cat "$ar/.git/phase-runtime/agy-last-transcript")
+        last_msid=$(cat "$ar/.git/phase-runtime/agy-last-main-sid")
+        [ ! -f "$ar/.git/phase-runtime/budget-$rcid" ] && [ ! -f "$ar/.git/phase-runtime/budget-$pcid" ] \
+            && [ "$last_tp" = "$mtp" ] && [ "$last_msid" = "$mcid" ] \
+            && grep -q "	script	$pcid	bin/verify.sh --fast	" "$ar/.git/phase-runtime/perf-phase_01-demo_01.tsv" \
+            && ok 'antigravity: subagentes aislados en budget/agy-last y phase-runner cierra t0 con 2\\u003e\\u00261 limpio' \
+            || fail "antigravity: aislamiento de subagentes falló (last_tp=$last_tp last_msid=$last_msid)"
+
+        # guard-bash §4 solo lectura para reviewer en Antigravity
+        for rcmd in 'rm -f foo' 'git commit -m x' 'echo x \u003e foo'; do
+            out=$(printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"rb","name":"run_command","args":{"CommandLine":"%s"}}}' "$rcid" "$ar" "$rtp" "$rcmd" \
+                | sh "$ar/bin/hooks/guard-bash.sh")
+            printf '%s' "$out" | grep -q '"decision":"deny"' && printf '%s' "$out" | grep -q '.agents/agents/reviewer.md' \
+                || fail "antigravity: reviewer pudo ejecutar «$rcmd» ($out)"
+        done
+        out_ok1=$(printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"ro1","name":"run_command","args":{"CommandLine":"git diff"}}}' "$rcid" "$ar" "$rtp" \
+            | sh "$ar/bin/hooks/guard-bash.sh")
+        out_ok2=$(printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"ro2","name":"run_command","args":{"CommandLine":"git status"}}}' "$rcid" "$ar" "$rtp" \
+            | sh "$ar/bin/hooks/guard-bash.sh")
+        [ "$out_ok1" = '{}' ] && [ "$out_ok2" = '{}' ] \
+            && ok 'antigravity: guard-bash bloquea escrituras del reviewer y permite git diff/status' \
+            || fail "antigravity: reviewer bloqueado en solo lectura ($out_ok1 / $out_ok2)"
+
+        # perf-log gate prioriza budget-$MAIN_SID sobre un budget-* más reciente
+        printf 'phase/01-demo/01 999 150 0 0 999999 1\n' > "$ar/.git/phase-runtime/budget-newer-other"
+        gm=$(sh "$ar/bin/perf-log.sh" gate 01-demo)
+        printf '%s' "$gm" | grep -q '^SEGUIR (contexto 0/350000, llamadas 1/120)' \
+            && ok 'antigravity: perf-log gate lee budget del orquestador (agy-last-main-sid)' \
+            || fail "antigravity: perf-log gate no priorizó agy-last-main-sid ($gm)"
+
+        # PreInvocation --emit fast-path sin mensaje pendiente
+        em=$(printf '{"hookEventName":"PreInvocation","conversationId":"%s","cwd":"%s"}' "$mcid" "$ar" \
+            | sh "$ar/bin/hooks/budget-tracker.sh" --emit)
+        [ "$em" = '{}' ] \
+            && ok 'antigravity: PreInvocation --emit fast-path devuelve {} sin mensaje' \
+            || fail "antigravity: --emit fast-path devolvió «$em»"
+
+        # 7. session-tokens.sh con transcript_full.jsonl, coexistencia con Claude viejo y deduplicación --epic
+        if command -v python3 > /dev/null 2>&1; then
+            ccdir="$WORK/claude-coexist/projects/$(printf '%s' "$ar" | sed 's|[/.]|-|g')"
+            mkdir -p "$ccdir"
+            printf '{"type":"assistant","message":{"id":"m_old","role":"assistant","model":"claude-old","usage":{"input_tokens":999,"output_tokens":1,"cache_creation_input_tokens":0,"cache_read_input_tokens":0},"content":[]}}\n' > "$ccdir/old.jsonl"
+            touch -t 202612010000 "$ccdir/old.jsonl"
+            st2=$(CLAUDE_CODE_SESSION_ID='' CLAUDE_CONFIG_DIR="$WORK/claude-coexist" sh "$ar/bin/session-tokens.sh" --out .ai/epics/01-demo/evidence/02-tokens.txt)
+            grep -q "^=== sesión $mcid · " "$ar/.ai/epics/01-demo/evidence/02-tokens.txt" \
+                && grep -q 'orígenes: 3 (sesión + 2 subagentes)' "$ar/.ai/epics/01-demo/evidence/02-tokens.txt" \
+                && grep -q 'gemini-4-hydrogen-medium' "$ar/.ai/epics/01-demo/evidence/02-tokens.txt" \
+                && ! grep -q 'claude-old' "$ar/.ai/epics/01-demo/evidence/02-tokens.txt" \
+                && ok 'antigravity: session-tokens.sh prefiere transcript_full.jsonl más reciente sobre Claude viejo' \
+                || fail "antigravity: coexistencia/transcript_full falló ($st2)"
+
+            # --epic deduplica subagentes si aparecen en perf-epic_01-demo.tsv
+            printf '1797501600\tctx\t%s\t60000\t5\t-\n1797501730\tscript\t%s\tbin/verify.sh --fast\t12\t0\n' "$mcid" "$pcid" \
+                > "$ar/.git/phase-runtime/perf-epic_01-demo.tsv"
+            ep_out=$(CLAUDE_CODE_SESSION_ID='' CLAUDE_CONFIG_DIR="$WORK/claude-coexist" sh "$ar/bin/session-tokens.sh" --epic 01-demo --out .ai/epics/01-demo/evidence/epic-tokens.txt)
+            printf '%s' "$ep_out" | grep -q 'Tokens de la épica: 126,200 · 1 sesiones' \
+                && grep -q 'phase-runner' "$ar/.ai/epics/01-demo/evidence/epic-tokens.txt" \
+                && grep -q 'reviewer' "$ar/.ai/epics/01-demo/evidence/epic-tokens.txt" \
+                && ok 'antigravity: session-tokens --epic deduplica subagentes y los clasifica por tipo' \
+                || fail "antigravity: session-tokens --epic falló ($ep_out)"
+
+            # 8. perf-log.sh report sintetiza ## Agentes desde transcripts de Antigravity
+            git switch -q -c epic/01-demo main
+            git commit -q --allow-empty -m 'chore(epic-01): start'
+            git commit -q --allow-empty -m 'chore(phase-01-01): close'
+            rep=$(sh "$ar/bin/perf-log.sh" report --final 01-demo)
+            printf '%s' "$rep" | grep -q '| phase-runner | 1 | gemini-4-hydrogen-medium | 2m00s | 500 | 40000 |' \
+                && printf '%s' "$rep" | grep -q '| reviewer | 1 | gemini-4-flash | 1m00s | 300 | 25000 |' \
+                && ok 'antigravity: perf-log report sintetiza ## Agentes desde transcripts' \
+                || fail "antigravity: perf-log report no sintetizó ## Agentes ($rep)"
         fi
     )
 }

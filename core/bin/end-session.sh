@@ -19,6 +19,10 @@
 set -u
 reason=${*:-fase terminada}
 if [ -z "${CLAUDE_CODE_SESSION_ID:-}" ] || [ -z "${CLAUDE_PID:-}" ]; then
+    gd=$(git rev-parse --git-path phase-runtime 2> /dev/null || true)
+    if [ -n "${ANTIGRAVITY_CLI_ALIAS:-}${AGY_ACCOUNT:-}" ] || { [ -n "$gd" ] && [ -f "$gd/agy-last-transcript" ]; }; then
+        exit 0
+    fi
     echo 'end-session: sin CLAUDE_CODE_SESSION_ID ni CLAUDE_PID (fuera de Claude Code): no marco nada.'
     exit 0
 fi

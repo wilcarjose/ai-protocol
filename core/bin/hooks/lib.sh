@@ -12,12 +12,17 @@ HOOK_IN=$(cat 2> /dev/null || true)
 HOOK_HARNESS=claude
 case $HOOK_IN in *'"hookEventName"'*|*'"toolCall"'*) HOOK_HARNESS=agy ;; esac
 
-# json_str CLAVE: el primer valor de cadena de esa clave del payload, desescapado (\" \\ \n \t \/). Lee todo el
+# json_str CLAVE: el primer valor de cadena de esa clave del payload, desescapado (\" \\ \n \t \/ y \u00XX ASCII). Lee todo el
 # payload (una línea o varias) y deja de buscar al llegar a "tool_response", para que la salida de una orden no falsee
-# agent_id, cwd ni session_id. Una comilla escapada (\") no abre ni cierra nada. \uXXXX se deja tal cual.
+# agent_id, cwd ni session_id. Una comilla escapada (\") no abre ni cierra nada. \uXXXX no-ASCII se deja tal cual.
 json_str() {
     case $HOOK_IN in *"\"$1\""*) ;; *) return 0 ;; esac
     printf '%s' "$HOOK_IN" | awk -v key="$1" '
+        function hex2(h,   a, b) {
+            a = index("0123456789abcdef", tolower(substr(h, 1, 1))) - 1
+            b = index("0123456789abcdef", tolower(substr(h, 2, 1))) - 1
+            return (a >= 0 && b >= 0) ? (a * 16 + b) : -1
+        }
         function find(s, pat, from,   p) {
             while ((p = index(substr(s, from), pat)) > 0) {
                 p += from - 1
@@ -47,7 +52,18 @@ json_str() {
                         if (c == "n") c = "\n"
                         else if (c == "t") c = "\t"
                         else if (c == "r") c = ""
-                        else if (c == "u") out = out "\\"
+                        else if (c == "u") {
+                            if (i + 4 <= n && substr(s, i + 1, 4) ~ /^00[0-9a-fA-F][0-9a-fA-F]$/) {
+                                code = hex2(substr(s, i + 3, 2))
+                                if (code == 9) { c = "\t"; i += 4 }
+                                else if (code == 10) { c = "\n"; i += 4 }
+                                else if (code == 13) { c = ""; i += 4 }
+                                else if (code >= 32 && code <= 126) { c = sprintf("%c", code); i += 4 }
+                                else out = out "\\"
+                            } else {
+                                out = out "\\"
+                            }
+                        }
                     }
                     out = out c; i++
                 }
@@ -113,6 +129,12 @@ deny_msg() {
     exit 2
 }
 
+# allow_exit: salida vacía en Claude Code; «{}» en Antigravity (protojson estricto en stdout).
+allow_exit() {
+    [ "$HOOK_HARNESS" != agy ] || printf '{}\n'
+    exit 0
+}
+
 # inject_msg MENSAJE: inyecta contexto del sistema (SessionStart / PreInvocation en Antigravity).
 inject_msg() {
     if [ "$HOOK_HARNESS" = agy ]; then
@@ -137,14 +159,56 @@ lock_stack() {
     done < "$R_TOP/.ai/protocol.lock" 2> /dev/null
 }
 
+# agy_session_role TP SID: clasifica una sesión de Antigravity en AGY_ROLE (main, sub:phase-runner, sub:reviewer,
+# sub:explorer, sub:medidor, sub:other o unknown). Cachea en $R_RT/agy-role-$SID salvo si es unknown.
+# shellcheck disable=SC2034  # AGY_ROLE lo leen los hooks que cargan lib.sh
+agy_session_role() {
+    AGY_ROLE=unknown
+    [ "$HOOK_HARNESS" = agy ] || { AGY_ROLE=main; return 0; }
+    if [ -n "${R_RT:-}" ] && [ -n "${2:-}" ] && [ -f "$R_RT/agy-role-$2" ]; then
+        read -r AGY_ROLE < "$R_RT/agy-role-$2" 2> /dev/null || AGY_ROLE=''
+        case $AGY_ROLE in ''|unknown) AGY_ROLE=unknown ;; *) return 0 ;; esac
+    fi
+    if [ -n "${1:-}" ] && [ -s "$1" ]; then
+        _ar_head=$(head -n 3 "$1" 2> /dev/null || true)
+        case $_ar_head in
+            *'"type":"USER_INPUT"'*|*'"type": "USER_INPUT"'*|*'"source":"USER_EXPLICIT"'*|*'"source": "USER_EXPLICIT"'*)
+                AGY_ROLE=main ;;
+            *'"source":"SYSTEM_SDK"'*|*'"source": "SYSTEM_SDK"'*|*'"type":"SYSTEM_MESSAGE"'*|*'"type": "SYSTEM_MESSAGE"'*)
+                case $_ar_head in
+                    *'# Revisor de una fase'*|*'.claude/agents/reviewer.md'*|*'Revisor de solo lectura'*) AGY_ROLE=sub:reviewer ;;
+                    *'# Explorador'*|*'Explorador económico'*) AGY_ROLE=sub:explorer ;;
+                    *'# Ejecutor de una fase'*|*'run-epic/fase.md'*) AGY_ROLE=sub:phase-runner ;;
+                    *'# Medidor'*|*'Medidor en flash'*) AGY_ROLE=sub:medidor ;;
+                    *) AGY_ROLE=sub:other ;;
+                esac ;;
+            *)
+                AGY_ROLE=main ;;
+        esac
+        if [ "$AGY_ROLE" != unknown ] && [ -n "${R_RT:-}" ] && [ -n "${2:-}" ]; then
+            mkdir -p "$R_RT" 2> /dev/null || true
+            printf '%s\n' "$AGY_ROLE" > "$R_RT/agy-role-$2" 2> /dev/null || true
+        fi
+    fi
+}
+
 # agy_save_transcript TP SID: guarda la ruta del transcript de Antigravity en $R_RT para session-tokens.sh.
 agy_save_transcript() {
     [ "$HOOK_HARNESS" = agy ] || return 0
     [ -n "${1:-}" ] && [ -f "$1" ] && [ -n "${2:-}" ] && [ -n "${R_RT:-}" ] || return 0
-    [ -f "$R_RT/agy-transcript-$2" ] && return 0
     mkdir -p "$R_RT" 2> /dev/null || return 0
-    printf '%s\n' "$1" > "$R_RT/agy-transcript-$2" 2> /dev/null || true
-    printf '%s\n' "$1" > "$R_RT/agy-last-transcript" 2> /dev/null || true
+    [ -f "$R_RT/agy-transcript-$2" ] || printf '%s\n' "$1" > "$R_RT/agy-transcript-$2" 2> /dev/null || true
+    case ${AGY_ROLE:-} in
+        main)
+            printf '%s\n' "$1" > "$R_RT/agy-last-transcript" 2> /dev/null || true
+            printf '%s\n' "$2" > "$R_RT/agy-last-main-sid" 2> /dev/null || true ;;
+        sub:*) ;;
+        *)
+            if [ ! -f "$R_RT/agy-last-transcript" ]; then
+                printf '%s\n' "$1" > "$R_RT/agy-last-transcript" 2> /dev/null || true
+                printf '%s\n' "$2" > "$R_RT/agy-last-main-sid" 2> /dev/null || true
+            fi ;;
+    esac
 }
 
 # repo_info DIR: R_TOP (raíz), R_BR (rama) y R_RT (.git/phase-runtime de este worktree, absoluta) con un solo git.

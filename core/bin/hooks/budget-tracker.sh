@@ -15,9 +15,23 @@ HERE=$(cd "$(dirname "$0")" 2> /dev/null && pwd) || exit 0
 . "$HERE/lib.sh" 2> /dev/null || exit 0
 
 if [ "${1:-}" = --emit ]; then
-    CWD=$(hook_cwd)
+    # Fast extraction sin awk para PreInvocation (corre antes de cada llamada al modelo)
+    _fast_str() {
+        case $HOOK_IN in
+            *"\"$1\""*)
+                _fs=${HOOK_IN#*\""$1"\"}
+                _fs=${_fs#*:}
+                _fs=${_fs#*\"}
+                _fs=${_fs%%\"*}
+                case $_fs in *\\*) return 1 ;; esac
+                printf '%s' "$_fs"
+                return 0 ;;
+        esac
+        return 1
+    }
+    CWD=$(_fast_str cwd) || CWD=$(hook_cwd)
     fast_repo_info "${CWD:-}" || { printf '{}\n'; exit 0; }
-    SID=$(hook_sid)
+    SID=$(_fast_str conversationId) || SID=$(hook_sid)
     [ -n "$SID" ] || { printf '{}\n'; exit 0; }
     case $SID in *[!A-Za-z0-9_-]*) SID=$(printf '%s' "$SID" | tr -c 'A-Za-z0-9_-' _) ;; esac
     MF=$R_RT/agy-msg-$SID
@@ -28,10 +42,14 @@ if [ "${1:-}" = --emit ]; then
     inject_msg "$MSG"
 fi
 
+if [ "$HOOK_HARNESS" = agy ]; then
+    case $(hook_tool) in update_focus|update_steps|manage_task|manage_subagents) printf '{}\n'; exit 0 ;; esac
+fi
+
 # Los subagentes tienen su propio maxTurns y su propio contexto: no cuentan. Salvo el ejecutor de run-epic (phase-runner,
 # con o sin espacio de nombres), de quien sólo se cierra el t0 de sus scripts y commits (perf_close_t0), sin contar ni medir.
 RUNNER=0
-if [ -n "$(json_str agent_id)" ]; then
+if [ "$HOOK_HARNESS" != agy ] && [ -n "$(json_str agent_id)" ]; then
     case $(json_str agent_type) in phase-runner|*:phase-runner|*/phase-runner) RUNNER=1 ;; *) exit 0 ;; esac
 fi
 CWD=$(hook_cwd)
@@ -40,7 +58,15 @@ fast_repo_info "${CWD:-}" || repo_info "${CWD:-.}" || { [ "$HOOK_HARNESS" = agy 
 SID=$(hook_sid)
 [ -n "$SID" ] || SID=nosesion
 case $SID in *[!A-Za-z0-9_-]*) SID=$(printf '%s' "$SID" | tr -c 'A-Za-z0-9_-' _) ;; esac
-[ "$HOOK_HARNESS" != agy ] || agy_save_transcript "$(hook_tp)" "$SID"
+if [ "$HOOK_HARNESS" = agy ]; then
+    TP=$(hook_tp)
+    agy_session_role "$TP" "$SID"
+    agy_save_transcript "$TP" "$SID"
+    case $AGY_ROLE in
+        sub:phase-runner) RUNNER=1 ;;
+        sub:*) printf '{}\n'; exit 0 ;;
+    esac
+fi
 
 # Sólo las ramas de trabajo: main y las demás salen sin contar presupuesto.
 case $R_BR in phase/*/*|epic/?*) ;; *) [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0 ;; esac
@@ -85,7 +111,7 @@ if [ "$B" != "$R_BR" ]; then
     in_work || { [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0; }
     N=0; CTXN=0; EX=0; LTOK=0; PF=''; TOPE=$(cfg_num BUDGET_MAX_TOOLS 150)
     mkdir -p "$R_RT" 2> /dev/null || { [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0; }
-    find "$R_RT" \( -name 'budget-*' -mtime +7 -o -name 't0-*' -mtime +1 -o -name 'agy-msg-*' -mtime +1 -o -name 'agy-transcript-*' -mtime +7 -o -name 'perf-*.tsv' -mtime +14 \) -exec rm -f {} + 2> /dev/null
+    find "$R_RT" \( -name 'budget-*' -mtime +7 -o -name 't0-*' -mtime +1 -o -name 'agy-msg-*' -mtime +1 -o -name 'agy-transcript-*' -mtime +7 -o -name 'agy-role-*' -mtime +7 -o -name 'perf-*.tsv' -mtime +14 \) -exec rm -f {} + 2> /dev/null
     if in_phase; then
         phase_file
         if [ -n "$R_PH" ] && grep -q '^> \*\*Modo:\*\* *ligero' "$R_PH" 2> /dev/null; then TOPE=$(cfg_num BUDGET_MAX_TOOLS_LIGHT 80); fi
