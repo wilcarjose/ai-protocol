@@ -57,6 +57,13 @@
         "timeout": 3,
         "command": "f=\"../bin/hooks/budget-tracker.sh\"; [ ! -f \"$f\" ] || sh \"$f\" --emit"
       }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "timeout": 5,
+        "command": "f=\"../bin/hooks/on-quota-stop.sh\"; [ ! -f \"$f\" ] || sh \"$f\""
+      }
     ]
   }
 }

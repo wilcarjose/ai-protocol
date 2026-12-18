@@ -43,7 +43,7 @@ la memoria que el cierre ya escribió (o una revisión anterior) no es parte del
    script, o sin bloqueante en esas rutas, no hay segunda pasada. Un seguimiento usa el modelo de la pasada que
    levantó el bloqueante. Si tampoco llega el bloque, la revisión no vale y lo dices. El informe
    llega como el último bloque de texto de asistente del subagente, no como un registro `"type":"result"`: una espera
-   en segundo plano que busque esa marca no dispara nunca; mira el texto del bloque. Sin
+   en segundo plano que busque esa marca no dispara nunca; mira el texto del bloque. Si el subagente falla con `429` / `RESOURCE_EXHAUSTED`, guarda el relevo (`sh bin/resume-state.sh save`) y pregunta si pausar para `/continue` (recomendado) antes de ofrecer revisar en la misma sesión. Sin
    subagentes, ábrelo en una sesión nueva con ese archivo como instrucciones; en la misma sesión, sólo si el Tech Lead lo acepta, y dilo en la revisión.
 5. **Escríbela** en la sección «Revisión» de la fase tal como la devuelve: sustituye «Sin revisar.» o va debajo de
    la anterior, que no se borra. Si la fase no tiene la sección (se escribió con una plantilla anterior), créala

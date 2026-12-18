@@ -442,6 +442,26 @@ grep -q 'run-epic/fase.md' "$pr" || bad "$pr no remite a run-epic/fase.md"
 grep -q 'phase-runner' "$re" || bad "$re no lanza el phase-runner"
 grep -qi 'abre una sesión nueva\|en sesión nueva' "$re" && bad "$re todavía manda abrir una sesión nueva"
 
+# /pause y /continue: skills bajo demanda, bin/resume-state.sh, hook Stop on-quota-stop.sh y anuncios en CLAUDE.md.
+for sk in pause continue; do
+    skf="core/.claude/skills/$sk/SKILL.md"
+    [ -f "$skf" ] || bad "$skf no existe"
+    grep -q "\"\\.claude/skills/$sk/SKILL\\.md\"" core/core.json || bad "core/core.json no entrega .claude/skills/$sk/SKILL.md"
+    grep -q '^disable-model-invocation: true$' "$skf" || bad "$skf no es de invocación manual (disable-model-invocation)"
+    grep -q 'bin/resume-state\.sh' "$skf" || bad "$skf no cita bin/resume-state.sh"
+done
+# shellcheck disable=SC2016  # las comillas invertidas son texto literal de Markdown
+grep -q '`/continue`' core/CLAUDE.md || bad 'core/CLAUDE.md no anuncia /continue'
+grep -q '"bin/resume-state.sh"' core/core.json || bad 'core/core.json no entrega bin/resume-state.sh'
+grep -q '"bin/hooks/on-quota-stop.sh"' core/core.json || bad 'core/core.json no entrega bin/hooks/on-quota-stop.sh'
+if ! grep -q '"Stop"' core/.agents/hooks.json || ! grep -q 'on-quota-stop\.sh' core/.agents/hooks.json; then
+    bad 'core/.agents/hooks.json no registra el hook Stop con on-quota-stop.sh'
+fi
+for st in laravel nextjs expo; do
+    grep -q '"Bash(sh bin/resume-state.sh\*)"' "stacks/$st/.claude/settings.json" \
+        || bad "stacks/$st/.claude/settings.json no permite «sh bin/resume-state.sh»"
+done
+
 # ── 11. Google Antigravity (.agents/) ───────────────────────────────────────
 printf '◆ antigravity (.agents/skills.json, hooks.json, agents/ y rules/ por stack)\n'
 [ -f core/.agents/skills.json ] || bad 'falta core/.agents/skills.json'

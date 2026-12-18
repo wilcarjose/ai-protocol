@@ -213,5 +213,7 @@ varios merges intermedios que no se quieren en `main`.
    commit, lo declara con una línea en `.ai/project/README.md` (§Planificación: «Planificación: revisar antes de commitear») y
    entonces el commit y el PR esperan a que la persona lo pida.
 
+**Pausa por cuota durante la planificación.** Si llega un aviso de cuota (5h/7d) o la persona pide pausar antes del paso 7, no descartes borradores: sigue `/pause` (`sh bin/resume-state.sh save` con las fases ya redactadas, su estado en `check-plan.sh` y las decisiones contestadas en el chat) para retomar desde ahí con `/continue`.
+
 Fuera de la planificación de una épica, la IA sólo commitea si el Tech Lead lo pide
 (`.claude/skills/phase/SKILL.md §Commits durante la fase`).

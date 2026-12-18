@@ -34,6 +34,7 @@
 | Probar a mano una épica cerrada, guiado por la IA | `/test-epic <NN-slug>` | `.claude/skills/test-epic/SKILL.md` |
 | Subir el protocolo, entre fases | `/protocol-upgrade` | `.claude/skills/protocol-upgrade/SKILL.md` |
 | Marcar la sesión como terminada | `/end-session` | `.claude/skills/end-session/SKILL.md` |
+| Pausar por cuota o retomar tras un corte | `/pause` · `/continue` | `.claude/skills/continue/SKILL.md` |
 | Volver a main tras un merge | `/sync-main` | `.claude/skills/sync-main/SKILL.md` |
 
 «Ejecuta la siguiente fase» equivale a `/phase` sin argumentos. Una sesión, una fase
