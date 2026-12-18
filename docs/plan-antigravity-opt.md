@@ -47,15 +47,15 @@
 
 | Paso | Bloque | Qué cambia | Estado |
 |---|---|---|---|
-| P1 | A — Seguridad | Decodificar `\u00XX` de Go `protojson` en `core/bin/hooks/lib.sh` (`json_str`) | hecho |
-| P2 | A — Hooks | Salida JSON `{}` en allow para Antigravity (`allow_exit` en `lib.sh`, `guard-write.sh`, `guard-bash.sh`) | hecho |
-| P3 | A — Subagentes | Aislar `main` vs `sub:*` en `lib.sh`, `budget-tracker.sh`, `phase-brief.sh`, `guard-bash.sh` | hecho |
-| P4 | A — Rendimiento | Excluir herramientas de UI en `core/.agents/hooks.json` y fast-path sin `awk` en `budget-tracker.sh --emit` | hecho |
-| P5 | B — Telemetría | Arreglar `transcript_full.jsonl`, precedencia de `mtime` y deduplicación `--epic` en `core/bin/session-tokens.sh` | hecho |
-| P6 | B — Reporte perf | Corregir `gate` (`agy-last-main-sid`) y sintetizar `## Agentes` / `ejecutor` en `core/bin/perf-log.sh` | hecho |
-| P7 | C — Contexto | Lectura selectiva en `reviewer.md` (`.agents` y `.claude`), excluir `openapi.json` del diff completo y hacer autocontenido `.agents/agents/reviewer.md` | hecho |
-| P8 | C — Skills y modelos | `AGY_EPIC_REVIEW_MAX_FILES=80`, `Model: "flash"` en fases ligeras de `/run-epic`, refuerzo de `explorer`, guía de modelos y `end-session.sh` silencioso en Antigravity | hecho |
-| P9 | D — Tests y release | Tests de regresión en `tests/run.sh` y `tests/structure.sh`, actualizar `core.json` (`3.2.0`), `core/CHANGELOG.md` y `tests/context-baseline.txt` si aplica | hecho |
+| P1 | A — Seguridad | Decodificar `\u00XX` de Go `protojson` en `core/bin/hooks/lib.sh` (`json_str`) | hecho (`core 3.2.0`) |
+| P2 | A — Hooks | Salida JSON `{}` en allow para Antigravity (`allow_exit` en `lib.sh`, `guard-write.sh`, `guard-bash.sh`) | hecho (`core 3.2.0`) |
+| P3 | A — Subagentes | Aislar `main` vs `sub:*` en `lib.sh`, `budget-tracker.sh`, `phase-brief.sh`, `guard-bash.sh` | hecho (`core 3.2.0` + parche `3.2.1`) |
+| P4 | A — Rendimiento | Excluir herramientas de UI en `core/.agents/hooks.json` y fast-path sin `awk` en `budget-tracker.sh --emit` | hecho (`core 3.2.0`) |
+| P5 | B — Telemetría | Arreglar `transcript_full.jsonl`, precedencia de `mtime` y deduplicación `--epic` en `core/bin/session-tokens.sh` | hecho (`core 3.2.0`) |
+| P6 | B — Reporte perf | Corregir `gate` (`agy-last-main-sid`) y sintetizar `## Agentes` / `ejecutor` en `core/bin/perf-log.sh` | hecho (`core 3.2.0`) |
+| P7 | C — Contexto | Lectura selectiva en `reviewer.md` (`.agents` y `.claude`), excluir `openapi.json` del diff completo y hacer autocontenido `.agents/agents/reviewer.md` | hecho (`core 3.2.0`) |
+| P8 | C — Skills y modelos | `AGY_EPIC_REVIEW_MAX_FILES=80`, `Model: "flash"` en fases ligeras de `/run-epic`, refuerzo de `explorer`, guía de modelos y `end-session.sh` silencioso en Antigravity | hecho (`core 3.2.0`) |
+| P9 | D — Tests y release | Tests de regresión en `tests/run.sh` y `tests/structure.sh`, actualizar `core.json` (`3.2.0`), `core/CHANGELOG.md` y `tests/context-baseline.txt` si aplica | hecho (`core 3.2.0` + parche `3.2.1`) |
 
 ---
 
