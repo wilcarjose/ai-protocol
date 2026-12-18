@@ -129,9 +129,9 @@ deny_msg() {
     exit 2
 }
 
-# allow_exit: salida vacía en Claude Code; «{}» en Antigravity (protojson estricto en stdout).
+# allow_exit: salida vacía en ambos harnesses (en Antigravity PreToolUse, «{}» sin «decision» deniega con motivo vacío;
+# stdout vacío permite continuar sin saltarse los permisos del harness).
 allow_exit() {
-    [ "$HOOK_HARNESS" != agy ] || printf '{}\n'
     exit 0
 }
 

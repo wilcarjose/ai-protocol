@@ -2975,8 +2975,8 @@ test_antigravity() {
         out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"t2","name":"read_file","args":{"Path":"%s/.env.example"}}}' "$ar" "$ar" \
             | sh "$ar/bin/hooks/guard-write.sh" --read)
         rc=$?
-        [ "$rc" -eq 0 ] && [ "$out" = '{}' ] \
-            && ok 'antigravity: guard-write --read permite .env.example con {}' \
+        [ "$rc" -eq 0 ] && [ -z "$out" ] \
+            && ok 'antigravity: guard-write --read permite .env.example' \
             || fail "antigravity: guard-write --read bloqueó .env.example (rc=$rc out=$out)"
 
         # 2. guard-write bloquea .agents/hooks.json y «No tocar»
@@ -3001,7 +3001,7 @@ test_antigravity() {
 
         out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"tb2","name":"run_command","args":{"CommandLine":"git status"}}}' "$ar" \
             | sh "$ar/bin/hooks/guard-bash.sh")
-        [ "$out" = '{}' ] && ok 'antigravity: guard-bash permite git status con {}' || fail "antigravity: guard-bash bloqueó git status ($out)"
+        [ -z "$out" ] && ok 'antigravity: guard-bash permite git status' || fail "antigravity: guard-bash bloqueó git status ($out)"
 
         # 3b. Escapes Unicode \u00XX de Go protojson en CommandLine
         out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"tu1","name":"run_command","args":{"CommandLine":"echo x \\u003e .ai/protocol.lock"}}}' "$ar" \
@@ -3024,7 +3024,7 @@ test_antigravity() {
 
         out=$(printf '{"hookEventName":"PreToolUse","cwd":"%s","toolCall":{"id":"tu4","name":"run_command","args":{"CommandLine":"cat \\u003c\\u003c'\''EOF'\''\\nrm -rf /\\nEOF"}}}' "$ar" \
             | sh "$ar/bin/hooks/guard-bash.sh")
-        [ "$out" = '{}' ] \
+        [ -z "$out" ] \
             && ok 'antigravity: guard-bash permite heredoc con \\u003c\\u003c' \
             || fail "antigravity: guard-bash bloqueó heredoc con \\u003c\\u003c ($out)"
 
@@ -3160,7 +3160,7 @@ test_antigravity() {
             | sh "$ar/bin/hooks/guard-bash.sh")
         out_ok2=$(printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"ro2","name":"run_command","args":{"CommandLine":"git status"}}}' "$rcid" "$ar" "$rtp" \
             | sh "$ar/bin/hooks/guard-bash.sh")
-        [ "$out_ok1" = '{}' ] && [ "$out_ok2" = '{}' ] \
+        [ -z "$out_ok1" ] && [ -z "$out_ok2" ] \
             && ok 'antigravity: guard-bash bloquea escrituras del reviewer y permite git diff/status' \
             || fail "antigravity: reviewer bloqueado en solo lectura ($out_ok1 / $out_ok2)"
 
@@ -3245,7 +3245,7 @@ test_antigravity() {
             | sh "$ar/bin/hooks/guard-bash.sh")
         out_r2_ok=$(printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"rr2","name":"run_command","args":{"CommandLine":"git status"}}}' "$r2cid" "$ar" "$r2tp" \
             | sh "$ar/bin/hooks/guard-bash.sh")
-        printf '%s' "$out_r2" | grep -q '"decision":"deny"' && printf '%s' "$out_r2" | grep -q '.agents/agents/reviewer.md' && [ "$out_r2_ok" = '{}' ] \
+        printf '%s' "$out_r2" | grep -q '"decision":"deny"' && printf '%s' "$out_r2" | grep -q '.agents/agents/reviewer.md' && [ -z "$out_r2_ok" ] \
             && ok 'antigravity: sub:reviewer realista (sin agents/*.md) bloquea escritura y permite lectura' \
             || fail "antigravity: sub:reviewer realista falló (deny=$out_r2 ok=$out_r2_ok)"
 
@@ -3253,7 +3253,7 @@ test_antigravity() {
             | sh "$ar/bin/hooks/guard-bash.sh")
         out_e2_ok=$(printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"er2","name":"run_command","args":{"CommandLine":"git diff"}}}' "$e2cid" "$ar" "$e2tp" \
             | sh "$ar/bin/hooks/guard-bash.sh")
-        printf '%s' "$out_e2" | grep -q '"decision":"deny"' && printf '%s' "$out_e2" | grep -q '.agents/agents/explorer.md' && [ "$out_e2_ok" = '{}' ] \
+        printf '%s' "$out_e2" | grep -q '"decision":"deny"' && printf '%s' "$out_e2" | grep -q '.agents/agents/explorer.md' && [ -z "$out_e2_ok" ] \
             && ok 'antigravity: sub:explorer realista (sin agents/*.md) bloquea escritura y permite lectura' \
             || fail "antigravity: sub:explorer realista falló (deny=$out_e2 ok=$out_e2_ok)"
 

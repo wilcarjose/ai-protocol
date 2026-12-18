@@ -3,6 +3,12 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.2.2] — 2026-12-17
+
+### Corregido
+
+- `bin/hooks/lib.sh` (`allow_exit`): vuelve a salir con código `0` y stdout vacío en `PreToolUse` (`guard-write.sh`, `guard-bash.sh`) para Antigravity en lugar de emitir `{}` (que Antigravity interpretaba como `allowTool: false`, denegando toda llamada a herramienta con motivo vacío).
+
 ## [3.2.1] — 2026-12-17
 
 ### Corregido
