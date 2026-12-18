@@ -89,6 +89,8 @@
 
 ### P2. Salida JSON `{}` consistente en `PreToolUse` allow para Antigravity
 
+> **Nota (`core 3.2.2`):** En Antigravity `PreToolUse`, emitir `{}` sin campo `"decision"` hace que protojson interprete `allowTool: false` y deniegue toda herramienta con motivo vacío; en `core 3.2.2`, `allow_exit()` vuelve a emitir stdout vacío en `PreToolUse` (mientras `PostToolUse`, `PreInvocation` y `SessionStart` mantienen `{}`).
+
 - **Archivos:** `core/bin/hooks/lib.sh`, `core/bin/hooks/guard-write.sh`, `core/bin/hooks/guard-bash.sh`.
 - **Qué hacer:**
   1. En `core/bin/hooks/lib.sh`, justo debajo de `deny_msg()`, añadir:
