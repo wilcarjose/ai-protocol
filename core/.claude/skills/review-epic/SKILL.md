@@ -31,7 +31,10 @@ en `.ai/PROTOCOL.md` y en el archivo de los tokens (§5), y nada más. **No arre
    cuando una afirmación del RESULTADO se contrasta con ella.
 3. Las filas de `.ai/BACKLOG.md` y `.ai/archive/BACKLOG.md` cuyo hallazgo cita una fase de la épica.
 4. El código: `git log --oneline --grep='(phase-<NN>-'` da los commits de la épica, y `git diff --stat <padre del
-   primer chore(phase-<NN>-<FF>): start>..<HEAD>` su alcance. Lo que se contrasta se lee en el repo, no en el
+   primer chore(phase-<NN>-<FF>): start>..<HEAD>` su alcance. Con `Ejecución: run-epic` (fusionada con squash en un
+   solo commit), no existe `chore(phase-<NN>-<FF>): start`: localiza el commit del squash (p. ej.
+   `git log --oneline -- .ai/epics/<NN-slug>/epic-plan.md`, o el posterior a `plan epic <NN>`) y usa
+   `git diff --stat <squash>^..<squash>`. Lo que se contrasta se lee en el repo, no en el
    RESULTADO (`.ai/WORKFLOW.md §El ciclo obligatorio`, la regla del `grep`). Para barridos iniciales de `.ai/BACKLOG.md`
    (filas abiertas/diferidas), `FEATURES.md` o búsquedas transversales de símbolos (conteos, usos en muchos archivos),
    usa el subagente `explorer` (Haiku / `flash_lite`, en paralelo si son independientes) antes de hacer `grep`/`read_file`

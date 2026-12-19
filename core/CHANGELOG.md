@@ -8,6 +8,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 ### Cambiado
 
 - `.claude/skills/run-epic/fase.md` (§Modo `fase`, paso 4): al cambiar un módulo, hook, contexto o componente compartido que otros tests montan, correr también la suite de las carpetas consumidoras antes de cerrar una fase intermedia con `--fast --related` (#371).
+- `.claude/skills/review-epic/SKILL.md` (§1.4): para épicas `Ejecución: run-epic` fusionadas con squash en un solo commit, localizar el commit de squash (`git log --oneline -- .ai/epics/<NN-slug>/epic-plan.md`) y usar `<squash>^..<squash>` como alcance del diff en lugar de buscar un `chore(phase-<NN>-<FF>): start` inexistente (#372).
 
 ## [3.3.0] — 2026-12-18
 
