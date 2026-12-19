@@ -32,7 +32,8 @@ corta una orden, no es un fallo: es `ROJO` sólo si volviendo a lanzarla con ese
    la revisión y el verify completo): devuelve `LISTA <FF> <hash>`.
 7. **STOP & ASK:** commitea lo hecho, escribe la pregunta con sus opciones en «Preguntas abiertas» de la fase, commitea
    `chore(epic-<NN>): question` y devuelve `STOP <FF>: <pregunta>` con las opciones. Un verify rojo que no sabes arreglar
-   dentro del alcance es `ROJO <FF>: <qué falla>` (con lo comiteado hasta ahí).
+   dentro del alcance es `ROJO <FF>: <qué falla>` (con lo comiteado hasta ahí). **Tras enviar `STOP` o `ROJO` al
+   orquestador, termina el turno de inmediato: no ejecutes más comandos, ediciones ni commits.**
 
 ## Modo `arreglo`
 

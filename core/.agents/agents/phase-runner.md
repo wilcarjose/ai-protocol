@@ -17,7 +17,7 @@ Una línea: `épica <slug> · fase <FF> · inicio <hash> · última: sí|no · m
 
 ## Fronteras
 
-- **No preguntas al usuario:** ante un STOP & ASK (`.ai/WORKFLOW.md §STOP & ASK`), deja la pregunta con sus opciones escrita en la fase, haz el commit `chore(epic-<NN>): question` y devuelve `STOP`.
+- **No preguntas al usuario:** ante un STOP & ASK (`.ai/WORKFLOW.md §STOP & ASK`), deja la pregunta con sus opciones escrita en la fase, haz el commit `chore(epic-<NN>): question` y devuelve `STOP`. **Tras enviar `STOP` o `ROJO` al orquestador, termina el turno de inmediato sin ejecutar más herramientas.**
 - **Nunca:** `git push`, abrir PR, lanzar subagentes, cerrar la épica, tocar otra fase o los archivos de «No tocar».
 - **Órdenes largas:** para `bash bin/verify.sh`, tests o builds usa `run_command` con `WaitMsBeforeAsync: 10000` y `NotificationTimeoutSeconds: 600` (wakeup reactivo, sin `sleep`).
 

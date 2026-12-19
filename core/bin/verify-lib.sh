@@ -38,12 +38,16 @@
 #   completo, el sello.
 # ─────────────────────────────────────────────────────────────────────────────
 
-# verify_cleanup y verify_abort: los trap de verify_init. Al salir, el directorio temporal (y el de los logs de
-# repuesto, si quedó vacío); con Ctrl-C, los gates en marcha (sus hijos pueden sobrevivir: los workers de Pest).
+# verify_cleanup y verify_abort: los trap de verify_init. Al salir, el directorio temporal, el lock del worktree (si es
+# nuestro) y el de los logs de repuesto si quedó vacío; con Ctrl-C, los gates en marcha (sus hijos pueden sobrevivir: los
+# workers de Pest).
 # shellcheck disable=SC2329  # las llaman los trap
 verify_cleanup() {
-    rm -rf "$TMPD"
-    [ -z "$VJ_KEEP" ] || rmdir "$LOGD" 2> /dev/null
+    [ -z "${TMPD:-}" ] || rm -rf "$TMPD"
+    [ -z "${VJ_KEEP:-}" ] || rmdir "$LOGD" 2> /dev/null
+    if [ "${VJ_LOCK_OWNED:-0}" -eq 1 ] && [ -n "${LOCKD:-}" ]; then
+        rm -rf "$LOCKD" 2> /dev/null
+    fi
     return 0
 }
 # shellcheck disable=SC2329,SC2086  # la llama el trap; PIDS es una lista de pids
@@ -52,7 +56,8 @@ verify_abort() {
     exit 130
 }
 
-# verify_init [--fast|--all|--related <rev>]: FAST, ALL, RELATED y DOCS_ONLY; el directorio temporal, los logs y VERIFY_JOBS.
+# verify_init [--fast|--all|--related <rev>]: FAST, ALL, RELATED y DOCS_ONLY; el lock por worktree, el directorio
+# temporal, los logs y VERIFY_JOBS.
 # --related <rev> implica --fast y deja en RELATED el <rev> (los gates de tests relacionados de cada stack lo leen); un <rev>
 # que no existe, o sin valor, sale 2 con el uso.
 verify_init() {
@@ -79,9 +84,39 @@ verify_init() {
     VJ_RUNNING=0
     PIDS=''
     VJ_KEEP=''
-    TMPD=$(mktemp -d) || exit 1
+    TMPD=''
+    LOCKD=''
+    VJ_LOCK_OWNED=0
     trap verify_cleanup EXIT
     trap verify_abort INT TERM
+
+    # Lock por worktree: impide que dos bin/verify.sh corran a la vez sobre el mismo árbol/logs/BD.
+    vj_lock_path=$(git rev-parse --git-path verify.lock 2> /dev/null) || vj_lock_path=''
+    case $vj_lock_path in ''|/*) ;; *) vj_lock_path=$PWD/$vj_lock_path ;; esac
+    if [ -n "$vj_lock_path" ] && [ -w "$(dirname "$vj_lock_path")" ]; then
+        if ! mkdir "$vj_lock_path" 2> /dev/null; then
+            vj_old_pid=$(cat "$vj_lock_path/pid" 2> /dev/null) || vj_old_pid=''
+            if [ -z "$vj_old_pid" ]; then
+                sleep 1
+                vj_old_pid=$(cat "$vj_lock_path/pid" 2> /dev/null) || vj_old_pid=''
+            fi
+            case $vj_old_pid in ''|*[!0-9]*) vj_old_pid='' ;; esac
+            if [ -n "$vj_old_pid" ] && kill -0 "$vj_old_pid" 2> /dev/null; then
+                echo "✗ verify: ya hay otro bin/verify.sh en ejecución en este worktree (PID $vj_old_pid, lock $vj_lock_path)" >&2
+                exit 1
+            fi
+            rm -rf "$vj_lock_path" 2> /dev/null
+            if ! mkdir "$vj_lock_path" 2> /dev/null; then
+                echo "✗ verify: otro bin/verify.sh acaba de tomar el lock en este worktree ($vj_lock_path)" >&2
+                exit 1
+            fi
+        fi
+        LOCKD=$vj_lock_path
+        VJ_LOCK_OWNED=1
+        printf '%s\n' "$$" > "$LOCKD/pid" 2> /dev/null || true
+    fi
+
+    TMPD=$(mktemp -d) || exit 1
 
     if [ -z "${VERIFY_JOBS:-}" ]; then
         VERIFY_JOBS=$(nproc 2> /dev/null || getconf _NPROCESSORS_ONLN 2> /dev/null)
