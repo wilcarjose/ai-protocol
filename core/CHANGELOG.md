@@ -3,6 +3,12 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Cambiado
+
+- `.claude/skills/run-epic/fase.md` (§Modo `fase`, paso 4): al cambiar un módulo, hook, contexto o componente compartido que otros tests montan, correr también la suite de las carpetas consumidoras antes de cerrar una fase intermedia con `--fast --related` (#371).
+
 ## [3.3.0] — 2026-12-18
 
 Pausa ordenada por límite de cuota (5 h / semanal / `429 RESOURCE_EXHAUSTED`) y reanudación en sesión nueva con `/continue` (dual-harness: Google Antigravity y Claude Code).
