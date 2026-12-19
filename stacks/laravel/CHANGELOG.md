@@ -3,7 +3,9 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
-## Sin publicar
+## [4.3.0] — 2026-12-19
+
+Compatible con el núcleo `>=3.0.0 <4.0.0`.
 
 ### Añadido
 
