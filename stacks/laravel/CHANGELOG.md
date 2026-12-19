@@ -3,6 +3,12 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## Sin publicar
+
+### Cambiado
+
+- `.ai/rules/tests.md` (§1 Tests): ampliar la prohibición de funciones y constantes globales sin espacio de nombres en `*Test.php` para prohibir también clases declaradas en `*Test.php` (bajo `Pest --parallel` no se garantiza el orden de carga); cualquier clase o auxiliar compartido entre tests va con espacio de nombres a `tests/Support/` (#370).
+
 ## [4.2.0] — 2026-12-18
 
 Compatible con el núcleo `>=3.0.0 <4.0.0`.
