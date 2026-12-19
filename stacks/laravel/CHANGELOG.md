@@ -5,9 +5,17 @@ El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semve
 
 ## Sin publicar
 
+### Añadido
+
+- `tests/Architecture/ArchitectureTest.php`: chequeo estático con `token_get_all()` (corre en el gate `arquitectura`, también con `--fast`) que rechaza funciones globales sin `namespace` y clases/tipos nombrados declarados en `tests/**/*Test.php`, permitiendo closures locales y clases anónimas (#376, #370).
+
 ### Cambiado
 
 - `.ai/rules/tests.md` (§1 Tests): ampliar la prohibición de funciones y constantes globales sin espacio de nombres en `*Test.php` para prohibir también clases declaradas en `*Test.php` (bajo `Pest --parallel` no se garantiza el orden de carga); cualquier clase o auxiliar compartido entre tests va con espacio de nombres a `tests/Support/` (#370).
+
+### Al actualizar un proyecto
+
+- Si el proyecto aún tiene funciones globales sin `namespace` o clases nombradas dentro de `tests/**/*Test.php`, el gate `arquitectura` de `bin/verify.sh` lo marcará al subir: conviértelas en closures locales / clases anónimas o muévelas con `namespace` a `tests/Support/`.
 
 ## [4.2.0] — 2026-12-18
 
