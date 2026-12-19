@@ -135,3 +135,141 @@ arch('los contratos son interfaces')
 arch('los enums de estado son enums backed string')
     ->expect('App\Enums')
     ->toBeStringBackedEnums();
+
+// ── Archivos de test ─────────────────────────────────────────────────────
+// Sin funciones globales sin namespace ni clases nombradas en *Test.php (.ai/rules/tests.md §1):
+// usa el lexer nativo de PHP (token_get_all), nunca regex sobre el código fuente.
+test('los archivos *Test.php no declaran funciones globales sin namespace ni clases nombradas', function (): void {
+    $testsRoot = dirname(__DIR__);
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($testsRoot, FilesystemIterator::SKIP_DOTS),
+    );
+    $violations = [];
+
+    foreach ($iterator as $file) {
+        if (! $file->isFile() || ! str_ends_with($file->getFilename(), 'Test.php')) {
+            continue;
+        }
+
+        $path = $file->getPathname();
+        $relative = ltrim(substr($path, strlen($testsRoot)), DIRECTORY_SEPARATOR);
+        $tokens = token_get_all((string) file_get_contents($path));
+        $count = count($tokens);
+
+        $inNamespace = false;
+        $namespaceBraceDepth = null;
+        $awaitingNamespaceEnd = false;
+        $braceDepth = 0;
+        $parenDepth = 0;
+        $pendingTypeParenDepth = null;
+        $typeBlockDepths = [];
+        $prevSig = null;
+
+        for ($i = 0; $i < $count; $i++) {
+            $tok = $tokens[$i];
+
+            if (is_string($tok)) {
+                if ($tok === '(') {
+                    $parenDepth++;
+                } elseif ($tok === ')') {
+                    $parenDepth--;
+                } elseif ($tok === '{') {
+                    if ($awaitingNamespaceEnd) {
+                        $namespaceBraceDepth = $braceDepth;
+                        $awaitingNamespaceEnd = false;
+                    }
+                    if ($pendingTypeParenDepth !== null && $parenDepth === $pendingTypeParenDepth) {
+                        $typeBlockDepths[] = $braceDepth;
+                        $pendingTypeParenDepth = null;
+                    }
+                    $braceDepth++;
+                } elseif ($tok === '}') {
+                    $braceDepth--;
+                    if ($typeBlockDepths !== [] && end($typeBlockDepths) === $braceDepth) {
+                        array_pop($typeBlockDepths);
+                    }
+                    if ($namespaceBraceDepth !== null && $braceDepth === $namespaceBraceDepth) {
+                        $inNamespace = false;
+                        $namespaceBraceDepth = null;
+                    }
+                } elseif ($tok === ';' && $awaitingNamespaceEnd) {
+                    $awaitingNamespaceEnd = false;
+                }
+                $prevSig = $tok;
+
+                continue;
+            }
+
+            [$id, $text] = $tok;
+            if ($id === T_WHITESPACE || $id === T_COMMENT || $id === T_DOC_COMMENT) {
+                continue;
+            }
+
+            if ($id === T_CURLY_OPEN || $id === T_DOLLAR_OPEN_CURLY_BRACES) {
+                $braceDepth++;
+                $prevSig = $id;
+
+                continue;
+            }
+
+            // Siguiente token significativo (sin espacios ni comentarios).
+            $next = null;
+            for ($j = $i + 1; $j < $count; $j++) {
+                $cand = $tokens[$j];
+                if (is_array($cand) && ($cand[0] === T_WHITESPACE || $cand[0] === T_COMMENT || $cand[0] === T_DOC_COMMENT)) {
+                    continue;
+                }
+                $next = $cand;
+                break;
+            }
+
+            if ($id === T_NAMESPACE) {
+                if (is_array($next) && ($next[0] === T_STRING || $next[0] === T_NAME_QUALIFIED)) {
+                    $inNamespace = true;
+                    $namespaceBraceDepth = null;
+                    $awaitingNamespaceEnd = true;
+                } elseif ($next === '{') {
+                    $inNamespace = false;
+                    $namespaceBraceDepth = null;
+                    $awaitingNamespaceEnd = true;
+                }
+                $prevSig = $id;
+
+                continue;
+            }
+
+            if ($id === T_CLASS || $id === T_INTERFACE || $id === T_TRAIT || $id === T_ENUM) {
+                if ($prevSig !== T_DOUBLE_COLON) {
+                    if ($prevSig !== T_NEW && is_array($next) && $next[0] === T_STRING) {
+                        $violations[] = "tests/{$relative} declara {$text} {$next[1]} (muévela con namespace a tests/Support/)";
+                    }
+                    $pendingTypeParenDepth = $parenDepth;
+                }
+                $prevSig = $id;
+
+                continue;
+            }
+
+            if ($id === T_FUNCTION && $typeBlockDepths === [] && ! $inNamespace) {
+                $fnName = $next;
+                if ($fnName === '&' || (is_array($fnName) && $fnName[1] === '&')) {
+                    for ($j = $i + 1; $j < $count; $j++) {
+                        $cand = $tokens[$j];
+                        if ($cand === '&' || (is_array($cand) && ($cand[1] === '&' || $cand[0] === T_WHITESPACE || $cand[0] === T_COMMENT || $cand[0] === T_DOC_COMMENT))) {
+                            continue;
+                        }
+                        $fnName = $cand;
+                        break;
+                    }
+                }
+                if (is_array($fnName) && $fnName[0] === T_STRING) {
+                    $violations[] = "tests/{$relative} declara la función global {$fnName[1]}() sin namespace (usa closure local o tests/Support/)";
+                }
+            }
+
+            $prevSig = $id;
+        }
+    }
+
+    expect($violations)->toBeEmpty(implode("\n", $violations));
+});

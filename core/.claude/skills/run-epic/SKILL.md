@@ -40,18 +40,25 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
 
 ## Bucle de fases (para cada fase pendiente del mapa, hasta que no queden)
 
-1. `inicio` = `git rev-parse --short HEAD`. Lanza `Agent(subagent_type: phase-runner)` (en Antigravity, `invoke_subagent` con `TypeName: "phase-runner"`, en el mismo árbol; no uses `run_workflow` para el bucle, porque impide preguntar ante un `STOP`; si la fase lleva `> **Modo:** ligero` o es documental/mecánica y el orquestador corre en un modelo de mayor coste o cuota restringida como `Neon` o `Claude`, pasa `Model: "flash"` explícitamente y deja `inherit` en el resto, o corre el `/run-epic` completo en `Gemini 4 Hydrogen (Medium)`) con la línea
+1. **Un solo `phase-runner` activo a la vez.** Antes de lanzar o relanzar un `phase-runner` (fase nueva o reintento tras
+   `STOP`, `ROJO` o salida parcial), en clientes con subagentes persistentes (Antigravity) comprueba
+   `manage_subagents(Action: "list")` y asegúrate de que no quede ningún `phase-runner` en ejecución; si el anterior sigue
+   activo, mátalo (`manage_subagents(Action: "kill", ConversationIds: [...])`) antes de invocar uno nuevo. Registra el
+   `conversationId` del `phase-runner` activo de la fase e **ignora** (anotándolo en el aviso si llega) cualquier mensaje
+   tardío de un `conversationId` distinto al activo o que llegue mientras haya una pregunta de `STOP`/`ROJO` pendiente de
+   respuesta del usuario: nunca avances a la fase siguiente con una pregunta abierta.
+2. `inicio` = `git rev-parse --short HEAD`. Lanza `Agent(subagent_type: phase-runner)` (en Antigravity, `invoke_subagent` con `TypeName: "phase-runner"`, en el mismo árbol; no uses `run_workflow` para el bucle, porque impide preguntar ante un `STOP`; si la fase lleva `> **Modo:** ligero` o es documental/mecánica y el orquestador corre en un modelo de mayor coste o cuota restringida como `Neon` o `Claude`, pasa `Model: "flash"` explícitamente y deja `inherit` en el resto, o corre el `/run-epic` completo en `Gemini 4 Hydrogen (Medium)`) con la línea
    `épica <slug> · fase <FF> · inicio <hash> · última: sí|no · modo: fase`.
-2. Según la **primera palabra** de la respuesta:
+3. Según la **primera palabra** de la respuesta (del `phase-runner` activo):
    - **`HECHA`** → revisa el tramo (§Revisión) **sólo** si el tramo acumulado desde `Último revisado` (o el `merge-base` con `origin/main`) alcanza `EPIC_REVIEW_MAX_FILES` (40 archivos; en Antigravity, `AGY_EPIC_REVIEW_MAX_FILES`, 80) o si `sh bin/review-route.sh <base>` reporta rutas sensibles/migración destructiva; si no, acumula la fase en el tramo y sigue sin revisión intermedia (se revisa en el siguiente corte o en `LISTA`). Cuando revisa y hay bloqueantes: `phase-runner` en modo `arreglo` con la ruta de esa sección, seguimiento, y anota `Último revisado`.
-   - **`STOP`** o **`ROJO`** → `AskUserQuestion` (o `ask_question`) con la pregunta y las opciones del ejecutor. La respuesta se escribe bajo la
-     pregunta, en la fase, y se commitea `chore(epic-<NN>): answer`. Se relanza un `phase-runner` nuevo para la misma fase:
-     reanuda por los commits.
-   - **Salida parcial** (`maxTurns`) o sin palabra clave → se relanza una vez para la misma fase. La segunda vez,
+   - **`STOP`** o **`ROJO`** → si es `ROJO` por colisión con otro proceso de tests/BD, comprueba antes `manage_subagents(Action: "list")` y que no quede otro runner o proceso concurrente vivo. Lanza `AskUserQuestion` (o `ask_question`) con la pregunta y las opciones del ejecutor. La respuesta se escribe bajo la
+     pregunta, en la fase, y se commitea `chore(epic-<NN>): answer`. Tras confirmar que no queda ningún `phase-runner`
+     activo (paso 1), se relanza uno nuevo para la misma fase: reanuda por los commits.
+   - **Salida parcial** (`maxTurns`) o sin palabra clave → tras confirmar que no queda ningún `phase-runner` activo (paso 1), se relanza una vez para la misma fase. La segunda vez,
      `AskUserQuestion`: «la fase NN es demasiado grande: ¿la divido con `/plan-phase` o sigo?».
    - **Cuota agotada / `429` (`RESOURCE_EXHAUSTED`) en `phase-runner` o `reviewer`**, o aviso preventivo de cuota (`budget-tracker.sh`): **no** reintentes a ciegas ni recomiendes revisar en el hilo principal si el error afecta al mismo pool. Primero asegura el estado (`## Relevo` si aplica, `git push -u origin epic/<slug>` si hay commits sin subir y `sh bin/resume-state.sh save` con `--workflow run-epic --args <slug> --reason 429_subagent --reset <tiempo> --step <paso exacto> --next <primera acción> --source agent`), y luego pregunta (`AskUserQuestion` / `ask_question`) poniendo como opción `(Recommended)` **pausar hasta el reset y retomar con `/continue`** (y como secundarias cambiar de pool de modelo o revisar en esta sesión sólo si la persona lo pide).
    - **`LISTA`** → §Última fase.
-3. **Checkpoint, nunca un corte.** `sh bin/perf-log.sh gate <slug>`: lee la primera palabra.
+4. **Checkpoint, nunca un corte.** `sh bin/perf-log.sh gate <slug>`: lee la primera palabra.
    - `SEGUIR`: sigue con la fase siguiente.
    - `RELEVO`: anota bajo `## Relevo` del epic-plan (créalo) `- **Último revisado:** <hash corto>` y
      `- **Checkpoint:** AAAA-MM-DD — fase <FF>; <motivo del gate>`, commit `chore(epic-<NN>): checkpoint`,

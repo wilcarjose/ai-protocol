@@ -1407,6 +1407,23 @@ test_verify_lib() {
             ok 'en un git worktree, el log va a su propio directorio de git'
         else fail "en un git worktree, el log no fue a $wlogs"; printf '%s\n' "$out" | tail -n 5 | sed 's/^/      /'; fi
     else fail 'verify-lib: no pude crear el worktree'; fi
+    # Lock por worktree (#375): rechaza un segundo verify.sh mientras otro corre en el mismo worktree y reclama un lock huérfano.
+    lockd=$(cd "$d" && git rev-parse --absolute-git-dir)/verify.lock
+    mkdir -p "$lockd" && printf '%s\n' "$$" > "$lockd/pid"
+    out=$(VERIFY_JOBS=1 ESPERA=0 vl "$d" --all); rc=$?
+    if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'ya hay otro bin/verify.sh en ejecución' && [ -d "$lockd" ]; then
+        ok 'el lock por worktree rechaza un segundo verify.sh mientras otro sigue vivo y no borra su lock'
+    else fail "el lock por worktree no rechazó una ejecución concurrente (salida $rc)"; printf '%s\n' "$out" | sed 's/^/      /'; fi
+    if [ -d "$wt" ]; then
+        out=$(VERIFY_JOBS=1 ESPERA=0 vl "$wt" --all); rc=$?
+        if [ "$rc" -eq 0 ]; then ok 'un worktree distinto usa su propio lock y no queda bloqueado por otro worktree'
+        else fail "un worktree distinto quedó bloqueado por el lock de otro (salida $rc)"; printf '%s\n' "$out" | tail -n 5 | sed 's/^/      /'; fi
+    fi
+    printf '999999\n' > "$lockd/pid"
+    out=$(VERIFY_JOBS=1 ESPERA=0 vl "$d" --all); rc=$?
+    if [ "$rc" -eq 0 ] && [ ! -d "$lockd" ]; then
+        ok 'un lock huérfano (PID muerto) se reclama automáticamente y se limpia al salir'
+    else fail "un lock huérfano no se reclamó o no se limpió (salida $rc)"; printf '%s\n' "$out" | tail -n 5 | sed 's/^/      /'; fi
 }
 
 # ── bin/verify.sh de laravel: la suite con Pest --parallel, opcional (PEST_PARALLEL, PEST_PROCESSES) ─────────

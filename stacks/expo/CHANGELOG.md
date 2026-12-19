@@ -3,6 +3,14 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.3.0] — 2026-12-19
+
+Compatible con el núcleo `>=3.0.0 <4.0.0`.
+
+### Añadido
+
+- `.ai/rules/tests.md` (§1 Tests): todo diálogo o portal cuyo contenido lea un contexto de la app se prueba montado bajo el layout raíz real (`renderRouter`), no sólo con un `PortalHost` dentro del wrapper del test (#373).
+
 ## [2.2.0] — 2026-12-18
 
 Compatible con el núcleo `>=3.0.0 <4.0.0`.

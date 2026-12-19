@@ -3,6 +3,23 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [4.3.0] — 2026-12-19
+
+Compatible con el núcleo `>=3.0.0 <4.0.0`.
+
+### Añadido
+
+- `tests/Architecture/ArchitectureTest.php`: chequeo estático con `token_get_all()` (corre en el gate `arquitectura`, también con `--fast`) que rechaza funciones globales sin `namespace` y clases/tipos nombrados declarados en `tests/**/*Test.php`, permitiendo closures locales y clases anónimas (#376, #370).
+
+### Cambiado
+
+- `.ai/rules/tests.md` (§1 Tests): ampliar la prohibición de funciones y constantes globales sin espacio de nombres en `*Test.php` para prohibir también clases declaradas en `*Test.php` (bajo `Pest --parallel` no se garantiza el orden de carga); cualquier clase o auxiliar compartido entre tests va con espacio de nombres a `tests/Support/` (#370).
+- `.ai/rules/arquitectura.md` (§7 Al planificar): al tocar transformadores/esquema OpenAPI o añadir consultas (`with()`/`preload()`), buscar explícitamente los tests de invariantes de OpenAPI (`OpenApi*Test` / `tests/Feature/Contract/`) y de conteo de consultas (`DB::listen`/`getQueryLog`) para autorizarlos en §4/§7 e incluirlos en el §5 en `run-epic` (#377).
+
+### Al actualizar un proyecto
+
+- Si el proyecto aún tiene funciones globales sin `namespace` o clases nombradas dentro de `tests/**/*Test.php`, el gate `arquitectura` de `bin/verify.sh` lo marcará al subir: conviértelas en closures locales / clases anónimas o muévelas con `namespace` a `tests/Support/`.
+
 ## [4.2.0] — 2026-12-18
 
 Compatible con el núcleo `>=3.0.0 <4.0.0`.

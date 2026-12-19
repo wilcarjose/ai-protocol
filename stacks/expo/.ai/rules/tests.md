@@ -31,6 +31,9 @@
 - **Una pantalla se prueba entera**: sus cuatro estados (`.ai/rules/plataforma.md §Navegación y pantallas`), su
   formulario con los errores del backend y su navegación, con el cliente sustituido. Es lo que cubre los flujos: el
   stack no tiene E2E sobre un dispositivo por ahora.
+- **Diálogos y portales que leen contexto de la app:** se prueban montados bajo el layout raíz real (`renderRouter`), no
+  sólo con un `<PortalHost />` dentro del wrapper del test. Un `PortalHost` fuera de los proveedores en el layout raíz
+  pasa un test aislado y rompe en el dispositivo.
 - **El conteo sólo sube**: el gate «tests» compara los tests que pasan con `MIN_TESTS` de `.ai/project/verify.conf`.
 - **No se modifica un test existente para que pase un cambio**: si falla, el cambio está mal o es una decisión del
   Tech Lead (`.ai/WORKFLOW.md §Un test existente tendría que cambiar`). Nunca un `it.skip` condicional; para retirar

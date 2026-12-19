@@ -176,6 +176,19 @@ else
 fi
 g checkout -q -- app/Actions/Demo/ShowDemo.php
 
+# Una función global sin namespace o una clase nombrada en un *Test.php: falla en arquitectura (#376, #370).
+bad_test="$APP/tests/Unit/BadGlobalHelperTest.php"
+printf '<?php\n\ndeclare(strict_types=1);\n\nfunction badGlobalHelper(): void {}\n\nclass BadSharedClass {}\n' > "$bad_test"
+if (cd "$APP" && ./vendor/bin/pest --colors=never tests/Architecture > "$WORK/arch-testfiles.log" 2>&1); then
+    fail 'arquitectura: acepta funciones globales sin namespace o clases nombradas en *Test.php'
+elif grep -q 'badGlobalHelper()' "$WORK/arch-testfiles.log" && grep -q 'BadSharedClass' "$WORK/arch-testfiles.log"; then
+    ok 'arquitectura: rechaza funciones globales sin namespace y clases nombradas en *Test.php'
+else
+    sed 's/^/      /' "$WORK/arch-testfiles.log"
+    fail 'arquitectura: falla con *Test.php inválido, pero no reporta ambos motivos'
+fi
+rm -f "$bad_test"
+
 # Un campo más en la respuesta del endpoint, sin regenerar el baseline: las rutas no cambian, el contrato sí.
 edit "$action" "s#array{id: int, name: string}#array{id: int, name: string, slug: string}#
     s#return \['id' => \$id, 'name' => 'Demo'\];#return ['id' => \$id, 'name' => 'Demo', 'slug' => 'demo'];#"

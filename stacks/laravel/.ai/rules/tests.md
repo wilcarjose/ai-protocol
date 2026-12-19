@@ -45,10 +45,12 @@
 - **La evidencia de Pest**, legible: `PAO_DISABLE=1 ./vendor/bin/pest <filtro> --colors=never`. laravel/pao, que
   trae el esqueleto, cambia la salida por JSON cuando la ejecuta un agente, y un criterio que pide la salida entera
   no se cumple con ese JSON. `bin/verify.sh` ya lo desactiva.
-- **Sin funciones ni constantes globales sin espacio de nombres en archivos de Pest:** arriesgan colisiones de nombres
-  cuando la suite carga varios archivos en el mismo proceso. Si el auxiliar sólo sirve a ese archivo, usa un *closure*
-  local (`$helper = static function (...) { ... };`); si se comparte entre tests, llévalo con espacio de nombres a
-  `tests/Support/`.
+- **Sin funciones, constantes globales sin espacio de nombres ni clases declaradas en archivos `*Test.php`:** las
+  funciones y constantes globales arriesgan colisiones cuando la suite carga varios archivos en el mismo proceso, y una
+  clase declarada en un `*Test.php` rompe otros tests bajo `Pest --parallel` (el orden de carga no está garantizado).
+  Si el auxiliar sólo sirve a ese archivo, usa un *closure* local (`$helper = static function (...) { ... };`) o una
+  clase anónima (`new class { ... }`); cualquier clase o auxiliar compartido entre archivos de test va con espacio de
+  nombres a `tests/Support/`.
 
 ---
 

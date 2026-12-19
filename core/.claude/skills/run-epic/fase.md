@@ -19,7 +19,9 @@ corta una orden, no es un fallo: es `ROJO` sólo si volviendo a lanzarla con ese
 3. **Una fila de §9 a la vez:** implementa, `bash bin/verify.sh --fast`, y un commit atómico con **el ámbito de la fila**
    (`feat(<ámbito>): …`; los commits de fase no llevan `phase-<NN>-<FF>`, sólo el de cierre). Las filas que ya tienen
    commit (`git log --oneline <inicio>..HEAD`, y `origin/main..HEAD` si reanudas) no se repiten: así se reanuda.
-4. Con las filas hechas, `bash bin/verify.sh --fast --related <inicio>`. Si sale rojo por algo de esta fase, se arregla
+4. Con las filas hechas, `bash bin/verify.sh --fast --related <inicio>`. Si la fase cambia un módulo, hook, contexto o
+   componente compartido que otros tests montan (y `--related` no los alcanza o el stack no lo soporta), corre también
+   la suite de las carpetas consumidoras antes de cerrar. Si sale rojo por algo de esta fase, se arregla
    aquí (`fix(<ámbito>)`). Si el arreglo exige tocar un archivo de «No tocar» o de una fase cerrada: `STOP`.
 5. **Cada casilla de §5, literal** (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`); la salida de más de 40
    líneas, a `.ai/epics/<slug>/evidence/<FF>-<nombre>.txt`. Marca las casillas y escribe el RESULTADO
@@ -30,7 +32,8 @@ corta una orden, no es un fallo: es `ROJO` sólo si volviendo a lanzarla con ese
    la revisión y el verify completo): devuelve `LISTA <FF> <hash>`.
 7. **STOP & ASK:** commitea lo hecho, escribe la pregunta con sus opciones en «Preguntas abiertas» de la fase, commitea
    `chore(epic-<NN>): question` y devuelve `STOP <FF>: <pregunta>` con las opciones. Un verify rojo que no sabes arreglar
-   dentro del alcance es `ROJO <FF>: <qué falla>` (con lo comiteado hasta ahí).
+   dentro del alcance es `ROJO <FF>: <qué falla>` (con lo comiteado hasta ahí). **Tras enviar `STOP` o `ROJO` al
+   orquestador, termina el turno de inmediato: no ejecutes más comandos, ediciones ni commits.**
 
 ## Modo `arreglo`
 
