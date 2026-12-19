@@ -10,6 +10,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 - `.claude/skills/run-epic/fase.md` (§Modo `fase`, paso 4): al cambiar un módulo, hook, contexto o componente compartido que otros tests montan, correr también la suite de las carpetas consumidoras antes de cerrar una fase intermedia con `--fast --related` (#371).
 - `.claude/skills/review-epic/SKILL.md` (§1.4): para épicas `Ejecución: run-epic` fusionadas con squash en un solo commit, localizar el commit de squash (`git log --oneline -- .ai/epics/<NN-slug>/epic-plan.md`) y usar `<squash>^..<squash>` como alcance del diff en lugar de buscar un `chore(phase-<NN>-<FF>): start` inexistente (#372).
 - `.claude/skills/run-epic/SKILL.md` (§Bucle de fases), `.claude/skills/run-epic/fase.md` (§Modo `fase`, paso 7), `.agents/agents/phase-runner.md` (§Fronteras) y `bin/verify-lib.sh`: evitar `phase-runner` concurrentes tras `ROJO`/`STOP` (comprobar `manage_subagents(Action: "list")` y matar el runner activo antes de relanzar o avanzar, rastrear el `conversationId` activo e ignorar mensajes tardíos, exigir cierre inmediato del turno tras `STOP`/`ROJO` y añadir lock POSIX por worktree en `bin/verify-lib.sh`) (#375).
+- `.claude/skills/plan-phase/SKILL.md` (§Antes de dar el plan por listo): en épicas `Ejecución: run-epic`, incluir además en el §5 de la fase los tests existentes que fijan una cifra o invariante que la fase mueve, para que no salten tarde en el verify completo de la última fase (#377).
 
 ## [3.3.0] — 2026-12-18
 

@@ -12,6 +12,7 @@ El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semve
 ### Cambiado
 
 - `.ai/rules/tests.md` (§1 Tests): ampliar la prohibición de funciones y constantes globales sin espacio de nombres en `*Test.php` para prohibir también clases declaradas en `*Test.php` (bajo `Pest --parallel` no se garantiza el orden de carga); cualquier clase o auxiliar compartido entre tests va con espacio de nombres a `tests/Support/` (#370).
+- `.ai/rules/arquitectura.md` (§7 Al planificar): al tocar transformadores/esquema OpenAPI o añadir consultas (`with()`/`preload()`), buscar explícitamente los tests de invariantes de OpenAPI (`OpenApi*Test` / `tests/Feature/Contract/`) y de conteo de consultas (`DB::listen`/`getQueryLog`) para autorizarlos en §4/§7 e incluirlos en el §5 en `run-epic` (#377).
 
 ### Al actualizar un proyecto
 

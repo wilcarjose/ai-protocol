@@ -270,11 +270,14 @@ listo`):
   una fixture): PHPStan puede marcarlo («Trait is used zero times and is not analysed»). Si es el caso, el archivo de
   configuración que lo excluye (`phpstan.neon`) va en «Modificar».
 - **Una consulta más en un camino existente** (un `preload()`, un `with()`): `grep -rn "DB::listen\|getQueryLog" tests`
-  sobre ese camino; el test que fija su recuento va en «Modificar» y en el §7 de la fase. La pantalla del panel que se
-  cita se busca por el campo que pinta (el infolist o el formulario), no por el nombre de la página.
-- **Una ruta o un código de error nuevos en el contrato**: Scramble no infiere el 404 de un interruptor, el 429 ni un
-  422 con código propio. La fase lista en sus entregables las respuestas (estado y código) que `docs/contract/openapi.json`
-  tiene que documentar, y un criterio lo comprueba con `jq -e`.
+  sobre ese camino; el test que fija su recuento va en «Modificar» y en el §7 de la fase, y en `Ejecución: run-epic`
+  también como criterio focalizado en el §5 (Pest no tiene `--related`). La pantalla del panel que se cita se busca por
+  el campo que pinta (el infolist o el formulario), no por el nombre de la página.
+- **Una ruta, un código de error o un transformador OpenAPI nuevos o modificados**: Scramble no infiere el 404 de un
+  interruptor, el 429 ni un 422 con código propio. La fase lista en sus entregables las respuestas (estado y código) que
+  `docs/contract/openapi.json` tiene que documentar, y un criterio lo comprueba con `jq -e`. Si la fase toca
+  transformadores o el esquema OpenAPI, busca explícitamente los tests de invariantes de OpenAPI (`OpenApi*Test` /
+  `tests/Feature/Contract/`) para autorizar los cambios previstos en §4/§7 e incluirlos en el §5 en `run-epic`.
 - **Pint reescribe un nombre completo a un `use`** (`fully_qualified_strict_types`). Un criterio con `grep` sobre un
   símbolo busca su nombre corto (`TenantExporter::class`), nunca el espacio de nombres; y un cambio de estilo que la
   fase prescribe (un `use`, una clase desde la raíz en un test sin `namespace`) se prueba antes con

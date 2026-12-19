@@ -191,7 +191,10 @@ búsquedas y las mediciones que escriben archivos).
      lista, una tabla, un orden o un selector por rol que la fase amplía, y con los que **fijan una cifra o un valor
      que la fase cambia** (las opciones de un filtro, un recuento de consultas, un código de error usado de ejemplo,
      una cifra del glosario): se buscan con `grep`, y el §4 los nombra
-     como cambio autorizado, con su aserción nueva y la fila del plan de commits en que cambia.
+     como cambio autorizado, con su aserción nueva y la fila del plan de commits en que cambia. En una épica
+     `Ejecución: run-epic`, inclúyelos además como criterio focalizado en el §5 de la fase que los mueve:
+     `--fast --related` puede no alcanzarlos y sin esa casilla el fallo no salta hasta el verify completo de la última
+     fase.
    - **Un entregable que compone un componente compartido, o pasa un dato nuevo por `src/shared/`,** se contrasta
      con lo que ese código admite: las props del componente (¿hay ranura para el contenido?) y el esquema por el que
      cruza el dato (un `z.object` descarta en silencio la clave que no conoce).
