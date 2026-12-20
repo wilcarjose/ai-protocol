@@ -8,6 +8,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 ### Corregido
 
 - `.claude/skills/run-epic/SKILL.md` (`§Revisión`) y `.claude/skills/run-epic/fase.md` (`§Modo arreglo`): cuando un bloqueante de la revisión de tramo apunta a archivos creados en una fase anterior que están en «No tocar» de la fase actual, el orquestador lanza el `phase-runner` en modo `arreglo` contra la fase propietaria de esos archivos (o con la excepción explícita), evitando choques con `guard-write.sh` y `STOP & ASK` innecesarios (#381).
+- `.claude/skills/plan-phase/SKILL.md` (`§Criterios de éxito`): cuando una fase crea o modifica un spec E2E y el runner lo soporta, el criterio de §5 se escribe directamente con `--repeat-each=5` para verificarlo en la primera pasada (#382).
 
 ## [3.5.0] — 2026-12-20
 

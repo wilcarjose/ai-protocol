@@ -100,7 +100,9 @@ uno o dos entregables, el contrato sin cambios y, si la plantilla lo pide, «Mig
   de que exista el PR (`.claude/skills/phase/cierre.md §Entrega`); lo que mide un job de la CI se pide con la misma
   orden, ejecutada en la sesión. La orden más simple: `test -f`, `grep -q` y `jq -e` antes que `node -e`; las
   ediciones, con Edit/Write, nunca con `fs.writeFileSync` (los hooks `bin/hooks/guard-*.sh` lo bloquean en archivos
-  del kit o de «No tocar»).
+  del kit o de «No tocar»). **Cuando la fase crea o modifica un spec E2E** y el runner lo soporta, escribe el criterio
+  de §5 directamente con `--repeat-each=5` para que el ejecutor lo verifique en la primera pasada y no lo frene la
+  revisión de tramo.
 - **Todo entregable que ningún gate ve tiene su propio criterio en §5** con un comando: un traspaso a otro repo, una
   fila de un runbook, una tabla de un documento. Una instrucción que está en el §3 y en ningún §5 se pierde.
 - **Contrato** de la fase igual al que dicen el epic-plan y `.ai/DOMAIN.md`. Con `CAMBIO AUTORIZADO`, el plan
