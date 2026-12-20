@@ -310,6 +310,15 @@ test_phase_context() {
     if [ "$r1" = 1 ] && [ "$r2" = 2 ] && [ "$r3" = 0 ] && grep -q 'la fase aún no existe' "$WORK/$KIT-pctx.new"; then
         ok 'una épica que no existe sale 1, un uso mal 2, y una fase por planificar se acepta'
     else fail "phase-context.sh: épica inexistente $r1 (1), uso $r2 (2), fase por planificar $r3 (0)"; fi
+    cmp_out=$(cd "$d" && sh bin/phase-context.sh --compact 2>&1); rc_cmp=$?
+    out_file="$WORK/$KIT-pctx.out"
+    (cd "$d" && sh bin/phase-context.sh --out "$out_file" > /dev/null 2>&1); rc_out=$?
+    if [ "$rc_cmp" = 0 ] && printf '%s\n' "$cmp_out" | grep -q '^| 7 | .*Hallazgo de la épica\.' \
+       && printf '%s\n' "$cmp_out" | grep -q '^Otras filas en .ai/BACKLOG.md: ' \
+       && ! printf '%s\n' "$cmp_out" | grep -q '^- #8 · api ·' \
+       && [ "$rc_out" = 0 ] && grep -q '^- #8 · api ·' "$out_file"; then
+        ok 'phase-context.sh --compact omite filas ajenas y --out guarda la salida completa'
+    else fail "phase-context.sh --compact/--out falló (rc_cmp=$rc_cmp rc_out=$rc_out)"; fi
 }
 
 # ── bin/close-phase.sh: lo derivado del cierre, por script (plan 1h, fase 5) ──
@@ -3063,20 +3072,20 @@ test_antigravity() {
             && ok 'antigravity: SessionStart inyecta phase-brief en rama de fase' \
             || fail "antigravity: SessionStart no inyectó phase-brief ($out)"
 
-        # 5 llamadas a budget-tracker con 200k tokens: NO debe activar tope (umbral Antigravity = 450k)
+        # 5 llamadas a budget-tracker con 200k tokens y override AGY_BUDGET_MAX_CONTEXT=250000: NO debe activar tope
         i=1
         while [ "$i" -le 5 ]; do
             printf '{"hookEventName":"PostToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"c%d","name":"read_file"}}' "$cid" "$ar" "$tp" "$i" \
-                | sh "$ar/bin/hooks/budget-tracker.sh" > /dev/null
+                | AGY_BUDGET_MAX_CONTEXT=250000 sh "$ar/bin/hooks/budget-tracker.sh" > /dev/null
             i=$((i + 1))
         done
         out=$(printf '{"hookEventName":"PreInvocation","conversationId":"%s","cwd":"%s"}' "$cid" "$ar" \
             | sh "$ar/bin/hooks/budget-tracker.sh" --emit)
         [ "$out" = '{}' ] \
-            && ok 'antigravity: 200k tokens no dispara tope prematuro (umbral AGY 450k)' \
-            || fail "antigravity: 200k tokens disparó aviso prematuro ($out)"
+            && ok 'antigravity: 200k tokens no dispara tope cuando AGY_BUDGET_MAX_CONTEXT=250000' \
+            || fail "antigravity: 200k tokens disparó aviso con override 250k ($out)"
 
-        # Subir transcript a 460k y hacer 5 llamadas más: debe disparar aviso y --emit inyectarlo UNA sola vez
+        # Subir transcript a 460k y hacer 5 llamadas más con el umbral AGY por defecto (160k): debe disparar aviso y --emit inyectarlo UNA sola vez
         printf '{"type":"PLANNER_RESPONSE","step_index":3,"created_at":"2026-12-13T10:05:00Z","model":"gemini-4-neon-high","input_tokens":60000,"cache_read_tokens":400000,"output_tokens":300,"tool_calls":[{"name":"edit_file"}]}\n' >> "$tp"
         i=6
         while [ "$i" -le 10 ]; do
@@ -3088,8 +3097,8 @@ test_antigravity() {
             | sh "$ar/bin/hooks/budget-tracker.sh" --emit)
         out2=$(printf '{"hookEventName":"PreInvocation","conversationId":"%s","cwd":"%s"}' "$cid" "$ar" \
             | sh "$ar/bin/hooks/budget-tracker.sh" --emit)
-        printf '%s' "$out1" | grep -q '"injectSteps"' && printf '%s' "$out1" | grep -q '450k' && [ "$out2" = '{}' ] \
-            && ok 'antigravity: 460k dispara aviso y --emit lo inyecta una sola vez' \
+        printf '%s' "$out1" | grep -q '"injectSteps"' && printf '%s' "$out1" | grep -q '160k' && [ "$out2" = '{}' ] \
+            && ok 'antigravity: 460k dispara aviso (umbral AGY 160k) y --emit lo inyecta una sola vez' \
             || fail "antigravity: --emit falló (out1=$out1 out2=$out2)"
 
         # perf-log gate usa AGY_EPIC_RELAY_CONTEXT (350k): con 460k da RELEVO; con AGY_EPIC_RELAY_CONTEXT=500000 da SEGUIR
@@ -3107,6 +3116,22 @@ test_antigravity() {
                 && grep -q 'gemini-4-flash' "$ar/.ai/epics/01-demo/evidence/01-tokens.txt" \
                 && ok 'antigravity: session-tokens.sh parsea transcript.jsonl y subagente invoke_subagent' \
                 || fail "antigravity: session-tokens.sh falló ($st_out)"
+            # Regresión: no enlazar UUIDs ajenos leídos en read_file/epic-tokens.txt y no perder turnos con step_index repetido.
+            fcid="99999999-8888-7777-6666-555555555555"
+            ocid="dddddddd-eeee-4444-aaaa-111111111111"
+            ftp="$broot/$fcid/.system_generated/logs/transcript.jsonl"
+            otp="$broot/$ocid/.system_generated/logs/transcript.jsonl"
+            mkdir -p "${ftp%/*}" "${otp%/*}"
+            printf '{"type":"PLANNER_RESPONSE","step_index":1,"created_at":"2026-12-20T10:00:00Z","model":"gemini-4-neon-medium","input_tokens":1000,"cache_read_tokens":0,"output_tokens":100,"tool_calls":[{"name":"read_file"}]}\n' > "$ftp"
+            printf '{"type":"GENERIC","step_index":2,"content":"Showing lines 1-3 of 3\\ninvoke_subagent conversationId: %s"}\n' "$ocid" >> "$ftp"
+            printf '{"type":"PLANNER_RESPONSE","step_index":1,"created_at":"2026-12-20T10:01:00Z","model":"gemini-4-neon-medium","input_tokens":2000,"cache_read_tokens":1000,"output_tokens":200,"tool_calls":[]}\n' >> "$ftp"
+            printf '{"type":"PLANNER_RESPONSE","step_index":1,"created_at":"2026-12-20T10:00:00Z","model":"gemini-4-flash","input_tokens":99999,"cache_read_tokens":0,"output_tokens":1}\n' > "$otp"
+            st_reg=$(sh "$ar/bin/session-tokens.sh" "$ftp")
+            printf '%s' "$st_reg" | grep -q 'Tokens de la sesión: 4,300' \
+                && printf '%s' "$st_reg" | grep -q 'orígenes: 1 (sesión + 0 subagentes)' \
+                && printf '%s' "$st_reg" | grep -q 'mensajes únicos: 2' \
+                && ok 'antigravity: session-tokens.sh ignora UUIDs en read_file y conserva turnos con step_index repetido' \
+                || fail "antigravity: session-tokens.sh regresión falló ($st_reg)"
         else
             ok 'antigravity: sin python3 (Alpine) se omite el parser de session-tokens.sh'
         fi
