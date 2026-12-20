@@ -3,6 +3,22 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.5.0] — 2026-12-20
+
+### Añadido
+
+- `bin/hooks/phase-brief.sh`: al iniciar sesión (`SessionStart`, no en `--resumen` ni en subagentes `sub:*`), si existe `.git/phase-runtime/resume.md` (también fuera de ramas de trabajo, p. ej. planificación en `main` o `chore/plan-*`), emite un aviso breve indicando que hay un relevo guardado y que ejecute `/continue` (en Antigravity con `metadata.user_markdown` en `injectSteps`, y en Claude Code al inicio del brief o como aviso solo).
+
+### Corregido
+
+- `bin/hooks/on-quota-stop.sh`: prefiere `transcript.jsonl` (compacto) sobre `transcript_full.jsonl` al guardar `--transcript` en `resume.md`, y aplica antirrebote `<= 60` s para `source: hook-stop` en el mismo `HEAD` para evitar filas `quota` duplicadas en `perf-*.tsv` ante múltiples `429` encadenados.
+
+### Cambiado
+
+- `.claude/skills/continue/SKILL.md` (§1 punto 3): ante `source: hook-stop`, leer las últimas ~40 líneas del `transcript` también en `/run-epic` y `/phase` (no solo en `/plan-epic` / `/plan-phase`).
+- `.claude/skills/pause/SKILL.md` y `docs/modos.md` (§Pausa por cuota): documentar que en Google Antigravity el aviso preventivo al 90 % no aplica (solo `on-quota-stop.sh` al ocurrir el `429`) y que para ejecutar `/pause` manualmente con subagentes activos hay que detener/cancelar el turno primero.
+- `.claude/skills/plan-phase/SKILL.md` (§Antes de dar el plan por listo): cuando una fase declara resolver una fila de `.ai/BACKLOG.md`, exigir `.ai/BACKLOG.md` y `.ai/archive/BACKLOG.md` en «Modificar» y un criterio verificable en §5 de que la fila salió del backlog al cerrar la fase (#379).
+
 ## [3.4.0] — 2026-12-19
 
 ### Cambiado

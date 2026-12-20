@@ -3400,6 +3400,73 @@ test_quota_resume() {
             && grep -qF "$mtp" "$qr/.git/phase-runtime/resume.md" \
             && ok 'quota-resume: on-quota-stop guarda snapshot determinista ante 429 en Antigravity' \
             || fail "quota-resume: on-quota-stop falló en 429 Antigravity (out=$out_429)"
+
+        # 4b. Antirrebote <= 60 s para source: hook-stop en el mismo HEAD (no duplica filas quota en perf-*.tsv)
+        pf="$qr/.git/phase-runtime/perf-epic_42-tenant-subdomain.tsv"
+        q_before=$(grep -c '	quota	' "$pf" 2> /dev/null || true)
+        out_429_dup=$(printf '{"hookEventName":"Stop","conversationId":"%s","cwd":"%s","transcriptPath":"%s","terminationReason":"ERROR","error":"RESOURCE_EXHAUSTED (code 429) resets in ~2h 7m","lastUserInput":"/run-epic 42-tenant-subdomain"}' "$mcid" "$qr" "$mtp" \
+            | sh "$qr/bin/hooks/on-quota-stop.sh")
+        q_after=$(grep -c '	quota	' "$pf" 2> /dev/null || true)
+        [ "$out_429_dup" = '{}' ] && [ "$q_before" = 1 ] && [ "$q_after" = 1 ] \
+            && ok 'quota-resume: on-quota-stop aplica antirrebote <= 60 s para hook-stop en el mismo HEAD' \
+            || fail "quota-resume: antirrebote hook-stop falló (before=$q_before after=$q_after out=$out_429_dup)"
+
+        # 4c. Preferir transcript.jsonl compacto sobre transcript_full.jsonl si coexisten
+        sh "$qr/bin/resume-state.sh" clear > /dev/null
+        mtp_full="${mtp%/*}/transcript_full.jsonl"
+        printf '{"type":"USER_INPUT","source":"USER_EXPLICIT","content":"/run-epic 42-tenant-subdomain"}\n' > "$mtp_full"
+        out_full=$(printf '{"hookEventName":"Stop","conversationId":"%s","cwd":"%s","transcriptPath":"%s","terminationReason":"ERROR","error":"RESOURCE_EXHAUSTED (code 429)"}' "$mcid" "$qr" "$mtp_full" \
+            | sh "$qr/bin/hooks/on-quota-stop.sh")
+        [ "$out_full" = '{}' ] && grep -qF "transcript:** $mtp" "$qr/.git/phase-runtime/resume.md" \
+            && ! grep -qF 'transcript_full.jsonl' "$qr/.git/phase-runtime/resume.md" \
+            && ok 'quota-resume: on-quota-stop prefiere transcript.jsonl sobre transcript_full.jsonl' \
+            || fail "quota-resume: on-quota-stop no prefirió transcript.jsonl (out=$out_full)"
+
+        # 4d. Visibilidad de resume.md en phase-brief.sh (SessionStart, en rama de trabajo y fuera, agy y claude, omitido en --resumen)
+        pb_agy_work=$(printf '{"hookEventName":"SessionStart","conversationId":"%s","cwd":"%s","transcriptPath":"%s"}' "$mcid" "$qr" "$mtp" \
+            | sh "$qr/bin/hooks/phase-brief.sh")
+        printf '%s' "$pb_agy_work" | grep -q '"user_markdown"' \
+            && printf '%s' "$pb_agy_work" | grep -q '/continue' \
+            && printf '%s' "$pb_agy_work" | grep -q 'Estado de /run-epic' \
+            && ok 'quota-resume: phase-brief (agy, rama de trabajo) emite aviso de resume.md con user_markdown y brief' \
+            || fail "quota-resume: phase-brief agy en rama de trabajo falló ($pb_agy_work)"
+
+        pb_cl_work=$(printf '{"session_id":"csw","cwd":"%s"}' "$qr" | sh "$qr/bin/hooks/phase-brief.sh")
+        printf '%s' "$pb_cl_work" | grep -q 'relevo guardado' \
+            && printf '%s' "$pb_cl_work" | grep -q '/continue' \
+            && printf '%s' "$pb_cl_work" | grep -q 'Estado de /run-epic' \
+            && ok 'quota-resume: phase-brief (claude, rama de trabajo) antepone aviso de resume.md' \
+            || fail "quota-resume: phase-brief claude en rama de trabajo falló ($pb_cl_work)"
+
+        pb_compact=$(printf '{"session_id":"csw","cwd":"%s"}' "$qr" | sh "$qr/bin/hooks/phase-brief.sh" --resumen)
+        ! printf '%s' "$pb_compact" | grep -q 'relevo guardado' \
+            && printf '%s' "$pb_compact" | grep -q 'Conserva literalmente' \
+            && ok 'quota-resume: phase-brief --resumen omite aviso de resume.md' \
+            || fail "quota-resume: phase-brief --resumen no omitió aviso ($pb_compact)"
+
+        pb_agy_sub=$(printf '{"hookEventName":"SessionStart","conversationId":"%s","cwd":"%s","transcriptPath":"%s"}' "$rcid" "$qr" "$rtp" \
+            | sh "$qr/bin/hooks/phase-brief.sh")
+        [ "$pb_agy_sub" = '{}' ] \
+            && ok 'quota-resume: phase-brief omite aviso de resume.md en subagentes' \
+            || fail "quota-resume: phase-brief avisó en subagente ($pb_agy_sub)"
+
+        git switch -q main
+        pb_agy_main=$(printf '{"hookEventName":"SessionStart","conversationId":"%s","cwd":"%s","transcriptPath":"%s"}' "$mcid" "$qr" "$mtp" \
+            | sh "$qr/bin/hooks/phase-brief.sh")
+        printf '%s' "$pb_agy_main" | grep -q '"user_markdown"' \
+            && printf '%s' "$pb_agy_main" | grep -q '/continue' \
+            && ! printf '%s' "$pb_agy_main" | grep -q 'Estado de /run-epic' \
+            && ok 'quota-resume: phase-brief (agy, main) emite aviso de resume.md con user_markdown' \
+            || fail "quota-resume: phase-brief agy en main falló ($pb_agy_main)"
+
+        pb_cl_main=$(printf '{"session_id":"csm","cwd":"%s"}' "$qr" | sh "$qr/bin/hooks/phase-brief.sh")
+        printf '%s' "$pb_cl_main" | grep -q 'relevo guardado' \
+            && printf '%s' "$pb_cl_main" | grep -q '/continue' \
+            && ! printf '%s' "$pb_cl_main" | grep -q 'Estado de /run-epic' \
+            && ok 'quota-resume: phase-brief (claude, main) emite aviso de resume.md' \
+            || fail "quota-resume: phase-brief claude en main falló ($pb_cl_main)"
+
+        git switch -q epic/42-tenant-subdomain
         sh "$qr/bin/resume-state.sh" clear > /dev/null
 
         # 5. quota-update (puente statusLine de Claude Code) + aviso preventivo en budget-tracker (incluso en main) + Stop en Claude

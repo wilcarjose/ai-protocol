@@ -19,7 +19,7 @@ Argumentos opcionales (`$ARGUMENTS`: aclaración o decisión del Tech Lead al vo
 2. Contrasta siempre contra la realidad: `git status`, `git log -n 5 --oneline` y `.ai/STATE.md`.
    - Si el flujo es de ejecución (`run-epic`, `phase`, `review`) y el árbol está limpio, corre `sh bin/check-docs.sh --strict`. En planificación a medias no lo exijas antes de terminar los borradores.
    - Si la rama o el `HEAD` actual difieren de lo guardado en `resume.md`, **avisa antes de tocar nada** y pregunta qué prevalece (`AskUserQuestion` / `ask_question`).
-3. **Si `source: hook-stop` (corte abrupto por `429` o error)** y `Paso exacto` / `Notas` no bastan para saber qué se estaba haciendo (sobre todo en `/plan-epic` o `/plan-phase`): lee **sólo el final** del archivo `transcript` anotado en `resume.md` (últimas ~40 líneas con `tail`, nunca el archivo entero) para recuperar el último paso y cualquier decisión ya respondida por la persona.
+3. **Si `source: hook-stop` (corte abrupto por `429` o error)** y `Paso exacto` / `Notas` no bastan para saber qué se estaba haciendo (tanto en `/plan-epic` / `/plan-phase` como en `/run-epic` y `/phase`, donde el corte puede ocurrir justo tras una respuesta del usuario a `ask_question` o al fallar un `review` en paralelo antes de persistirse en git): lee **sólo el final** del archivo `transcript` anotado en `resume.md` (últimas ~40 líneas con `tail`, nunca el archivo entero) para recuperar el último paso y cualquier decisión ya respondida por la persona.
 4. **Si el árbol está sucio (WIP sin commitear):** inspecciona `git diff --stat` (y el diff de los archivos afectados) para confirmar si corresponde a la fila de §9 en curso o a borradores de planificación antes de editar o commitear.
 
 ## 2. Resumen y enrutamiento

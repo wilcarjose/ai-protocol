@@ -20,7 +20,32 @@ if [ "$HOOK_HARNESS" = agy ]; then
     agy_save_transcript "$TP" "$SID"
     case $AGY_ROLE in sub:*) printf '{}\n'; exit 0 ;; esac
 fi
-in_work || { [ "$HOOK_HARNESS" = agy ] && printf '{}\n'; exit 0; }
+RESUME_SYS=''; RESUME_USER=''
+if [ "${1:-}" != --resumen ] && [ -f "$R_RT/resume.md" ]; then
+    RESUME_WF=$(sed -n 's/^- \*\*workflow:\*\* //p' "$R_RT/resume.md" | head -n 1)
+    RESUME_ARGS=$(sed -n 's/^- \*\*args:\*\* //p' "$R_RT/resume.md" | head -n 1)
+    RESUME_RSN=$(sed -n 's/^- \*\*reason:\*\* //p' "$R_RT/resume.md" | head -n 1)
+    RESUME_BRANCH=$(sed -n 's/^- \*\*branch:\*\* //p' "$R_RT/resume.md" | head -n 1)
+    RESUME_SAVED=$(sed -n 's/^- \*\*saved_at:\*\* //p' "$R_RT/resume.md" | head -n 1)
+    RESUME_LABEL="${RESUME_WF:-?}"
+    [ -z "$RESUME_ARGS" ] || [ "$RESUME_ARGS" = '—' ] || RESUME_LABEL="$RESUME_LABEL $RESUME_ARGS"
+    RESUME_SYS="[ai-protocol] Hay un relevo guardado en .git/phase-runtime/resume.md (${RESUME_LABEL} · rama ${RESUME_BRANCH:-?} · motivo ${RESUME_RSN:-?} · ${RESUME_SAVED:-?}). Ejecuta /continue para retomar desde el punto exacto."
+    RESUME_USER="> **[ai-protocol]** Hay un relevo guardado (${RESUME_LABEL} · rama \`${RESUME_BRANCH:-?}\` · motivo \`${RESUME_RSN:-?}\` · ${RESUME_SAVED:-?}). Ejecuta \`/continue\` para retomar desde el punto exacto."
+fi
+
+if ! in_work; then
+    if [ -n "$RESUME_SYS" ]; then
+        if [ "$HOOK_HARNESS" = agy ]; then
+            printf '{"injectSteps":[{"systemMessage":{"systemMessage":"%s","metadata":{"user_markdown":"%s"}}}]}\n' \
+                "$(json_escape "$RESUME_SYS")" "$(json_escape "$RESUME_USER")"
+        else
+            printf '%s\n' "$RESUME_SYS"
+        fi
+    elif [ "$HOOK_HARNESS" = agy ]; then
+        printf '{}\n'
+    fi
+    exit 0
+fi
 phase_file
 if in_phase; then _e=${R_BR#phase/}; E=${_e%%/*}; FF=${_e#*/}; else E=${R_BR#epic/}; FF=; fi
 
@@ -85,4 +110,14 @@ BRIEF=$(
     if in_phase; then printf 'Sigue: primera fila pendiente; `bash bin/verify.sh --fast` por fila (phase/SKILL.md).\n'
     else printf 'Sigue: la fase activa del puntero; `bash bin/verify.sh --fast` por fila; checkpoint: `bin/perf-log.sh gate %s` y sigue.\n' "$E"; fi
 )
+if [ -n "$RESUME_SYS" ]; then
+    FULL_BRIEF="$RESUME_SYS${NL}${BRIEF}"
+    if [ "$HOOK_HARNESS" = agy ]; then
+        printf '{"injectSteps":[{"systemMessage":{"systemMessage":"%s","metadata":{"user_markdown":"%s"}}}]}\n' \
+            "$(json_escape "$FULL_BRIEF")" "$(json_escape "$RESUME_USER")"
+        exit 0
+    fi
+    printf '%s\n' "$FULL_BRIEF"
+    exit 0
+fi
 inject_msg "$BRIEF"
