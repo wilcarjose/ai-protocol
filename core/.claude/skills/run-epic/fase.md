@@ -38,5 +38,7 @@ corta una orden, no es un fallo: es `ROJO` sólo si volviendo a lanzarla con ese
 ## Modo `arreglo`
 
 Lee la ruta recibida (la sección de la revisión de tramo, o `epic-verify.txt`) y haz un `fix(<ámbito>)` por hallazgo
-bloqueante o por gate rojo, cada uno con `bash bin/verify.sh --fast`. No cierras nada ni tocas el estado de la fase.
-Devuelve `ARREGLADO <hash>`, o `STOP <FF>: …` si el arreglo choca con el alcance.
+bloqueante o por gate rojo, cada uno con `bash bin/verify.sh --fast`. Si un bloqueante apunta a archivos de una fase
+anterior que están en «No tocar» de la fase activa en `STATE.md`, el orquestador debe haberte lanzado sobre la fase
+propietaria de esos archivos; si aun así choca con el guardián, devuelve `STOP <FF>: …` indicando la fase propietaria.
+No cierras nada ni tocas el estado de la fase. Devuelve `ARREGLADO <hash>`, o `STOP <FF>: …` si el arreglo choca con el alcance.

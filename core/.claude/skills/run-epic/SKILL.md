@@ -69,7 +69,11 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
 
 `/review` en `epic/<slug>` revisa `Último revisado..HEAD` (`.claude/skills/review/SKILL.md §Tramo`; aquí, el tramo es la fase
 que acaba de cerrar) y escribe en `## Revisiones de tramo` del epic-plan. Los bloqueantes los arregla un `phase-runner` en
-modo `arreglo`; tú no tocas código.
+modo `arreglo`; tú no tocas código. **Si un bloqueante apunta a archivos creados en una fase anterior que están en
+«No tocar» de la fase actual** (p. ej. una fase final de documentación o runbook), `bin/hooks/guard-write.sh` lee la
+fase activa de `STATE.md`: apunta el arreglo a la **fase propietaria** de esos archivos (moviendo temporalmente
+`Archivo de la fase` en `STATE.md` y devolviéndolo tras `ARREGLADO`, o acotando la excepción de «No tocar» en la fase
+actual con los archivos exactos del bloqueante) antes de lanzar el `phase-runner`, evitando un `STOP & ASK` evitable.
 
 ## Última fase (`LISTA`), en este orden
 
