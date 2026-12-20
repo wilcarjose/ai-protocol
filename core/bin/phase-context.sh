@@ -22,9 +22,11 @@
 #   sin las partes de la fase.
 #
 # ◆ USO
-#   sh bin/phase-context.sh                     la fase del puntero de STATE.md
-#   sh bin/phase-context.sh <NN-slug> [<FF>]    otra fase, o la épica (una fase
-#                                               por planificar puede no existir)
+#   sh bin/phase-context.sh [--compact] [--out <ruta>] [<NN-slug> [<FF>]]
+#                                               la fase del puntero o la pedida
+#                                               (--compact omite listas ajenas
+#                                               para caber en <10KB; --out guarda
+#                                               la salida en <ruta>)
 #   sh bin/phase-context.sh --decision <texto>  el texto entero de las decisiones
 #                                               cuyo título contiene <texto>, de
 #                                               DOMAIN.md y de .ai/archive/
@@ -36,7 +38,7 @@
 set -u
 export LC_ALL=C
 
-usage() { echo 'uso: sh bin/phase-context.sh [<NN-slug> [<FF>]] | --decision <texto>' >&2; exit 2; }
+usage() { echo 'uso: sh bin/phase-context.sh [--compact] [--out <ruta>] [<NN-slug> [<FF>]] | --decision <texto>' >&2; exit 2; }
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 AI=$ROOT/.ai
 [ -f "$AI/STATE.md" ] && [ -f "$AI/DOMAIN.md" ] || { echo '✗ phase-context: no hay .ai/STATE.md ni .ai/DOMAIN.md' >&2; exit 1; }
@@ -68,10 +70,30 @@ if [ "${1:-}" = --decision ]; then
     exit 1
 fi
 
-case "${1:-}" in -*) usage ;; esac
-[ $# -le 2 ] || usage
-if [ $# -ge 1 ]; then
-    E=$1; FF=${2:-}
+COMPACT=0
+OUT=''
+POS_E=''; POS_FF=''; NPOS=0
+while [ $# -gt 0 ]; do
+    case $1 in
+        --compact) COMPACT=1; shift ;;
+        --out) [ $# -ge 2 ] && [ -n "$2" ] || usage; OUT=$2; shift 2 ;;
+        -*) usage ;;
+        *)
+            NPOS=$((NPOS + 1))
+            case $NPOS in
+                1) POS_E=$1 ;;
+                2) POS_FF=$1 ;;
+                *) usage ;;
+            esac
+            shift ;;
+    esac
+done
+if [ -n "$OUT" ]; then
+    case $OUT in /*) OUTP=$OUT ;; *) OUTP=$ROOT/$OUT ;; esac
+    mkdir -p "$(dirname "$OUTP")" 2> /dev/null || { printf '✗ phase-context: no se pudo crear %s\n' "$(dirname "$OUTP")" >&2; exit 1; }
+fi
+if [ "$NPOS" -ge 1 ]; then
+    E=$POS_E; FF=$POS_FF
     [ -d "$AI/epics/$E" ] || { printf '✗ phase-context: no existe .ai/epics/%s\n' "$E" >&2; exit 1; }
 else
     # El puntero: «- **Épica activa:** NN-slug» y «- **Fase activa:** FF», o «—».
@@ -86,6 +108,7 @@ else
     [ -z "$E" ] || [ -d "$AI/epics/$E" ] || E=''
 fi
 case "$FF" in ''|[0-9][0-9]|[0-9][0-9][a-z]) ;; *) usage ;; esac
+[ -z "$OUT" ] || exec > "$OUTP"
 NN=''; [ -z "$E" ] || NN=$(printf '%s' "$E" | cut -c1-2)
 ALL=''
 for e in "$AI"/epics/*/; do [ -d "$e" ] && { e=${e%/}; ALL="$ALL ${e##*/}"; }; done
@@ -157,7 +180,7 @@ fi
 
 # ── 4. Las decisiones ───────────────────────────────────────────────────────
 printf '\n## Decisiones (.ai/DOMAIN.md: lo decidido no se vuelve a preguntar)\n'
-awk -v nn="$NN" -v e="$E" -v ff="$FF" -v alls="$ALL " "$NOCOM"'
+awk -v nn="$NN" -v e="$E" -v ff="$FF" -v alls="$ALL " -v compact="$COMPACT" "$NOCOM"'
     # La épica de una decisión, con la regla de bin/archive-memory.sh: «fase NN/FF» o «épica NN», `NN-slug` o
     # «(NN-slug/FF)» en el título, o «Épica `NN-slug`» / «La épica `NN-slug`» al empezar el texto. Un slug cuenta si
     # es el de una carpeta de .ai/epics/.
@@ -208,12 +231,15 @@ awk -v nn="$NN" -v e="$E" -v ff="$FF" -v alls="$ALL " "$NOCOM"'
         if (nn != "") printf "\n### Decisiones de esta épica (enteras)\n\n%s", (nfull ? full : "Ninguna con su número o su slug.\n")
         printf "\n### Índice del resto (el texto: sh bin/phase-context.sh --decision \"<parte del título>\")\n\n"
         printf "%s", (idx == "" ? "Ninguna vigente.\n" : idx)
-        if (narch) printf "\nArchivadas (.ai/archive/DOMAIN.md), de épicas cerradas:\n\n%s", arch
+        if (narch) {
+            if (compact == 1) printf "\nArchivadas (.ai/archive/DOMAIN.md): %d (omite --compact para el índice).\n", narch
+            else printf "\nArchivadas (.ai/archive/DOMAIN.md), de épicas cerradas:\n\n%s", arch
+        }
     }' "$AI/DOMAIN.md"
 
 # ── 5. El backlog ───────────────────────────────────────────────────────────
 printf '\n## Backlog (.ai/BACKLOG.md: enteras las filas de la épica; del resto, una línea)\n\n'
-awk -v nn="$NN" -v e="$E" -v bk="$BK" '
+awk -v nn="$NN" -v e="$E" -v bk="$BK" -v compact="$COMPACT" '
     function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
     # Corta en un espacio, nunca a mitad de un carácter UTF-8.
     function cut(s, w,   i) { if (length(s) <= w) return s; s = substr(s, 1, w); i = w; while (i > 0 && substr(s, i, 1) != " ") i--; return (i > 0 ? substr(s, 1, i - 1) : s) "…" }
@@ -230,12 +256,16 @@ awk -v nn="$NN" -v e="$E" -v bk="$BK" '
                 || h ~ ("(^|[^0-9/])" nn "/[0-9][0-9]") || index(h, e)))
         if (mine) { full = full $0 "\n"; next }
         # Una diferida se reconoce por su condición; una abierta, por el principio del Hallazgo.
-        if (st ~ /^diferido/) dif = dif "- #" id " · " trim(f[4]) " · " trim(f[5]) " · " cut(st, 120) "\n"
-        else open = open "- #" id " · " trim(f[4]) " · " trim(f[5]) " · " st " · " cut(trim(h), 100) "\n"
+        if (st ~ /^diferido/) { ndif++; dif = dif "- #" id " · " trim(f[4]) " · " trim(f[5]) " · " cut(st, 120) "\n" }
+        else { nopen++; open = open "- #" id " · " trim(f[4]) " · " trim(f[5]) " · " st " · " cut(trim(h), 100) "\n" }
     }
     END {
         if (nn != "") printf "### Filas de esta épica\n\n%s\n", (full == "" ? "Ninguna.\n" : full)
-        printf "### Abiertas o planificadas\n\n%s\n", (open == "" ? "Ninguna.\n" : open)
-        printf "### Diferidas (su condición dice cuándo dejan de estarlo)\n\n%s\n", (dif == "" ? "Ninguna.\n" : dif)
+        if (compact == 1) {
+            printf "Otras filas en .ai/BACKLOG.md: %d abiertas/planificadas y %d diferidas (omite --compact para listarlas).\n", nopen, ndif
+        } else {
+            printf "### Abiertas o planificadas\n\n%s\n", (open == "" ? "Ninguna.\n" : open)
+            printf "### Diferidas (su condición dice cuándo dejan de estarlo)\n\n%s\n", (dif == "" ? "Ninguna.\n" : dif)
+        }
         printf "Siguiente #: %d · siguiente D: D%d (contando .ai/archive/).\n", maxb + 1, maxd + 1
     }' "$BK" "$ARC_BK" "$AI/DOMAIN.md" "$ARC_DOM"
