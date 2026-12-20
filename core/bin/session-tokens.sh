@@ -192,7 +192,6 @@ def agy_subagents(main):
     found = []
     seen = {main_cid}
     pending_types = []
-    uuid_re = re.compile(r'\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b')
     try:
         fh = open(main, encoding='utf-8', errors='replace')
     except OSError:
@@ -212,10 +211,24 @@ def agy_subagents(main):
                         tn = str(args.get('TypeName') or args.get('type_name') or '').strip('"').split(':')[-1].split('/')[-1]
                         pending_types.append(tn)
             elif j.get('type') == 'GENERIC':
-                raw = json.dumps(j)
-                if 'conversationId' not in raw and 'invoke_subagent' not in raw:
+                if not pending_types:
                     continue
-                for cid in uuid_re.findall(raw):
+                content = j.get('content')
+                text = content if isinstance(content, str) else json.dumps(content or '')
+                # Ignorar lecturas de archivos o salidas de consola que sólo mencionen UUIDs de otras sesiones
+                # (p. ej. al leer evidence/epic-tokens.txt o grep sobre logs).
+                if 'Created the following subagent:' in text:
+                    m = re.search(r'"conversationId"\s*:\s*"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"', text)
+                    cands = [m.group(1)] if m else []
+                elif re.search(r'(?m)^conversationId:\s*[0-9a-f-]{36}\s*$', text):
+                    cands = re.findall(r'(?m)^conversationId:\s*([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\s*$', text)
+                elif 'Showing lines ' in text or 'Partial read' in text or 'Command exited' in text:
+                    continue
+                elif 'conversationId' in text:
+                    cands = re.findall(r'"conversationId"\s*:\s*"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"', text)
+                else:
+                    continue
+                for cid in cands:
                     if cid in seen:
                         continue
                     tp = os.path.join(broot, cid, '.system_generated', 'logs', 'transcript.jsonl')
@@ -273,7 +286,16 @@ def build(main):
                         tname = c.get('name') or '?'
                         tools.append(tname)
                         calls[('agy', origin, j.get('step_index', idx), ti)] = tname
-                    mid = 'agy:%s:%s' % (origin, j.get('step_index', idx))
+                    # step_index puede repetirse en Antigravity (p. ej. tras reintentos o pausas): incluir
+                    # created_at y los tokens para no perder turnos distintos y seguir deduplicando líneas idénticas.
+                    mid = 'agy:%s:%s:%s:%d:%d:%d' % (
+                        origin,
+                        j.get('step_index', idx),
+                        j.get('created_at') or '',
+                        u['input_tokens'],
+                        u['output_tokens'],
+                        u['cache_read_input_tokens'],
+                    )
                     msgs[mid] = (origin, j.get('model') or '?', u, tools)
                     continue
                 # Formato Claude Code (message.usage)

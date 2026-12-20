@@ -37,8 +37,10 @@ Argumentos: `$ARGUMENTS`. Una épica que ya existe (`<NN-slug>`), un paquete de 
   corto): si el área de la épica ya tiene ámbito, úsalo. Si estrena uno (`legal`, `exports`…), regístralo tú, con su
   línea, en el commit de planificación; las fases lo usan sin registrarlo. `bin/check-plan.sh` falla (P6) con un
   ámbito que ni está registrado ni registra una fase anterior, y hacerlo al final cuesta lo de seguir 100k tokens más.
-- Lee `.ai/project/GLOSSARY.md`: los términos del negocio y su nombre en el código, que va en inglés. La épica usa
-  esos nombres y, si introduce un término, lo dice para que la fase que lo crea añada su fila.
+- **Consulta `.ai/project/GLOSSARY.md` y la hoja de ruta (`ROADMAP*.md`) de forma selectiva**: no los leas enteros
+  en el hilo principal (pueden pesar 40–120KB). Usa `grep` por los términos del área o delega el barrido a `explorer`
+  (`flash_lite`) para recibir sólo el extracto de esta épica. Los nombres del código van en inglés y, si la épica
+  introduce un término nuevo, lo indica para que la fase que lo crea añada su fila.
 - **Lee el código real** de la zona que se va a tocar y mide lo que se pueda medir (`grep`, conteos,
   `bash bin/verify.sh`). Un plan escrito sin mirar el código asume cosas falsas.
 - Si la duda es del contrato con el otro repo, lee también su código (`CLAUDE.md §El otro repositorio`). Lo que la

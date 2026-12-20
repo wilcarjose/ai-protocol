@@ -5,7 +5,7 @@
 # Cuenta las llamadas a herramientas de la sesión principal en una rama phase/<épica>/<fase> o epic/<slug> de /run-epic
 # (el contador es de la sesión: archivo budget-<sesión>) y avisa (sin bloquear) al 75 % del tope y al tope: 150 llamadas,
 # 80 si la fase es «> **Modo:** ligero». También avisa si el contexto pasa del umbral calibrado por harness: 185000 tokens
-# en Claude Code (BUDGET_MAX_CONTEXT) o 450000 en Antigravity (AGY_BUDGET_MAX_CONTEXT), mirado cada 5 llamadas.
+# en Claude Code (BUDGET_MAX_CONTEXT) o 160000 en Antigravity (AGY_BUDGET_MAX_CONTEXT), mirado cada 5 llamadas.
 # El estado vive en .git/phase-runtime/ de cada worktree: no ensucia git status.
 # Con --emit (PreInvocation en Antigravity): fast-path sin git/forks que inyecta un aviso pendiente una sola vez.
 # Fail-open: cualquier error sale 0 sin bloquear.
@@ -201,7 +201,7 @@ if [ $((N % 5)) -eq 0 ]; then
         case $TOK in ''|*[!0-9]*) TOK=0 ;; esac
         LTOK=$TOK
         [ "$PF" != 1 ] || perf_emit ctx "$SID" "$TOK" "$N"
-        if [ "$HOOK_HARNESS" = agy ]; then CTXMAX=$(cfg_num AGY_BUDGET_MAX_CONTEXT 450000)
+        if [ "$HOOK_HARNESS" = agy ]; then CTXMAX=$(cfg_num AGY_BUDGET_MAX_CONTEXT 160000)
         else CTXMAX=$(cfg_num BUDGET_MAX_CONTEXT 185000); fi
         if [ "$TOK" -gt "$CTXMAX" ] && { [ "$CTXN" -eq 0 ] || [ $((N - CTXN)) -ge 10 ]; }; then
             CTXN=$N; CAP=1

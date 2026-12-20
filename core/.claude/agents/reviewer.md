@@ -24,8 +24,8 @@ que se pretendía.
 1. La fase entera: la cabecera (Tipo, Modo, Contrato HTTP, los campos del stack, Tarea externa), los entregables,
    los archivos, los criterios de éxito, las restricciones, las decisiones y las preguntas abiertas (§8), con sus
    respuestas. Si el RESULTADO ya tiene evidencia (te lanzan desde `/close`), también.
-2. `.ai/RULES.md` y los temas de `.ai/rules/` que cita el §2 de la fase.
-3. `.ai/WORKFLOW.md`: sobre todo §Criterios de parada y §Obediencia arquitectónica.
+2. `.ai/RULES.md` (sólo secciones relevantes y `§Lista negra` si el diff no exige leerlo entero) y los temas de `.ai/rules/` que cita el §2 de la fase.
+3. `.ai/WORKFLOW.md`: sólo §Criterios de parada o §Obediencia arquitectónica si necesitas verificar una cita.
 4. `.ai/project/` (**lectura selectiva por defecto**): lee enteros únicamente `SENSITIVE-ZONES.md` y `ARCHITECTURE.md`
    (en una revisión **reducida**, sólo `SENSITIVE-ZONES.md`, y `ARCHITECTURE.md` únicamente si crea o mueve capas o
    carpetas). De `CONTRACT.md`, `DECISIONS.md`, `GLOSSARY.md`, `CROSS-CUTTING.md` y `FEATURES.md`, **no los leas

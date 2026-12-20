@@ -3,6 +3,17 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.6.0] — 2026-12-20
+
+### Corregido
+
+- `.claude/skills/run-epic/SKILL.md` (`§Revisión`) y `.claude/skills/run-epic/fase.md` (`§Modo arreglo`): cuando un bloqueante de la revisión de tramo apunta a archivos creados en una fase anterior que están en «No tocar» de la fase actual, el orquestador lanza el `phase-runner` en modo `arreglo` contra la fase propietaria de esos archivos (o con la excepción explícita), evitando choques con `guard-write.sh` y `STOP & ASK` innecesarios (#381).
+- `.claude/skills/plan-phase/SKILL.md` (`§Criterios de éxito`): cuando una fase crea o modifica un spec E2E y el runner lo soporta, el criterio de §5 se escribe directamente con `--repeat-each=5` para verificarlo en la primera pasada (#382).
+- `bin/session-tokens.sh`: en Antigravity, `agy_subagents()` sólo enlaza subagentes reales de `invoke_subagent` (no UUIDs leídos en `evidence/epic-tokens.txt` o salidas de consola), y la clave de deduplicación incluye `created_at` y contadores de tokens para no descartar turnos distintos que comparten `step_index`.
+- `bin/hooks/budget-tracker.sh`: baja el umbral por defecto `AGY_BUDGET_MAX_CONTEXT` de `450000` a `160000` para avisar antes de llegar a contextos de 200k–320k en Antigravity.
+- `bin/phase-context.sh`: añade `--compact` (mantiene las filas de la épica y sustituye las listas ajenas de `BACKLOG.md` y del índice de decisiones archivadas por su recuento, evitando el truncamiento de ~10KB en Antigravity) y `--out <ruta>` (escribe la salida completa en archivo).
+- `.agents/agents/reviewer.md`, `.claude/agents/reviewer.md`, `.claude/skills/run-epic/SKILL.md`, `.claude/skills/run-epic/fase.md` y `.claude/skills/plan-epic/SKILL.md`: reduce la carga de contexto en Antigravity (diffs por archivo en `reviewer` sin releer `WORKFLOW.md`/`RULES.md` completos ni `steps/*/output.txt`; revisión secuencial sin `reviewer` en paralelo; sin lanzar `phase-runner` de la fase siguiente en el mismo turno que un reintento tras `ROJO`; orquestador ligero `<50k`; `phase-context.sh --compact` en `fase.md`; lectura selectiva de `GLOSSARY.md` y `ROADMAP*.md` en `plan-epic`).
+
 ## [3.5.0] — 2026-12-20
 
 ### Añadido
