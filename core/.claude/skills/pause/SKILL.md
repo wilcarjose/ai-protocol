@@ -42,3 +42,7 @@ Responde en 4–6 líneas con:
 - indicación clara: **abre una sesión nueva cuando se restablezca la cuota y ejecuta `/continue`**.
 
 No lances `/end-session` si el Tech Lead quiere conservar la sesión, ni programes temporizadores para esperar el reset (`phase/SKILL.md §Paso 0`).
+
+> **Nota para Google Antigravity:**
+> - El aviso preventivo al 90 % (`budget-tracker.sh` + `statusLine`) solo existe en Claude Code; en Antigravity no hay API de cuota previa y la protección automática es el hook `Stop` silencioso (`on-quota-stop.sh`) al ocurrir el `429` (verificable con `sh bin/resume-state.sh show`).
+> - Si quieres ejecutar `/pause` manualmente mientras hay subagentes corriendo, detén/cancela el turno primero para que `/pause` no quede encolado (solo funciona si aún queda cuota; si ya saltó `429`, basta abrir sesión nueva y ejecutar `/continue`).

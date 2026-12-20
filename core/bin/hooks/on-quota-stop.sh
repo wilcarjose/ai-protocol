@@ -94,15 +94,26 @@ fi
 
 [ -n "$REASON" ] || stop_exit
 
-# No pisar un resume.md recién guardado por la propia IA (≤ 180 s).
+# No pisar un resume.md recién guardado por la propia IA (≤ 180 s) ni duplicar
+# filas quota ante múltiples 429 encadenados en el mismo HEAD (≤ 60 s).
 RF="$R_RT/resume.md"
-if [ -f "$RF" ] && grep -q '^- \*\*source:\*\* agent$' "$RF" 2> /dev/null; then
+if [ -f "$RF" ]; then
     SAVED_EP=$(sed -n 's/^- \*\*saved_epoch:\*\* //p' "$RF" | head -n 1)
     case $SAVED_EP in
         ''|*[!0-9]*) ;;
         *)
-            if [ "$NOW" -gt 0 ] && [ $((NOW - SAVED_EP)) -le 180 ]; then
-                stop_exit
+            if [ "$NOW" -gt 0 ]; then
+                if grep -q '^- \*\*source:\*\* agent$' "$RF" 2> /dev/null \
+                    && [ $((NOW - SAVED_EP)) -le 180 ]; then
+                    stop_exit
+                elif grep -q '^- \*\*source:\*\* hook-stop$' "$RF" 2> /dev/null \
+                    && [ $((NOW - SAVED_EP)) -le 60 ]; then
+                    CUR_HEAD=$(git -C "$R_TOP" rev-parse --short HEAD 2> /dev/null || printf '')
+                    SAVED_HEAD=$(sed -n 's/^- \*\*head:\*\* //p' "$RF" | head -n 1)
+                    if [ -n "$CUR_HEAD" ] && [ "$CUR_HEAD" = "$SAVED_HEAD" ]; then
+                        stop_exit
+                    fi
+                fi
             fi ;;
     esac
 fi
@@ -162,6 +173,12 @@ if [ "$QFRESH" = 1 ]; then
 fi
 NEXT="Ejecutar /continue en una sesión nueva tras restablecerse la cuota; contrastar git status y la cola del transcript si había trabajo sin commitear."
 
+SAVE_TP=${TP:-}
+case $SAVE_TP in
+    */transcript_full.jsonl)
+        [ ! -s "${SAVE_TP%/*}/transcript.jsonl" ] || SAVE_TP=${SAVE_TP%/*}/transcript.jsonl ;;
+esac
+
 if [ -f "$R_TOP/bin/resume-state.sh" ]; then
     sh "$R_TOP/bin/resume-state.sh" save \
         --source hook-stop \
@@ -172,7 +189,7 @@ if [ -f "$R_TOP/bin/resume-state.sh" ]; then
         --step "$STEP" \
         --notes "$NOTES" \
         --next "$NEXT" \
-        --transcript "${TP:-}" > /dev/null 2>&1 || true
+        --transcript "$SAVE_TP" > /dev/null 2>&1 || true
 fi
 
 if in_work && perf_on; then
