@@ -43,11 +43,15 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
 1. **Un solo `phase-runner` activo a la vez.** Antes de lanzar o relanzar un `phase-runner` (fase nueva o reintento tras
    `STOP`, `ROJO` o salida parcial), en clientes con subagentes persistentes (Antigravity) comprueba
    `manage_subagents(Action: "list")` y asegúrate de que no quede ningún `phase-runner` en ejecución; si el anterior sigue
-   activo, mátalo (`manage_subagents(Action: "kill", ConversationIds: [...])`) antes de invocar uno nuevo. Registra el
+   activo, mátalo (`manage_subagents(Action: "kill", ConversationIds: [...])`) antes de invocar uno nuevo. **Nunca lances
+   un `phase-runner` de la fase siguiente en el mismo turno que un reintento de la anterior** (evita colisiones
+   concurrentes de tests/BD). Registra el
    `conversationId` del `phase-runner` activo de la fase e **ignora** (anotándolo en el aviso si llega) cualquier mensaje
    tardío de un `conversationId` distinto al activo o que llegue mientras haya una pregunta de `STOP`/`ROJO` pendiente de
    respuesta del usuario: nunca avances a la fase siguiente con una pregunta abierta.
-2. `inicio` = `git rev-parse --short HEAD`. Lanza `Agent(subagent_type: phase-runner)` (en Antigravity, `invoke_subagent` con `TypeName: "phase-runner"`, en el mismo árbol; no uses `run_workflow` para el bucle, porque impide preguntar ante un `STOP`; si la fase lleva `> **Modo:** ligero` o es documental/mecánica y el orquestador corre en un modelo de mayor coste o cuota restringida como `Neon` o `Claude`, pasa `Model: "flash"` explícitamente y deja `inherit` en el resto, o corre el `/run-epic` completo en `Gemini 4 Hydrogen (Medium)`) con la línea
+2. **Orquestador ligero (<50k tokens) y modelo adecuado.** No leas enteros `epic-plan.md`, `phase-XX.md` ni `epic-pr.md`
+   en el hilo principal (en Antigravity la caché expira tras esperas >60–120s: cada fallo re-lee todo el contexto del
+   orquestador). `inicio` = `git rev-parse --short HEAD`. Lanza `Agent(subagent_type: phase-runner)` (en Antigravity, `invoke_subagent` con `TypeName: "phase-runner"`, en el mismo árbol; no uses `run_workflow` para el bucle, porque impide preguntar ante un `STOP`; como `phase-runner` usa `model: inherit`, corre `/run-epic` en **Medium** y pasa `Model: "flash"` explícitamente en fases con `> **Modo:** ligero` o documentales/mecánicas) con la línea
    `épica <slug> · fase <FF> · inicio <hash> · última: sí|no · modo: fase`.
 3. Según la **primera palabra** de la respuesta (del `phase-runner` activo):
    - **`HECHA`** → revisa el tramo (§Revisión) **sólo** si el tramo acumulado desde `Último revisado` (o el `merge-base` con `origin/main`) alcanza `EPIC_REVIEW_MAX_FILES` (40 archivos; en Antigravity, `AGY_EPIC_REVIEW_MAX_FILES`, 80) o si `sh bin/review-route.sh <base>` reporta rutas sensibles/migración destructiva; si no, acumula la fase en el tramo y sigue sin revisión intermedia (se revisa en el siguiente corte o en `LISTA`). Cuando revisa y hay bloqueantes: `phase-runner` en modo `arreglo` con la ruta de esa sección, seguimiento, y anota `Último revisado`.
@@ -68,7 +72,8 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
 ## Revisión (modo tramo)
 
 `/review` en `epic/<slug>` revisa `Último revisado..HEAD` (`.claude/skills/review/SKILL.md §Tramo`; aquí, el tramo es la fase
-que acaba de cerrar) y escribe en `## Revisiones de tramo` del epic-plan. Los bloqueantes los arregla un `phase-runner` en
+que acaba de cerrar) y escribe en `## Revisiones de tramo` del epic-plan. **No lances varios `reviewer` en paralelo**:
+haz una sola revisión secuencial por tramo para no disparar `429`/cuota simultáneos ni perder el trabajo de todos a la vez. Los bloqueantes los arregla un `phase-runner` en
 modo `arreglo`; tú no tocas código. **Si un bloqueante apunta a archivos creados en una fase anterior que están en
 «No tocar» de la fase actual** (p. ej. una fase final de documentación o runbook), `bin/hooks/guard-write.sh` lee la
 fase activa de `STATE.md`: apunta el arreglo a la **fase propietaria** de esos archivos (moviendo temporalmente
