@@ -9,6 +9,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 
 - `.claude/skills/plan-phase/SKILL.md` (`§Antes de dar el plan por listo`): en entregables que encadenan «mutar una lista → seleccionar el elemento actualizado», comprobar si el proveedor de selección lee una lista de un estado o cierre de render previo e incluirlo en `§4 Modificar` (#384).
 - `.claude/skills/review-epic/SKILL.md` (`§4` y `§5`): al elegir la opción **a)** (épica de corrección), anotar en `.ai/STATE.md §Bloqueo activo` el siguiente paso y sus filas de backlog (conservando `**Ninguno.**` delante y sin citar ids `D<n>`, por `bin/check-docs.sh`), incluir `.ai/STATE.md` en los archivos editables y en el commit, e imprimir el `/plan-epic` sugerido en el cierre (#385).
+- `.claude/skills/plan-epic/SKILL.md` (inicio): sin argumentos ni épica activa, leer `## Revisión de la épica` de la última épica `CERRADA` de `.ai/STATE.md §Mapa de fases`; si eligió opción **a)** y sus filas `Revisión de la épica <NN>` siguen abiertas sin `Destino`, proponer esa épica de corrección antes de preguntar (#386).
 
 ## [3.6.0] — 2026-12-20
 
