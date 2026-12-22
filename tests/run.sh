@@ -1227,11 +1227,20 @@ test_verify_deps() {
         && git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false commit -q -m 'feat: a'
     # shellcheck disable=SC2034  # RELATED lo lee related_gate
     RELATED=HEAD~1; o2=$(related_gate)
+    mkdir -p bin tests/bin && printf '#!/bin/sh\n' > bin/e2e-services.sh && printf 'x\n' > tests/bin/e2e-services.test.ts && git add -A \
+        && git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false commit -q -m 'test: bin script'
+    printf '# change\n' >> bin/e2e-services.sh && git add -A \
+        && git -c user.name=kit -c user.email=kit@example.invalid -c commit.gpgsign=false commit -q -m 'fix: e2e-services'
+    # shellcheck disable=SC2034  # RELATED lo lee related_gate
+    RELATED=HEAD~1; o3=$(related_gate)
     unset -f npx; cd "$ROOT" || true
     if [ "$o1" = 'sin archivos de código: nada que probar' ] && printf '%s\n' "$o2" | grep -qE '^npx (--no-install jest --ci --passWithNoTests --findRelatedTests|vitest related) src/a\.ts( --run --reporter=dot --passWithNoTests)?$' \
         && ! printf '%s\n' "$o2" | grep -q README; then
         ok 'verify.sh --related: sin archivos de código, «nada que probar»; con un .ts, sólo ese archivo va a la herramienta de tests relacionados'
     else fail "verify.sh related_gate: «$o1» / «$o2»"; fi
+    if printf '%s\n' "$o3" | grep -qE '^npx (--no-install jest --ci --passWithNoTests --runTestsByPath|vitest run) tests/bin/e2e-services\.test\.ts( --reporter=dot --passWithNoTests)?$'; then
+        ok 'verify.sh --related: un cambio en bin/<script>.sh ejecuta tests/bin/<script>.test.*'
+    else fail "verify.sh related_gate bin/: «$o3»"; fi
     rm -rf "$d/node_modules"
     # shellcheck disable=SC2086  # $t es vacío o «timeout 30»
     out=$(cd "$d" && $t sh bin/verify.sh --fast < /dev/null 2>&1); rc=$?

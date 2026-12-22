@@ -21,8 +21,9 @@ corta una orden, no es un fallo: es `ROJO` sólo si volviendo a lanzarla con ese
    (`feat(<ámbito>): …`; los commits de fase no llevan `phase-<NN>-<FF>`, sólo el de cierre). Las filas que ya tienen
    commit (`git log --oneline <inicio>..HEAD`, y `origin/main..HEAD` si reanudas) no se repiten: así se reanuda.
 4. Con las filas hechas, `bash bin/verify.sh --fast --related <inicio>`. Si la fase cambia un módulo, hook, contexto o
-   componente compartido que otros tests montan (y `--related` no los alcanza o el stack no lo soporta), corre también
-   la suite de las carpetas consumidoras antes de cerrar. Si sale rojo por algo de esta fase, se arregla
+   componente compartido que otros tests montan (y `--related` no los alcanza o el stack no lo soporta), o un script de
+   `bin/` con tests fuera de `tests/bin/<script>.test.*` (o en un stack sin `--related`), corre también esos tests o la
+   suite de las carpetas consumidoras antes de cerrar. Si sale rojo por algo de esta fase, se arregla
    aquí (`fix(<ámbito>)`). Si el arreglo exige tocar un archivo de «No tocar» o de una fase cerrada: `STOP`.
 5. **Cada casilla de §5, literal** (`.ai/WORKFLOW.md §Un criterio de éxito no se puede cumplir`); la salida de más de 40
    líneas, a `.ai/epics/<slug>/evidence/<FF>-<nombre>.txt`. Marca las casillas y escribe el RESULTADO
