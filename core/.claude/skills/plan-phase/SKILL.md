@@ -182,9 +182,11 @@ búsquedas y las mediciones que escriben archivos).
      que la crea. Si no existe, entra en los «Archivos» de esta fase o se corrige la anterior.
    - **Un criterio que afirma algo del contenido de la salida de una orden** lleva la opción que la imprime
      (`--reporter=verbose` de Vitest nombra los casos; el por defecto, no) y se ejecuta una vez para verlo.
-   - **Un entregable que cambia de dónde o cómo una función lee su entrada, lo que devuelve (un campo nuevo en un
-     objeto que un test compara con `toEqual`) o el entorno de los tests** se contrasta con los tests que ya tiene
-     esa función (`grep` de su nombre; una factoría de test o un ayudante compartido de los E2E **es** una función):
+   - **Un entregable que cambia de dónde o cómo una función lee su entrada, añade o endurece validación de esquema en
+     tiempo de ejecución, cambia lo que devuelve (un campo nuevo en un objeto que un test compara con `toEqual`) o el
+     entorno de los tests** se contrasta con los tests que ya tiene esa función y con los de sus **llamadores, mocks y
+     fixtures** en `tests/` (`grep` de su nombre; una factoría de test o un ayudante compartido de los E2E **es** una
+     función):
      los que fallarían no se modifican para que pase el cambio (`CLAUDE.md §Cosas que no se hacen`). El §2 nombra los
      que no pueden cambiar y el entregable se escribe para cumplirlos; si no se puede, lo decide el Tech Lead
      (`.ai/WORKFLOW.md §Un test existente tendría que cambiar`) y se le pregunta ahora, no en el Paso A: el §7 cita

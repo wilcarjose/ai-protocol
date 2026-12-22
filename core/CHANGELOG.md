@@ -15,6 +15,7 @@ etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, ar
 
 - `.claude/skills/plan-phase/SKILL.md` (`§Antes de dar el plan por listo`): amplía la regla de `#379` al cerrar filas de `.ai/BACKLOG.md` para incluir `.ai/STATE.md` si la fila es de un repo hermano y exigir que los `grep` de `| cerrado` de §5 apunten a `.ai/archive/BACKLOG.md` y no a `.ai/BACKLOG.md` (#387).
 - `.claude/skills/run-epic/fase.md` (`§Modo fase`, paso 4): amplía la nota de `#371` para incluir scripts de `bin/` con tests fuera de `tests/bin/<script>.test.*` (o en un stack sin `--related`) (#388).
+- `.claude/skills/plan-phase/SKILL.md` (`§Antes de dar el plan por listo`): amplía la regla de cambios en funciones existentes para incluir cuando se añade o endurece validación de esquema en tiempo de ejecución y exigir buscar sus llamadores, mocks y fixtures en `tests/` (#389).
 
 ## [3.6.0] — 2026-12-20
 
