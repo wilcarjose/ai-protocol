@@ -241,7 +241,7 @@ búsquedas y las mediciones que escriben archivos).
      `.ai/rules/tests.md`, el §5 no la escribe así.
    - **Las filas `diferido` de `.ai/BACKLOG.md`, de todas las áreas, contra lo que la fase construye.** La que su
      fase cumple deja de estar diferida: entra en la fase o se nombra en lo que ésta deja fuera.
-   - **Cuando una fase declara resolver una fila de `.ai/BACKLOG.md`**, incluye `.ai/BACKLOG.md` y `.ai/archive/BACKLOG.md` en «Modificar» y un criterio verificable en §5 de que la fila salió del backlog al cerrar la fase.
+   - **Cuando una fase declara resolver una fila de `.ai/BACKLOG.md`**, incluye `.ai/BACKLOG.md` y `.ai/archive/BACKLOG.md` en «Modificar» (y `.ai/STATE.md` si la fila es de un repo hermano: actualiza `Pendientes en otros repos`) y un criterio verificable en §5 de que la fila salió del backlog al cerrar la fase; los `grep` de `| cerrado` de §5 apuntan a `.ai/archive/BACKLOG.md`, nunca a `.ai/BACKLOG.md` (`bin/check-docs.sh` prohíbe filas cerradas allí).
    - **Una fase que cambia una invariante** (quién puede ser `owner`, cuántos hay) lista las Actions, los Requests y
      los tests que ya la escriben o la suponen (`grep` de su nombre) y decide cuáles toca. Y **cada fila abierta de
      `.ai/BACKLOG.md` cuyo `Destino` es la épica de la fase, o cuyo Hallazgo nombra la fase**, sale en un entregable
