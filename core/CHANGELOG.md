@@ -3,6 +3,26 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.8.0] — 2026-12-22
+
+Optimizaciones de consumo de tokens en planificación y ejecución, y correcciones de telemetría detectadas en la auditoría real de `base-api` (42–44), `base-web` (45–48) y `base-app` (12–17).
+
+### Añadido
+
+- `.claude/skills/plan-phase/checklist.md`: extrae el anexo de viñetas de medición de `plan-phase/SKILL.md §Antes de dar el plan por listo` sin perder ninguna regla, para leerlo una sola vez al cerrar el borrador (o delegar los `grep` a `explorer`).
+
+### Cambiado
+
+- `.agents/agents/phase-runner.md`, `.claude/agents/phase-runner.md`, `.claude/skills/run-epic/SKILL.md`, `.claude/skills/plan-epic/SKILL.md` y `.claude/skills/phase/SKILL.md`: usan `sh bin/phase-context.sh --compact` por defecto (antes sólo `run-epic/fase.md` lo pedía, con 0 % de adopción real en sesiones post-3.6.0) y `phase-runner` evita relecturas redundantes de `STATE.md`, `phase-<FF>.md` o `schema.d.ts`.
+- `.claude/skills/plan-phase/SKILL.md`: reduce su tamaño inicial a la mitad moviendo el anexo de medición a `checklist.md` (mantiene todos los encabezados, citas y referencias cruzadas).
+- `.claude/skills/plan-epic/SKILL.md`: prohíbe leer enteros `ROADMAP*.md`, `CONTRACT.md`, `FEATURES.md` y `GLOSSARY.md` (siempre `grep` o rango de líneas) y recomienda agrupar preguntas a la persona al inicio para evitar invalidaciones de caché implícita en Antigravity tras pausas ≥55–60 s.
+- `.claude/skills/run-epic/SKILL.md`: recomienda correr `/run-epic` en **Medium** (no **High**) en épicas `*-corrections` o acotadas, y pedir al `reviewer` `git diff --stat` primero antes del diff por archivo.
+
+### Corregido
+
+- `bin/perf-log.sh`: acorta la ventana de gracia de atribución de `phase-runner` de `close + 300 s` a `close + 30 s` y exige que el runner haya empezado antes (o en) el commit `close` de esa fase, evitando que la fase anterior absorba los ejecutores de la siguiente.
+- `bin/hooks/budget-tracker.sh` (`perf_close_t0`): en Antigravity detecta también `exitCode`/`exit_code` distinto de cero y `status: "ERROR"|"FAILED"` (además de `error`), no sólo `json_str error`.
+
 ## [3.7.0] — 2026-12-22
 
 ### Añadido

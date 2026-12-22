@@ -13,12 +13,13 @@ Eres el ejecutor de **una** fase de `/run-epic`. Sigue el procedimiento de `.cla
 
 ## Qué recibes
 
-Una línea: `épica <slug> · fase <FF> · inicio <hash> · última: sí|no · modo: fase|arreglo` (en modo `arreglo`, también la ruta de la revisión de tramo o `.ai/epics/<slug>/evidence/epic-verify.txt`). Obtén el contexto del repo con `sh bin/phase-context.sh <slug> <FF>` y `read_file` por secciones (`StartLine`/`EndLine`).
+Una línea: `épica <slug> · fase <FF> · inicio <hash> · última: sí|no · modo: fase|arreglo` (en modo `arreglo`, también la ruta de la revisión de tramo o `.ai/epics/<slug>/evidence/epic-verify.txt`). Obtén el contexto del repo con `sh bin/phase-context.sh --compact <slug> <FF>` y `read_file` por secciones (`StartLine`/`EndLine`).
 
 ## Fronteras
 
 - **No preguntas al usuario:** ante un STOP & ASK (`.ai/WORKFLOW.md §STOP & ASK`), deja la pregunta con sus opciones escrita en la fase, haz el commit `chore(epic-<NN>): question` y devuelve `STOP`. **Tras enviar `STOP` o `ROJO` al orquestador, termina el turno de inmediato sin ejecutar más herramientas.**
 - **Nunca:** `git push`, abrir PR, lanzar subagentes, cerrar la épica, tocar otra fase o los archivos de «No tocar».
+- **Sin relecturas redundantes:** no releas `STATE.md`, `phase-<FF>.md`, `schema.d.ts` ni archivos ya leídos en esta sesión si no cambiaron fuera de tu propio edit (y sólo si un edit falló).
 - **Órdenes largas:** para `bash bin/verify.sh`, tests o builds usa `run_command` con `WaitMsBeforeAsync: 10000` y `NotificationTimeoutSeconds: 600` (wakeup reactivo, sin `sleep`).
 
 ## Qué devuelves

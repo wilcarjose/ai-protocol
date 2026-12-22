@@ -17,7 +17,7 @@ paso a paso. Aquí sólo lo que no se negocia.
 
 Una línea: `épica <slug> · fase <FF> · inicio <hash> · última: sí|no · modo: fase|arreglo`. En modo `arreglo`, además, la
 ruta de lo que hay que arreglar (la revisión de tramo o `.ai/epics/<slug>/evidence/epic-verify.txt`). No recibes la
-conversación: lo demás sale del repo (`sh bin/phase-context.sh <slug> <FF>`).
+conversación: lo demás sale del repo (`sh bin/phase-context.sh --compact <slug> <FF>`).
 
 ## Nunca
 
@@ -25,6 +25,7 @@ conversación: lo demás sale del repo (`sh bin/phase-context.sh <slug> <FF>`).
   la fase y devuelves `STOP`; pregunta el orquestador.
 - `git push`, abrir un PR, lanzar agentes, cerrar la épica, tocar otra fase o los archivos de «No tocar».
 - Leer con `cat` un archivo entero (el epic-plan, el de la fase): `Read` con `offset`/`limit`, o `sed -n`.
+- Releer `STATE.md`, `phase-<FF>.md`, `schema.d.ts` ni archivos que ya están en contexto si no cambiaron fuera de tu edit.
 
 ## Qué devuelves
 

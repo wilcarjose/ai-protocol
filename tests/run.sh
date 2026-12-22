@@ -2454,16 +2454,18 @@ E"
     {
         printf '%s\tctx\tsp\t60000\t5\t-\n%s\tctx\tsp\t90000\t10\t-\n' "$((t - 550))" "$((t - 310))"
         printf '%s\tagent\tsp\tphase-runner\tclaude-sonnet-5-5\t120/5000/150000\n' "$((t - 290))"
+        printf '%s\tagent\tsp\tphase-runner\tclaude-sonnet-5-5\t10/50/10000\n' "$((t - 270))"
+        printf '%s\tagent\tsp\tphase-runner\tclaude-sonnet-5-5\t10/800/40000\n' "$((t - 170))"
         printf '%s\tagent\tsp\treviewer\tm\t10/20\n' "$((t - 280))"
     } >> "$TSV"
     rep=$(sh "$PL" report 05-perf)
     if printf '%s\n' "$rep" | grep -q '^| 05-01 | .*| 5m00s | 2 | 2m00s/5000/150000 |$' \
-        && printf '%s\n' "$rep" | grep -q '^| 05-02 .*| 1 | — |$' \
-        && printf '%s\n' "$rep" | grep -q '^| phase-runner | 1 | claude-sonnet-5-5 | 2m00s | 5000 | 150000 |$' \
+        && printf '%s\n' "$rep" | grep -q '^| 05-02 | .*| 1m40s | 1 | 0m10s/800/40000 |$' \
+        && printf '%s\n' "$rep" | grep -q '^| phase-runner | 3 | claude-sonnet-5-5 | 2m20s | 5850 | 150000 |$' \
         && printf '%s\n' "$rep" | grep -q '^| reviewer | 1 | m | 0m10s | 20 | — |$' \
-        && printf '%s\n' "$rep" | grep -q 'del mayor ejecutor: 150000 tokens' && printf '%s\n' "$rep" | grep -q '^| 05-02 | .*| 1m40s | 1 |' \
+        && printf '%s\n' "$rep" | grep -q 'del mayor ejecutor: 150000 tokens' \
         && printf '%s\n' "$rep" | grep -q '^| bin/verify.sh --fast | 1 | 0m0[2-5]s | 0m0[2-5]s | 1 |$' && printf '%s\n' "$rep" | grep -q '^| reviewer | 1 | claude-sonnet-5-5 | 1m11s | 420 | 90015 |$' \
-        && printf '%s\n' "$rep" | grep -q 'relevos: 4'; then ok 'perf-log report: fases entre start/resume y close, scripts, agentes y eventos'
+        && printf '%s\n' "$rep" | grep -q 'relevos: 4'; then ok 'perf-log report: fases entre start/resume y close, atribución de phase-runner por inicio real, scripts, agentes y eventos'
     else fail 'perf-log report: tabla inesperada'; printf '%s\n' "$rep" | sed 's/^/      /'; fi
     # un «close fix» no es una fase; y otra épica cerrada en main no entra en el reporte de la 02
     gc $((t - 50)) 'chore(phase-05-02): close fix'
@@ -3331,10 +3333,20 @@ test_antigravity() {
             | sh "$ar/bin/hooks/guard-bash.sh" > /dev/null
         printf '{"hookEventName":"PostToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"pfb1","name":"run_command"}}' "$pfb_cid" "$ar" "$pfb_tp" \
             | sh "$ar/bin/hooks/budget-tracker.sh" > /dev/null
+        # exitCode distinto de 0 en PostToolUse de Antigravity debe registrar RC=1 (exitCode 0 deja RC=0)
+        printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"pfb2","name":"run_command","args":{"CommandLine":"sh bin/check-docs.sh --strict"}}}' "$pfb_cid" "$ar" "$pfb_tp" \
+            | sh "$ar/bin/hooks/guard-bash.sh" > /dev/null
+        printf '{"hookEventName":"PostToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"pfb2","name":"run_command"},"exitCode":1}' "$pfb_cid" "$ar" "$pfb_tp" \
+            | sh "$ar/bin/hooks/budget-tracker.sh" > /dev/null
+        printf '{"hookEventName":"PreToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"pfb3","name":"run_command","args":{"CommandLine":"sh bin/check-docs.sh --strict"}}}' "$pfb_cid" "$ar" "$pfb_tp" \
+            | sh "$ar/bin/hooks/guard-bash.sh" > /dev/null
+        printf '{"hookEventName":"PostToolUse","conversationId":"%s","cwd":"%s","transcriptPath":"%s","toolCall":{"id":"pfb3","name":"run_command"},"exitCode":0}' "$pfb_cid" "$ar" "$pfb_tp" \
+            | sh "$ar/bin/hooks/budget-tracker.sh" > /dev/null
         printf '%s' "$out_rfb" | grep -q '"decision":"deny"' \
             && grep -q "	script	$pfb_cid	bin/verify.sh --fast	" "$ar/.git/phase-runtime/perf-phase_01-demo_01.tsv" \
-            && ok 'antigravity: respaldo por firmas del prompt inicial (revisión+base / modo: arreglo)' \
-            || fail "antigravity: respaldo por firmas del prompt falló (out_rfb=$out_rfb)"
+            && awk -F '\t' -v sid="$pfb_cid" '$2 == "script" && $3 == sid && $4 == "bin/check-docs.sh --strict" { if ($6 == 1) f=1; if ($6 == 0) z=1 } END { exit !(f && z) }' "$ar/.git/phase-runtime/perf-phase_01-demo_01.tsv" \
+            && ok 'antigravity: respaldo por firmas del prompt inicial y RC=1/0 por exitCode en budget-tracker' \
+            || fail "antigravity: respaldo por firmas del prompt o RC por exitCode falló (out_rfb=$out_rfb)"
     )
 }
 

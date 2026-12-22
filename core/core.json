@@ -1,6 +1,6 @@
 {
   "name": "core",
-  "version": "3.7.0",
+  "version": "3.8.0",
   "files": [
     ".agents/agents/explorer.md",
     ".agents/agents/medidor.md",
@@ -23,6 +23,7 @@
     ".claude/skills/phase/cierre.md",
     ".claude/skills/plan-epic/SKILL.md",
     ".claude/skills/plan-phase/SKILL.md",
+    ".claude/skills/plan-phase/checklist.md",
     ".claude/skills/protocol-upgrade/SKILL.md",
     ".claude/skills/review-epic/SKILL.md",
     ".claude/skills/review/SKILL.md",
