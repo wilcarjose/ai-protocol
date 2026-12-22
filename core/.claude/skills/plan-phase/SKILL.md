@@ -182,9 +182,11 @@ búsquedas y las mediciones que escriben archivos).
      que la crea. Si no existe, entra en los «Archivos» de esta fase o se corrige la anterior.
    - **Un criterio que afirma algo del contenido de la salida de una orden** lleva la opción que la imprime
      (`--reporter=verbose` de Vitest nombra los casos; el por defecto, no) y se ejecuta una vez para verlo.
-   - **Un entregable que cambia de dónde o cómo una función lee su entrada, lo que devuelve (un campo nuevo en un
-     objeto que un test compara con `toEqual`) o el entorno de los tests** se contrasta con los tests que ya tiene
-     esa función (`grep` de su nombre; una factoría de test o un ayudante compartido de los E2E **es** una función):
+   - **Un entregable que cambia de dónde o cómo una función lee su entrada, añade o endurece validación de esquema en
+     tiempo de ejecución, cambia lo que devuelve (un campo nuevo en un objeto que un test compara con `toEqual`) o el
+     entorno de los tests** se contrasta con los tests que ya tiene esa función y con los de sus **llamadores, mocks y
+     fixtures** en `tests/` (`grep` de su nombre; una factoría de test o un ayudante compartido de los E2E **es** una
+     función):
      los que fallarían no se modifican para que pase el cambio (`CLAUDE.md §Cosas que no se hacen`). El §2 nombra los
      que no pueden cambiar y el entregable se escribe para cumplirlos; si no se puede, lo decide el Tech Lead
      (`.ai/WORKFLOW.md §Un test existente tendría que cambiar`) y se le pregunta ahora, no en el Paso A: el §7 cita
@@ -202,6 +204,9 @@ búsquedas y las mediciones que escriben archivos).
      cruza el dato (un `z.object` descarta en silencio la clave que no conoce).
    - **Un entregable que cambia lo que muestra una página o un componente** comprueba que quien le pasa el dato (la
      página o el layout que lo llama) está en «Archivos» y cuenta en el tope.
+   - **Un entregable que encadena «mutar una lista → seleccionar el elemento actualizado»** comprueba si el proveedor
+     de selección lee una lista de un estado o cierre de render previo; si puede quedar obsoleta en esa llamada
+     síncrona, ese archivo entra en «Modificar».
    - **Un entregable que añade, mueve o sustituye una pieza de una pantalla** dice en el §3 su sitio respecto a
      vecinos con nombre (no «arriba» a secas), qué queda de lo que la rodeaba y en qué orden, y de dónde sale cada
      texto (si se copian de otro sitio, cuáles faltan allí y quién los escribe).
@@ -238,7 +243,7 @@ búsquedas y las mediciones que escriben archivos).
      `.ai/rules/tests.md`, el §5 no la escribe así.
    - **Las filas `diferido` de `.ai/BACKLOG.md`, de todas las áreas, contra lo que la fase construye.** La que su
      fase cumple deja de estar diferida: entra en la fase o se nombra en lo que ésta deja fuera.
-   - **Cuando una fase declara resolver una fila de `.ai/BACKLOG.md`**, incluye `.ai/BACKLOG.md` y `.ai/archive/BACKLOG.md` en «Modificar» y un criterio verificable en §5 de que la fila salió del backlog al cerrar la fase.
+   - **Cuando una fase declara resolver una fila de `.ai/BACKLOG.md`**, incluye `.ai/BACKLOG.md` y `.ai/archive/BACKLOG.md` en «Modificar» (y `.ai/STATE.md` si la fila es de un repo hermano: actualiza `Pendientes en otros repos`) y un criterio verificable en §5 de que la fila salió del backlog al cerrar la fase; los `grep` de `| cerrado` de §5 apuntan a `.ai/archive/BACKLOG.md`, nunca a `.ai/BACKLOG.md` (`bin/check-docs.sh` prohíbe filas cerradas allí).
    - **Una fase que cambia una invariante** (quién puede ser `owner`, cuántos hay) lista las Actions, los Requests y
      los tests que ya la escriben o la suponen (`grep` de su nombre) y decide cuáles toca. Y **cada fila abierta de
      `.ai/BACKLOG.md` cuyo `Destino` es la épica de la fase, o cuyo Hallazgo nombra la fase**, sale en un entregable

@@ -3,6 +3,20 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.7.0] — 2026-12-22
+
+### Añadido
+
+- `.claude/skills/plan-phase/SKILL.md` (`§Antes de dar el plan por listo`): en entregables que encadenan «mutar una lista → seleccionar el elemento actualizado», comprobar si el proveedor de selección lee una lista de un estado o cierre de render previo e incluirlo en `§4 Modificar` (#384).
+- `.claude/skills/review-epic/SKILL.md` (`§4` y `§5`): al elegir la opción **a)** (épica de corrección), anotar en `.ai/STATE.md §Bloqueo activo` el siguiente paso y sus filas de backlog (conservando `**Ninguno.**` delante y sin citar ids `D<n>`, por `bin/check-docs.sh`), incluir `.ai/STATE.md` en los archivos editables y en el commit, e imprimir el `/plan-epic` sugerido en el cierre (#385).
+- `.claude/skills/plan-epic/SKILL.md` (inicio): sin argumentos ni épica activa, leer `## Revisión de la épica` de la última épica `CERRADA` de `.ai/STATE.md §Mapa de fases`; si eligió opción **a)** y sus filas `Revisión de la épica <NN>` siguen abiertas sin `Destino`, proponer esa épica de corrección antes de preguntar (#386).
+
+### Cambiado
+
+- `.claude/skills/plan-phase/SKILL.md` (`§Antes de dar el plan por listo`): amplía la regla de `#379` al cerrar filas de `.ai/BACKLOG.md` para incluir `.ai/STATE.md` si la fila es de un repo hermano y exigir que los `grep` de `| cerrado` de §5 apunten a `.ai/archive/BACKLOG.md` y no a `.ai/BACKLOG.md` (#387).
+- `.claude/skills/run-epic/fase.md` (`§Modo fase`, paso 4): amplía la nota de `#371` para incluir scripts de `bin/` con tests fuera de `tests/bin/<script>.test.*` (o en un stack sin `--related`) (#388).
+- `.claude/skills/plan-phase/SKILL.md` (`§Antes de dar el plan por listo`): amplía la regla de cambios en funciones existentes para incluir cuando se añade o endurece validación de esquema en tiempo de ejecución y exigir buscar sus llamadores, mocks y fixtures en `tests/` (#389).
+
 ## [3.6.0] — 2026-12-20
 
 ### Corregido

@@ -13,7 +13,10 @@ argument-hint: "[<NN-slug> | .ai/stages/<id>.md]"
 > `.ai/RULES.md`, `.ai/WORKFLOW.md`, la skill `/phase` o `CLAUDE.md`, ganan ellos y hay que corregir esta guía.
 
 Argumentos: `$ARGUMENTS`. Una épica que ya existe (`<NN-slug>`), un paquete de tareas (`.ai/stages/<id>.md`,
-§Desde un paquete de tareas) o nada, y entonces pregunta qué épica.
+§Desde un paquete de tareas) o nada: si no hay épica activa, antes de preguntar qué épica lee `## Revisión de la épica`
+de la última épica `CERRADA` de `.ai/STATE.md §Mapa de fases`; si su decisión es opción **a)** y las filas
+`Revisión de la épica <NN>` que abrió siguen abiertas sin `Destino` en `.ai/BACKLOG.md`, propón directamente esa épica
+de corrección con esas filas. Si no, pregunta qué épica.
 
 ## Antes de escribir
 

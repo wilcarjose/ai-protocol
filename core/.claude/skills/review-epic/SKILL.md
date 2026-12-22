@@ -21,7 +21,7 @@ fases encajan entre sí y cómo trabajó la ejecución. No bloquea el cierre: es
 
 **Sesión nueva, sin contexto de ejecución.** Si esta sesión ejecutó o planificó fases de la épica, dilo y para: la
 revisión tiene que poder contradecir lo que se pretendía. Sólo lees; escribes en el epic-plan, en `.ai/BACKLOG.md`,
-en `.ai/PROTOCOL.md` y en el archivo de los tokens (§5), y nada más. **No arreglas ni planificas**: arreglar es una fase y planificar es `/plan-epic`.
+en `.ai/PROTOCOL.md`, en `.ai/STATE.md` (sólo si se elige la opción **a)** de §4) y en el archivo de los tokens (§5), y nada más. **No arreglas ni planificas**: arreglar es una fase y planificar es `/plan-epic`.
 
 ## 1. Qué lees
 
@@ -118,15 +118,21 @@ Ningún hallazgo se cierra sin un destino. La IA propone y **la persona decide**
    descartar alguno, con su motivo.
 
 Anota la respuesta de la persona en una línea al final de la revisión (`Decisión (<fecha>): <opción y motivo>`).
+Si elige la opción **a)**, anota además en `.ai/STATE.md §Bloqueo activo` que el siguiente paso es planificar la épica de
+corrección de `<NN-slug>` (con los `#` de `.ai/BACKLOG.md` creados), **conservando `**Ninguno.**` delante** si no hay
+decisiones bloqueantes y **sin citar ids `D<n>`** (`bin/check-docs.sh` lo comprueba; `close-phase.sh` lo regenera en el
+siguiente cierre).
 Si el veredicto es `NO CUMPLIDA`, la opción **b)** sólo vale si la persona acepta expresamente el Objetivo sin cumplir.
 
 ## 5. Cierre
 
-Dices en cinco líneas: el veredicto, cuántos A, M y P, qué decidió la persona y el siguiente paso (`/plan-epic` o
-nada. Antes del commit, `sh bin/session-tokens.sh --out .ai/epics/<NN-slug>/evidence/review-epic-tokens.txt`
+Dices en cinco líneas: el veredicto, cuántos A, M y P, qué decidió la persona y el siguiente paso (con la opción **a)**,
+el comando `/plan-epic` sugerido para la épica de corrección de `<NN-slug>` con sus filas de backlog; si no, nada). Antes
+del commit, `sh bin/session-tokens.sh --out .ai/epics/<NN-slug>/evidence/review-epic-tokens.txt`
 (suelta), que entra en él; lo que imprime es la línea de los tokens en el chat, sin releer el `.txt`. Después, sin
 preguntar, la **entrega** de `.claude/skills/plan-epic/SKILL.md §Antes de dar la épica por lista`
-(paso 7): rama desde `main`, el commit `chore(planning): review epic <NN>` con la revisión, el backlog y el protocolo
+(paso 7): rama desde `main`, el commit `chore(planning): review epic <NN>` con la revisión, el backlog, el protocolo y,
+si se eligió la opción **a)**, `.ai/STATE.md`
 (`epic-<NN>` no es un ámbito registrado y el gate «protocolo» lo rechaza), push, `gh pr create` y `sh bin/signoff.sh`
 suelta, sin mergear; el título del PR sí puede ser `docs(epic-<NN>): review`. Si el proyecto declara «Planificación:
 revisar antes de commitear», o `signoff.sh` se deniega, rige lo que dice ese paso.

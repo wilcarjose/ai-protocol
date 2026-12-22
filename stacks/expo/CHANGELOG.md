@@ -3,6 +3,14 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.4.0] — 2026-12-22
+
+Compatible con el núcleo `>=3.0.0 <4.0.0`.
+
+### Cambiado
+
+- `bin/verify.sh` (`related_gate`): con `--related <rev>`, cuando cambia `bin/<script>.*` y existe `tests/bin/<script>.test.*`, ejecuta también esos tests con `jest --runTestsByPath` aunque no cambie ningún archivo JS/TS (#388).
+
 ## [2.3.0] — 2026-12-19
 
 Compatible con el núcleo `>=3.0.0 <4.0.0`.
