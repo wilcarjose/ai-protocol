@@ -3,6 +3,12 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [Sin publicar]
+
+### Añadido
+
+- `.claude/skills/plan-phase/SKILL.md` (`§Antes de dar el plan por listo`): en entregables que encadenan «mutar una lista → seleccionar el elemento actualizado», comprobar si el proveedor de selección lee una lista de un estado o cierre de render previo e incluirlo en `§4 Modificar` (#384).
+
 ## [3.6.0] — 2026-12-20
 
 ### Corregido

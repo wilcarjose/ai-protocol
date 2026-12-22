@@ -202,6 +202,9 @@ búsquedas y las mediciones que escriben archivos).
      cruza el dato (un `z.object` descarta en silencio la clave que no conoce).
    - **Un entregable que cambia lo que muestra una página o un componente** comprueba que quien le pasa el dato (la
      página o el layout que lo llama) está en «Archivos» y cuenta en el tope.
+   - **Un entregable que encadena «mutar una lista → seleccionar el elemento actualizado»** comprueba si el proveedor
+     de selección lee una lista de un estado o cierre de render previo; si puede quedar obsoleta en esa llamada
+     síncrona, ese archivo entra en «Modificar».
    - **Un entregable que añade, mueve o sustituye una pieza de una pantalla** dice en el §3 su sitio respecto a
      vecinos con nombre (no «arriba» a secas), qué queda de lo que la rodeaba y en qué orden, y de dónde sale cada
      texto (si se copian de otro sitio, cuáles faltan allí y quién los escribe).
