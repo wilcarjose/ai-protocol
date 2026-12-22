@@ -49,8 +49,9 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 
 EXPO_APP_VERSION=5.0.0
 # El aviso de zod que cae en el gate «dependencias»: afecta a zod < 4.6.6, y por eso tests/fixtures/expo/package.json
-# fija 4.6.5 (con una versión parcheada el gate no tendría nada que aceptar). El verify de la semilla lo deja vacío.
-AUDIT_ID=GHSA-mrhx-c7xc-m3w5
+# fija 4.6.5 (con una versión parcheada el gate no tendría nada que aceptar). Los tres restantes son avisos altos
+# transitivos del árbol de Expo (domutils y plist) que npm audit --omit=dev reporta hoy. El verify de la semilla lo deja vacío.
+AUDIT_ID='GHSA-mrhx-c7xc-m3w5 GHSA-42h4-gpjh-8xhf GHSA-67qx-9g9r-35qr GHSA-rwwr-mcmf-whxp'
 
 WORK=$(mktemp -d)
 if [ "${E2E_KEEP:-0}" = 1 ]; then trap 'echo "proyecto: $WORK/demo"' EXIT; else trap 'rm -rf "$WORK"' EXIT; fi
