@@ -138,7 +138,15 @@ perf_close_t0() {
         rm -f "$R_RT/t0-$TID" 2> /dev/null
         RC=0
         if [ "$HOOK_HARNESS" = agy ]; then
-            [ -z "$(json_str error)" ] || RC=1
+            if [ -n "$(json_str error)" ]; then
+                RC=1
+            else
+                case $HOOK_IN in
+                    *'"exitCode":0'*|*'"exitCode": 0'*|*'"exit_code":0'*|*'"exit_code": 0'*) ;;
+                    *'"exitCode":'[1-9]*|*'"exitCode": '[1-9]*|*'"exit_code":'[1-9]*|*'"exit_code": '[1-9]*) RC=1 ;;
+                    *'"status":"ERROR"'*|*'"status": "ERROR"'*|*'"status":"FAILED"'*|*'"status": "FAILED"'*) RC=1 ;;
+                esac
+            fi
         else
             case $HOOK_IN in *'"hook_event_name":"PostToolUseFailure"'*|*'"hook_event_name": "PostToolUseFailure"'*) RC=1 ;; esac
         fi

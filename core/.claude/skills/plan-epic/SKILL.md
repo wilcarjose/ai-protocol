@@ -22,9 +22,9 @@ de corrección con esas filas. Si no, pregunta qué épica.
 
 - **Lee por secciones, no documentos enteros.** Cada llamada a una herramienta vuelve a leer todo el contexto, y una
   épica que lee la hoja de ruta, `.ai/DOMAIN.md` y `FEATURES.md` completos los paga en cada turno. De `.ai/DOMAIN.md`
-  y `.ai/BACKLOG.md`, el índice y una línea por fila de `sh bin/phase-context.sh` (el contrato con el repo hermano está
+  y `.ai/BACKLOG.md`, el índice y una línea por fila de `sh bin/phase-context.sh --compact` (el contrato con el repo hermano está
   en `.ai/project/CONTRACT.md`), y enteras sólo las entradas que cita la épica (`--decision`) y las filas de su área
-  (`grep`); de `FEATURES.md` y `GLOSSARY.md`, sólo las filas de su área. Las búsquedas amplias o ruidosas —barridos
+  (`grep`); de `FEATURES.md`, `GLOSSARY.md` y `CONTRACT.md`, sólo las filas/secciones de su área (**nunca** `read_file` sin rango de líneas sobre `ROADMAP*.md`, `CONTRACT.md`, `FEATURES.md` ni `GLOSSARY.md`). Las búsquedas amplias o ruidosas —barridos
   iniciales de `.ai/BACKLOG.md` (filas abiertas/diferidas), `FEATURES.md`, búsquedas transversales de símbolos, conteos
   o explorar un repo hermano— van al subagente `explorer` (Haiku / `flash_lite`, sólo lee; en paralelo si son frentes
   independientes) antes de hacer `grep`/`read_file` masivos en el hilo principal; pero si ya conoces los 1–3 archivos
@@ -33,9 +33,10 @@ de corrección con esas filas. Si no, pregunta qué épica.
   (Sonnet / `flash`) con un encargo cerrado (dónde, qué medir y qué devolver: la salida de cada orden y su conclusión),
   y las sondas de una misma copia van en un solo script, no una orden por turno. `general-purpose` no: hereda el modelo
   de esta sesión y encarece cada medición.
-- Haz la lectura en frío de `CLAUDE.md §Orden de lectura` con `sh bin/phase-context.sh <NN-slug>`; **si la épica es
+- Haz la lectura en frío de `CLAUDE.md §Orden de lectura` con `sh bin/phase-context.sh --compact <NN-slug>`; **si la épica es
   nueva y su carpeta aún no existe, sin argumentos** (con un slug que no existe sale 1). Además, `.ai/PROTOCOL.md` y
-  el epic-plan si la épica ya existe. Para una fase, `sh bin/phase-context.sh <epica> <FF>` trae lo que dejó la anterior.
+  el epic-plan si la épica ya existe. Para una fase, `sh bin/phase-context.sh --compact <epica> <FF>` trae lo que dejó la anterior.
+- **Agrupa las preguntas a la persona al inicio** (antes de acumular >120k tokens): en Antigravity la caché implícita expira tras pausas ≥55–60 s, así que cada espera intermedia vuelve a pagar el contexto entero sin caché.
 - **El ámbito de commit de la épica se decide aquí, no en la última fase.** Lee `.ai/project/COMMIT-SCOPES.md` (es
   corto): si el área de la épica ya tiene ámbito, úsalo. Si estrena uno (`legal`, `exports`…), regístralo tú, con su
   línea, en el commit de planificación; las fases lo usan sin registrarlo. `bin/check-plan.sh` falla (P6) con un

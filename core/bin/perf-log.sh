@@ -249,8 +249,10 @@ fi
                 if (gt[i] >= t0 && prev > 0) {
                     ph = s; sub(/^chore\(phase-/, "", ph); sub(/\).*$/, "", ph)
                     xd = 0; xo = 0; xc = 0; xn = 0
-                    for (j = 1; j <= ne; j++) if (ev[j] == "agent" && runner(e1[j]) && !used[j] && et[j] > prev && et[j] <= gt[i] + 300) {
-                        used[j] = 1; xn++; split(e3[j], p, "/")
+                    for (j = 1; j <= ne; j++) if (ev[j] == "agent" && runner(e1[j]) && !used[j] && et[j] > prev && et[j] <= gt[i] + 30) {
+                        split(e3[j], p, "/")
+                        if (p[1] ~ /^[0-9]+$/ && et[j] - p[1] > gt[i]) continue
+                        used[j] = 1; xn++
                         if (p[1] ~ /^[0-9]+$/) xd += p[1]; if (p[2] ~ /^[0-9]+$/) xo += p[2]; if (p[3] ~ /^[0-9]+$/ && p[3] + 0 > xc) xc = p[3] + 0 }
                     printf "| %s | %s→%s | %s | %d | %s |\n", ph, prevh, gh[i], dur(gt[i] - prev), cnt + 1, (xn ? dur(xd) "/" xo "/" xc : "—")
                     any = 1

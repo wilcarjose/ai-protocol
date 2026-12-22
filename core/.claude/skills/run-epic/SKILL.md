@@ -21,7 +21,7 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
 
 ## Paso A — único, al empezar
 
-1. `git fetch`; `sh bin/check-docs.sh --strict`; `sh bin/check-plan.sh <slug>`; `sh bin/phase-context.sh <slug>`. Del epic-plan
+1. `git fetch`; `sh bin/check-docs.sh --strict`; `sh bin/check-plan.sh <slug>`; `sh bin/phase-context.sh --compact <slug>`. Del epic-plan
    **no lo leas entero**: sólo `## Fases`, `## Relevo` y `## Revisiones de tramo`, con `sed -n '/^## X/,/^## /p'`; y las
    fases pendientes del mapa de `.ai/STATE.md`. Si falla uno, STOP & ASK. **Una épica a medias** (fases ya cerradas con
    `/phase`) es válida: las `HECHA` no se rehacen ni cuentan para `EPIC_MAX_PHASES`, y empiezas por
@@ -51,7 +51,7 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
    respuesta del usuario: nunca avances a la fase siguiente con una pregunta abierta.
 2. **Orquestador ligero (<50k tokens) y modelo adecuado.** No leas enteros `epic-plan.md`, `phase-XX.md` ni `epic-pr.md`
    en el hilo principal (en Antigravity la caché expira tras esperas >60–120s: cada fallo re-lee todo el contexto del
-   orquestador). `inicio` = `git rev-parse --short HEAD`. Lanza `Agent(subagent_type: phase-runner)` (en Antigravity, `invoke_subagent` con `TypeName: "phase-runner"`, en el mismo árbol; no uses `run_workflow` para el bucle, porque impide preguntar ante un `STOP`; como `phase-runner` usa `model: inherit`, corre `/run-epic` en **Medium** y pasa `Model: "flash"` explícitamente en fases con `> **Modo:** ligero` o documentales/mecánicas) con la línea
+   orquestador). `inicio` = `git rev-parse --short HEAD`. Lanza `Agent(subagent_type: phase-runner)` (en Antigravity, `invoke_subagent` con `TypeName: "phase-runner"`, en el mismo árbol; no uses `run_workflow` para el bucle, porque impide preguntar ante un `STOP`; como `phase-runner` usa `model: inherit`, corre `/run-epic` en **Medium** —en especial en épicas `*-corrections` o acotadas, no en **High**— y pasa `Model: "flash"` explícitamente en fases con `> **Modo:** ligero` o documentales/mecánicas) con la línea
    `épica <slug> · fase <FF> · inicio <hash> · última: sí|no · modo: fase`.
 3. Según la **primera palabra** de la respuesta (del `phase-runner` activo):
    - **`HECHA`** → revisa el tramo (§Revisión) **sólo** si el tramo acumulado desde `Último revisado` (o el `merge-base` con `origin/main`) alcanza `EPIC_REVIEW_MAX_FILES` (40 archivos; en Antigravity, `AGY_EPIC_REVIEW_MAX_FILES`, 80) o si `sh bin/review-route.sh <base>` reporta rutas sensibles/migración destructiva; si no, acumula la fase en el tramo y sigue sin revisión intermedia (se revisa en el siguiente corte o en `LISTA`). Cuando revisa y hay bloqueantes: `phase-runner` en modo `arreglo` con la ruta de esa sección, seguimiento, y anota `Último revisado`.
@@ -73,7 +73,7 @@ Los topes salen de `.ai/project/verify.conf` (el entorno gana): `EPIC_MAX_PHASES
 
 `/review` en `epic/<slug>` revisa `Último revisado..HEAD` (`.claude/skills/review/SKILL.md §Tramo`; aquí, el tramo es la fase
 que acaba de cerrar) y escribe en `## Revisiones de tramo` del epic-plan. **No lances varios `reviewer` en paralelo**:
-haz una sola revisión secuencial por tramo para no disparar `429`/cuota simultáneos ni perder el trabajo de todos a la vez. Los bloqueantes los arregla un `phase-runner` en
+haz una sola revisión secuencial por tramo para no disparar `429`/cuota simultáneos ni perder el trabajo de todos a la vez (pide al `reviewer` `git diff --stat` primero y diff por archivo, nunca un `git diff` entero sin rutas). Los bloqueantes los arregla un `phase-runner` en
 modo `arreglo`; tú no tocas código. **Si un bloqueante apunta a archivos creados en una fase anterior que están en
 «No tocar» de la fase actual** (p. ej. una fase final de documentación o runbook), `bin/hooks/guard-write.sh` lee la
 fase activa de `STATE.md`: apunta el arreglo a la **fase propietaria** de esos archivos (moviendo temporalmente
