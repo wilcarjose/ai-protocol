@@ -49,7 +49,16 @@ se declara en RESULTADOS como «No verificado aquí: <qué>», con fila de BACKL
 
 - el aspecto en claro y en oscuro, y el cambio de modo en caliente;
 - Android **y** iOS cuando la fase toca algo propio de una plataforma (`Platform.select`, un `.ios.tsx`);
-- VoiceOver o TalkBack, el texto grande del sistema y las áreas táctiles, si la fase toca una pantalla;
+- VoiceOver o TalkBack (marcados como `(opcional — Omitir)` desde el inicio de `/test-epic`), el texto grande del sistema y
+  las áreas táctiles, si la fase toca una pantalla;
 - un enlace universal o de app, si la fase lo crea.
 
-`/test-epic` anota en qué dispositivo y con qué build (Expo Go, un development build o el perfil `preview`).
+`/test-epic` anota en qué dispositivo y con qué build (Expo Go, un development build o el perfil `preview`), y comprueba
+antes de arrancar en local:
+
+- **Expo Go vs development build:** revisa `package.json`, `app.config.*` y el diff de la épica para detectar módulos
+  nativos o plugins incompatibles con Expo Go; si los hay, avisa desde el inicio y pide un `development build` (o `preview`).
+- **Red local con la API:** al probar en un teléfono físico contra una API local, verifica la misma Wi-Fi, elige la IP de
+  LAN real (evitando interfaces virtuales como Docker o Tailscale), abre el puerto en el cortafuegos (p. ej.
+  `ufw allow 8000`) o usa `adb reverse` por USB en Android, y comprueba que `EXPO_PUBLIC_API_URL` incluye el prefijo de ruta
+  esperado (p. ej. termina en `/api`).
