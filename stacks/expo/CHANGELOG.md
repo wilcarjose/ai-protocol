@@ -3,6 +3,14 @@
 El stack Expo: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `expo-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [2.5.0] — 2026-12-29
+
+Compatible con el núcleo `>=3.0.0 <4.0.0`.
+
+### Añadido
+
+- `.ai/rules/tests.md` (`§2 En el dispositivo`): añade comprobaciones previas de `/test-epic` en local — verificar si la épica usa módulos nativos/plugins incompatibles con Expo Go para pedir `development build`, checklist de red local con la API (misma Wi-Fi, IP de LAN real frente a Docker/Tailscale, cortafuegos como `ufw` o `adb reverse`, y prefijo de ruta en `EXPO_PUBLIC_API_URL`, p. ej. `/api`) y marcar TalkBack/VoiceOver como `(opcional — Omitir)` desde el inicio.
+
 ## [2.4.0] — 2026-12-22
 
 Compatible con el núcleo `>=3.0.0 <4.0.0`.

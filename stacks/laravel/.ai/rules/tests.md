@@ -69,3 +69,15 @@ Un worktree no trae `vendor/` y `./vendor/bin/pest` falla con «No such file or 
    contrato.
 4. **No destruyas el estado**: nada de `DELETE` ni `UPDATE` masivos a mano. Si hace falta estado limpio, pídeselo al
    Tech Lead.
+
+## 3. Prueba manual con `/test-epic` en local
+
+- **Cabecera `X-Tenant-Id` en recetas de `curl`:** en APIs multi-tenant o con espacios, toda receta `curl` que opere sobre un
+  espacio debe incluir `X-Tenant-Id` (obteniendo el `id` desde el endpoint de espacios/tenants del usuario, p. ej.
+  `GET /v1/tenants`). Sin ella, la API suele usar el espacio personal y responder `403 FORBIDDEN` aunque el usuario sea
+  propietario.
+- **Colas y correo local antes de probar:** antes de pedir probar invitaciones, notificaciones o flujos con correos o
+  trabajos en segundo plano, comprueba o recuerda que `php artisan queue:work` está en marcha (o que `QUEUE_CONNECTION` es
+  síncrono) y cuál es el transporte local de correo configurado (p. ej. Mailpit o Mailtrap).
+- **Red local desde otro dispositivo:** cuando la prueba se haga desde un teléfono u otro equipo de la red contra la API
+  local, levántala escuchando en todas las interfaces (`php artisan serve --host=0.0.0.0`).

@@ -3,6 +3,14 @@
 El stack Next.js: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `nextjs-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [6.4.0] — 2026-12-29
+
+Compatible con el núcleo `>=3.0.0 <4.0.0`.
+
+### Añadido
+
+- `.ai/rules/tests.md` (`§2 Prueba manual con /test-epic en local`): documenta capturar y clasificar al cierre de `/test-epic` los avisos y errores de consola de `npm run dev` (en particular avisos de `cacheComponents`/prerender dinámico como `instant-shell-url-data`, `blocking-prerender-dynamic` y `blocking-prerender-current-time`, e hidratación) para registrarlos en `.ai/BACKLOG.md` en la misma sesión.
+
 ## [6.3.0] — 2026-12-22
 
 Compatible con el núcleo `>=3.0.0 <4.0.0`.

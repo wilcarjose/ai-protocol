@@ -3,6 +3,24 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.9.0] — 2026-12-29
+
+Mejoras a `/test-epic` basadas en sesiones reales de prueba manual (móvil y web): arranque local guiado, detección previa del entorno, recetas de datos en tiempo real por bloque, pasos opcionales omitibles y revisión de la consola del servidor local al cierre.
+
+### Cambiado
+
+- `.claude/skills/test-epic/SKILL.md`:
+  - Lee `.ai/rules/tests.md` al iniciar para aplicar las comprobaciones locales y particularidades del stack.
+  - Exige contar exactamente los pasos y bloques antes de anunciarlos y marcar pasos opcionales (p. ej. accesibilidad con lector de pantalla) como `(opcional — Omitir)` desde el inicio.
+  - Convierte `§3` en **Paso 0 — Entorno y preparación**: detección previa en sólo lectura (servicios/contenedores, migraciones, puertos, existencia de `.env` **sin leerlo**), prohibición explícita de leer `.env` (pedir sólo variables no sensibles o dar una orden filtrada sin claves), propuesta de entorno por defecto confirmable con un solo «Sí», guía de arranque local y preferencia por recetas ejecutables en tiempo real (incluidas cuentas sin permisos para estados vacíos) frente a seeders permanentes obsoletos.
+  - En `§4 El bucle`: guía proactiva de datos previos entregando la receta ejecutable junto con cada bloque que la necesite, manteniendo el formato compacto `1 Ok, 2 Falla: motivo` y añadiendo `Omitir` para pasos opcionales.
+  - En `§5`, `§6` y `§7`: añade revisión al cierre de avisos/errores de consola del servidor local para clasificarlos y llevarlos a `.ai/BACKLOG.md` (origen `/test-epic <NN-slug>, consola`), y registra `n omitidos` en `evidence/test-session-*.md`.
+- `docs/runbooks/test-epic.template.md`: promueve la preparación a una sección reutilizable `## Preparación` (arranque local, cuentas/roles con hueco configurable para parámetros de dominio/país y recetas de datos en tiempo real) e incluye el ejemplo de paso `(opcional — Omitir)`.
+
+### Al actualizar un proyecto
+
+- `docs/runbooks/test-epic.template.md` es una semilla (`seed`): `install.sh --upgrade` no la sobrescribe en proyectos ya instalados. Si quieres aprovechar la nueva sección `## Preparación` y el formato `(opcional — Omitir)`, copia esos bloques desde la plantilla del kit.
+
 ## [3.8.0] — 2026-12-22
 
 Optimizaciones de consumo de tokens en planificación y ejecución, y correcciones de telemetría detectadas en la auditoría real de `base-api` (42–44), `base-web` (45–48) y `base-app` (12–17).

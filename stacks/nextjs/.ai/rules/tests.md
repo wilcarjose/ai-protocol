@@ -90,3 +90,15 @@
 - **No se modifica un test existente para que pase un cambio**: si falla, el cambio está mal o es una decisión del
   Tech Lead (`.ai/WORKFLOW.md §Un test existente tendría que cambiar`). Nunca `test.skip()` condicional; para
   retirar cobertura, `test.fixme()` con el motivo, y se nombra en el reporte.
+
+---
+
+## 2. Prueba manual con `/test-epic` en local
+
+- **Consola de `npm run dev` al cierre:** al terminar los bloques de `/test-epic` en local, pide y revisa los avisos y
+  errores aparecidos en la consola de `npm run dev` (y del navegador) para clasificarlos y llevar los hallazgos reales a
+  `.ai/BACKLOG.md` en la misma sesión.
+- **Avisos de `cacheComponents` y prerender:** presta atención especial a avisos de Next.js sobre `cacheComponents` y
+  renderizado dinámico (p. ej. `instant-shell-url-data` por `await params`/`searchParams` fuera de `<Suspense>`,
+  `blocking-prerender-dynamic`, `blocking-prerender-current-time` por lecturas de reloj/fechas sin límite de suspensión) y
+  errores de hidratación, separando ruido esperado del entorno de deuda técnica real.
