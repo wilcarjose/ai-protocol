@@ -3,6 +3,14 @@
 El stack Laravel: lo que añade al núcleo. Versiones con [SemVer](https://semver.org/lang/es/) y etiqueta
 `laravel-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [4.4.0] — 2026-12-29
+
+Compatible con el núcleo `>=3.0.0 <4.0.0`.
+
+### Añadido
+
+- `.ai/rules/tests.md` (`§3 Prueba manual con /test-epic en local`): documenta incluir `X-Tenant-Id` en recetas `curl` de APIs multi-tenant/con espacios, comprobar `php artisan queue:work` y el transporte de correo local (Mailpit/Mailtrap) antes de probar correos o trabajos en segundo plano, y levantar la API con `php artisan serve --host=0.0.0.0` al probar desde otros dispositivos de la red local.
+
 ## [4.3.0] — 2026-12-19
 
 Compatible con el núcleo `>=3.0.0 <4.0.0`.
