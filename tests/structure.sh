@@ -418,15 +418,23 @@ grep -q '^disable-model-invocation: true$' "$te" || bad "$te no es de invocació
 grep -q 'AskUserQuestion' "$te" || bad "$te no pregunta con AskUserQuestion"
 grep -q 'evidence/test-session-' "$te" || bad "$te no escribe evidence/test-session-<fecha>.md"
 grep -q 'phase/<NN-slug>/test-' "$te" || bad "$te no usa una rama phase/ (un chore/ no está permitido)"
+grep -q '\.ai/rules/tests\.md' "$te" || bad "$te no remite a .ai/rules/tests.md para las particularidades del stack"
+grep -q 'Omitir' "$te" || bad "$te no contempla pasos opcionales con «Omitir»"
+grep -q '\.env' "$te" || bad "$te no recuerda no leer .env"
 
-# Plantilla de runbook de /test-epic: la entrega el núcleo y trae el formato de paso, el entorno y «Error observado».
+# Plantilla de runbook de /test-epic: la entrega el núcleo y trae el formato de paso, el entorno, preparación y «Error observado».
 rb=core/docs/runbooks/test-epic.template.md
 [ -f "$rb" ] || bad "$rb no existe"
 grep -q '"docs/runbooks/test-epic\.template\.md"' core/core.json || bad 'core/core.json no entrega docs/runbooks/test-epic.template.md'
 grep -q '^## Entorno' "$rb" || bad "$rb no tiene «## Entorno»"
+grep -q '^## Preparación' "$rb" || bad "$rb no tiene «## Preparación»"
 grep -q '^1\. <qué se hace> → <qué debe verse>' "$rb" || bad "$rb no trae el formato «n. <qué se hace> → <qué debe verse>»"
 grep -q 'Error observado' "$rb" || bad "$rb no deja el hueco «Error observado» por paso"
 grep -q 'test-epic\.template\.md' core/.claude/skills/test-epic/SKILL.md || bad 'core/.claude/skills/test-epic/SKILL.md no remite a la plantilla de runbook'
+grep -q 'X-Tenant-Id' stacks/laravel/.ai/rules/tests.md || bad 'stacks/laravel/.ai/rules/tests.md no documenta X-Tenant-Id para /test-epic'
+grep -q 'queue:work' stacks/laravel/.ai/rules/tests.md || bad 'stacks/laravel/.ai/rules/tests.md no documenta queue:work para /test-epic'
+grep -q 'cacheComponents' stacks/nextjs/.ai/rules/tests.md || bad 'stacks/nextjs/.ai/rules/tests.md no documenta la revisión de avisos cacheComponents para /test-epic'
+grep -q 'EXPO_PUBLIC_API_URL' stacks/expo/.ai/rules/tests.md || bad 'stacks/expo/.ai/rules/tests.md no documenta la red local y EXPO_PUBLIC_API_URL para /test-epic'
 
 # phase-runner: el ejecutor de /run-epic (maxTurns, sin Agent ni AskUserQuestion), su procedimiento y el orquestador sin corte de sesión.
 pr=core/.claude/agents/phase-runner.md
