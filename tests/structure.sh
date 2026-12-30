@@ -389,7 +389,7 @@ rv=core/.claude/skills/review/SKILL.md
 grep -q 'bin/review-route\.sh' "$rv" || bad "$rv no cita bin/review-route.sh: Opus no puede ser una segunda pasada por rutas sensibles"
 awk '/^4\. \*\*El revisor/ { f = 1; next } f && /^5\. / { exit } f && /CAMBIO AUTORIZADO/ { print "x" }' "$rv" | grep -q . \
     && bad "$rv (paso 4): «CAMBIO AUTORIZADO» no decide el modelo del revisor: lo lleva casi toda fase de una API"
-for sk in plan-epic plan-phase review-epic test-epic; do
+for sk in plan-epic plan-phase review-epic fix-epic test-epic; do
     for ag in explorer medidor; do
         grep -q "\`$ag\`" "core/.claude/skills/$sk/SKILL.md" || bad "core/.claude/skills/$sk/SKILL.md no manda las búsquedas o mediciones a \`$ag\` (general-purpose hereda Opus)"
     done
@@ -407,6 +407,20 @@ grep -q 'close-phase.sh HECHA --epic-run' "$re" || bad "$re no cierra las fases 
 grep -q '^## Tramo' core/.claude/skills/review/SKILL.md || bad 'core/.claude/skills/review/SKILL.md no tiene «## Tramo» (el modo de /run-epic)'
 grep -q 'review/SKILL.md §Tramo' "$re" || bad "$re no remite a review/SKILL.md §Tramo"
 grep -q '^model: sonnet$' core/.claude/agents/reviewer.md || bad 'core/.claude/agents/reviewer.md no corre en Sonnet por defecto'
+
+# /fix-epic: la skill existe, el núcleo la entrega, CLAUDE.md la anuncia y encadena review-epic → plan-epic → run-epic.
+fe=core/.claude/skills/fix-epic/SKILL.md
+[ -f "$fe" ] || bad "$fe no existe"
+grep -q '"\.claude/skills/fix-epic/SKILL\.md"' core/core.json || bad 'core/core.json no entrega .claude/skills/fix-epic/SKILL.md'
+# shellcheck disable=SC2016  # las comillas invertidas son texto literal de Markdown
+grep -q '`/fix-epic <NN-slug>`' core/CLAUDE.md || bad 'core/CLAUDE.md no anuncia /fix-epic'
+grep -q '^disable-model-invocation: true$' "$fe" || bad "$fe no es de invocación manual (disable-model-invocation)"
+grep -q 'Revisión de la épica' "$fe" || bad "$fe no busca «## Revisión de la épica»"
+grep -q 'plan-epic/SKILL\.md' "$fe" || bad "$fe no remite a plan-epic/SKILL.md"
+grep -q 'run-epic/SKILL\.md' "$fe" || bad "$fe no remite a run-epic/SKILL.md"
+grep -q 'Ejecución:\*\* run-epic' "$fe" || bad "$fe no declara «Ejecución: run-epic»"
+grep -q 'fix-epic' core/.claude/skills/review-epic/SKILL.md || bad 'core/.claude/skills/review-epic/SKILL.md no ofrece /fix-epic como opción'
+grep -q '/fix-epic\*)' core/bin/hooks/on-quota-stop.sh || bad 'core/bin/hooks/on-quota-stop.sh no reconoce /fix-epic'
 
 # /test-epic: la skill existe, el núcleo la entrega, CLAUDE.md la anuncia y escribe donde los stacks permiten.
 te=core/.claude/skills/test-epic/SKILL.md

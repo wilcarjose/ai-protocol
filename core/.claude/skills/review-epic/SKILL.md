@@ -113,7 +113,8 @@ Ningún hallazgo se cierra sin un destino. La IA propone y **la persona decide**
 2. Las filas abiertas sin `Destino` del backlog tras escribir las tuyas, y si pasan de **25**
    (`.claude/skills/plan-epic/SKILL.md §Épica`, triaje): entonces la siguiente épica es de corrección sin que nadie lo
    decida, y la pregunta es sólo qué entra.
-3. Las opciones: **a)** épica de corrección ahora (`/plan-epic` en una sesión nueva, con estas filas como base);
+3. Las opciones: **a)** épica de corrección ahora (en una sesión nueva: `/fix-epic <NN-slug>` para planificarla y
+   ejecutarla en un solo PR, o `/plan-epic` si quieres revisar primero el PR de planificación);
    **b)** que los hallazgos esperen a la siguiente épica, cada uno con su `Destino` cuando se planifique; **c)**
    descartar alguno, con su motivo.
 
@@ -127,7 +128,7 @@ Si el veredicto es `NO CUMPLIDA`, la opción **b)** sólo vale si la persona ace
 ## 5. Cierre
 
 Dices en cinco líneas: el veredicto, cuántos A, M y P, qué decidió la persona y el siguiente paso (con la opción **a)**,
-el comando `/plan-epic` sugerido para la épica de corrección de `<NN-slug>` con sus filas de backlog; si no, nada). Antes
+el comando `/fix-epic <NN-slug>` sugerido para planificar y ejecutar la corrección en una sola sesión, o `/plan-epic` si prefiere PR de planificación separado; si no, nada). Antes
 del commit, `sh bin/session-tokens.sh --out .ai/epics/<NN-slug>/evidence/review-epic-tokens.txt`
 (suelta), que entra en él; lo que imprime es la línea de los tokens en el chat, sin releer el `.txt`. Después, sin
 preguntar, la **entrega** de `.claude/skills/plan-epic/SKILL.md §Antes de dar la épica por lista`

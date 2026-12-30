@@ -84,7 +84,10 @@
 # de medición de §Antes de dar el plan por listo pasa a .claude/skills/plan-phase/checklist.md (se lee una vez al cerrar
 # el borrador o se delega a explorer, sin perder ninguna regla).
 #
-laravel cualquiera 5038
+# 2026-12-30 (core 3.10.0, /fix-epic): cualquiera sube de 5038 a 5316 (+278, +5,5 %): la fila de /fix-epic en CLAUDE.md
+# más lo acumulado desde core 2.62.0 en la cabecera. El resto de sesiones siguen dentro del ±3 %.
+#
+laravel cualquiera 5316
 laravel ejecutor 55054
 nextjs ejecutor 57022
 expo ejecutor 59555
