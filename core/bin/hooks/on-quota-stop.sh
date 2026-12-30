@@ -125,6 +125,7 @@ if [ -n "$LUI" ]; then
     _l=$(printf '%s' "$LUI" | sed 's/^[ \t]*//')
     case $_l in
         /run-epic*)    WF=run-epic;    ARGS=$(printf '%s' "${_l#/run-epic}" | sed 's/^[ \t]*//; s/[ \t]*$//') ;;
+        /fix-epic*)    WF=fix-epic;    ARGS=$(printf '%s' "${_l#/fix-epic}" | sed 's/^[ \t]*//; s/[ \t]*$//') ;;
         /plan-epic*)   WF=plan-epic;   ARGS=$(printf '%s' "${_l#/plan-epic}" | sed 's/^[ \t]*//; s/[ \t]*$//') ;;
         /plan-phase*)  WF=plan-phase;  ARGS=$(printf '%s' "${_l#/plan-phase}" | sed 's/^[ \t]*//; s/[ \t]*$//') ;;
         /phase*)       WF=phase;       ARGS=$(printf '%s' "${_l#/phase}" | sed 's/^[ \t]*//; s/[ \t]*$//') ;;

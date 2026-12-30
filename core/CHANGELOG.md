@@ -3,6 +3,20 @@
 El núcleo del protocolo: lo que es igual en todos los stacks. Versiones con [SemVer](https://semver.org/lang/es/) y
 etiqueta `core-vX.Y.Z` (README.md §Versiones y etiquetas). Lo más reciente, arriba.
 
+## [3.10.0] — 2026-12-30
+
+Añade la skill `/fix-epic <NN-slug>` para encadenar en una sola sesión, una sola rama `epic/<MM-slug-fixes>` y un solo PR la recolección de la revisión (`## Revisión de la épica` + filas abiertas de `.ai/BACKLOG.md`), la planificación de la épica de corrección en modo `run-epic` y su ejecución completa.
+
+### Añadido
+
+- `.claude/skills/fix-epic/SKILL.md`: nueva skill manual (`disable-model-invocation: true`) que busca la última `## Revisión de la épica` de `<NN-slug>` y sus filas `Revisión de la épica <NN>` en `.ai/BACKLOG.md`, agrupa preguntas sólo si hay decisiones reales (hallazgos **M** no relacionados, cambios de contrato HTTP, ámbito dudoso), planifica `<MM-slug-fixes>` con `Ejecución: run-epic` (sin PR separado de planificación) y la ejecuta con `phase-runner` siguiendo `/run-epic`.
+
+### Cambiado
+
+- `CLAUDE.md`, `README.md`: anuncian `/fix-epic <NN-slug>`.
+- `.claude/skills/review-epic/SKILL.md`: en `§4` (opción **a)**) y `§5`, ofrece `/fix-epic <NN-slug>` como alternativa todo-en-uno frente a `/plan-epic` + `/run-epic`.
+- `.claude/skills/pause/SKILL.md`, `.claude/skills/continue/SKILL.md` y `bin/hooks/on-quota-stop.sh`: reconocen el flujo `fix-epic` al pausar/retomar por cuota.
+
 ## [3.9.0] — 2026-12-29
 
 Mejoras a `/test-epic` basadas en sesiones reales de prueba manual (móvil y web): arranque local guiado, detección previa del entorno, recetas de datos en tiempo real por bloque, pasos opcionales omitibles y revisión de la consola del servidor local al cierre.

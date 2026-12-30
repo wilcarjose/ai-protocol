@@ -23,7 +23,7 @@ Inspecciona el estado real con órdenes sueltas (`git status`, `git branch`, `gi
   - Commitea sólo filas completas en verde; deja el WIP incompleto sin commitear y explícalo en `--notes`.
   - Si hay commits locales sin subir, `git push -u origin phase/<NN-slug>/<FF>`.
   - No cierres la fase como `BLOQUEADA` si sólo es una pausa temporal por cuota: basta con guardar el relevo en `resume.md` y retomar con `/continue`.
-- **Planificación (`/plan-epic`, `/plan-phase`, `/review-epic`):**
+- **Planificación (`/plan-epic`, `/plan-phase`, `/review-epic`, `/fix-epic` antes del plan):**
   - **No descartes borradores** ni archivos en `.ai/epics/`. Si ya estás en una rama `chore/plan-*` y quieres asegurarlos en git, puedes hacer un commit `chore(planning): checkpoint <resumen>`; si estás en `main`, déjalos en el árbol tal cual y lístalos en `--notes`.
   - Anota explícitamente: qué fases ya existen, cuáles pasaron `sh bin/check-plan.sh`, qué mediciones de código ya se comprobaron y qué decisiones respondió el Tech Lead en el chat que todavía no se escribieron en `.ai/DOMAIN.md`.
 
@@ -31,7 +31,7 @@ Inspecciona el estado real con órdenes sueltas (`git status`, `git branch`, `gi
 
 Ejecuta (orden suelta, fuera del árbol versionado: `bin/resume-state.sh` escribe `resume.md` dentro de `.git/phase-runtime/` y no ensucia PRs):
 
-`sh bin/resume-state.sh save --workflow <run-epic|phase|plan-epic|plan-phase|review|review-epic> --args "<argumentos>" --reason "<quota_5h|quota_7d|429_subagent|manual>" --reset "<hora o ~Xh Ym, o —>" --step "<punto exacto donde se detuvo>" --notes "<decisiones de chat, estado de WIP, intentos de verify o hallazgos pendientes>" --next "<primera acción concreta al retomar>" --source agent`
+`sh bin/resume-state.sh save --workflow <run-epic|fix-epic|phase|plan-epic|plan-phase|review|review-epic> --args "<argumentos>" --reason "<quota_5h|quota_7d|429_subagent|manual>" --reset "<hora o ~Xh Ym, o —>" --step "<punto exacto donde se detuvo>" --notes "<decisiones de chat, estado de WIP, intentos de verify o hallazgos pendientes>" --next "<primera acción concreta al retomar>" --source agent`
 
 ## 3. Cierre del turno
 

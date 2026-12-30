@@ -27,6 +27,7 @@ Argumentos opcionales (`$ARGUMENTS`: aclaración o decisión del Tech Lead al vo
 Muestra un resumen breve (3–5 líneas): flujo detectado, rama y `HEAD`, punto exacto desde el que continúas y estado del árbol (limpio o WIP). Después **sigue sin esperar** (salvo divergencia de rama/HEAD, pregunta abierta sin respuesta o ambigüedad real) aplicando la skill canónica:
 
 - **`run-epic`** → sigue `.claude/skills/run-epic/SKILL.md` en el punto exacto de `Siguiente acción` (por ejemplo: si una fase ya cerró pero falló `/review` de su tramo por `429`, ejecuta primero `/review` en modo tramo sobre `Último revisado..HEAD` y luego continúa con las fases pendientes; no repitas filas de §9 ya commiteadas).
+- **`fix-epic`** → si el plan ya está commiteado en `epic/<MM-slug-fixes>`, sigue `.claude/skills/run-epic/SKILL.md` desde el punto pendiente; si aún está en planificación, sigue `.claude/skills/fix-epic/SKILL.md` desde el paso anotado en `resume.md`.
 - **`phase`** → sigue `.claude/skills/phase/SKILL.md` (§Qué fase se ejecuta, «Reanudar»): revalidación abreviada, revisión del WIP si existe y continuación por la primera fila pendiente de §9 hasta el cierre.
 - **`plan-epic` / `plan-phase`** → sigue `.claude/skills/plan-epic/SKILL.md` o `.claude/skills/plan-phase/SKILL.md`: retoma desde las fases ya redactadas, aplica las notas/decisiones anotadas en `resume.md`, valida con `sh bin/check-plan.sh` y completa la entrega.
 - **`review` / `review-epic`** → sigue `.claude/skills/review/SKILL.md` o `.claude/skills/review-epic/SKILL.md` desde la base y revisión pendientes.
